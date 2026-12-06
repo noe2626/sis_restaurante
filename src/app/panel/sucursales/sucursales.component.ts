@@ -121,7 +121,6 @@ export class SucursalesAdminComponent implements OnInit {
         next: (res: any) => {
           if (res && res.success) {
             Swal.fire('Éxito', 'Sucursal actualizada correctamente.', 'success');
-            this.cerrarModal();
             this.cargarDatos();
           } else {
             Swal.fire('Error', res.message || 'No se pudo actualizar la sucursal.', 'error');

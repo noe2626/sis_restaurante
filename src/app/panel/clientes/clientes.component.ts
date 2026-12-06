@@ -83,6 +83,7 @@ export class ClientesComponent implements OnInit {
     }
 
     let cliente = this.formCli.getRawValue();
+    const esCreacion = !cliente.id;
     this.clientesService.guardarCliente(cliente).subscribe({
       next: (data: any) => {
         if (data.success) {
@@ -93,6 +94,11 @@ export class ClientesComponent implements OnInit {
             showConfirmButton: false,
             timer: 1500
           });
+          if (esCreacion) {
+            const closeBtn = document.querySelector('#clientesModal [data-bs-dismiss="modal"]') as HTMLElement | null;
+            closeBtn?.click();
+            this.nuevoCliente();
+          }
         } else {
           Swal.fire({
             icon: "error",

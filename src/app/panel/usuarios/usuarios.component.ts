@@ -166,7 +166,6 @@ export class UsuariosComponent implements OnInit {
         next: (res: any) => {
           if (res && res.success) {
             Swal.fire('Éxito', 'Usuario actualizado correctamente.', 'success');
-            this.cerrarModal();
             this.cargarDatos();
           } else {
             Swal.fire('Error', res.message || 'No se pudo actualizar el usuario.', 'error');

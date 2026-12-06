@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ProductosService } from '../../../services/productos.service';
 import Swal from 'sweetalert2';
@@ -39,6 +39,17 @@ export class ProductosComponent implements OnInit {
   totalItems = 0;
   @ViewChild(MatPaginator) paginator: MatPaginator | null = null;
   @ViewChild(MatSort) sort: MatSort | null = null;
+  @ViewChild('inputImagenFile') inputImagenFile: ElementRef<HTMLInputElement> | null = null;
+
+  // Gestión de imagen del producto (servidor o URL externa)
+  imagenTipo: 'ninguna' | 'servidor' | 'url' = 'ninguna';
+  imagenUrlInput: string = '';
+  imagenArchivoComprimido: File | null = null;
+  imagenPreviewUrl: string | null = null;
+  imagenActualServidor: string | null = null;
+  imagenInfoPeso: string = '';
+  procesandoImagen: boolean = false;
+  imagenPreviewError: boolean = false;
 
   constructor(
     private fb: FormBuilder,
@@ -164,6 +175,151 @@ export class ProductosComponent implements OnInit {
     });
   }
 
+  resolveImagenUrl(imagen: string | null | undefined): string | null {
+    return this.productoService.resolveImagenUrl(imagen);
+  }
+
+  private resetImagenState(): void {
+    this.imagenTipo = 'ninguna';
+    this.imagenUrlInput = '';
+    this.imagenArchivoComprimido = null;
+    this.imagenPreviewUrl = null;
+    this.imagenActualServidor = null;
+    this.imagenInfoPeso = '';
+    this.procesandoImagen = false;
+    this.imagenPreviewError = false;
+    if (this.inputImagenFile?.nativeElement) {
+      this.inputImagenFile.nativeElement.value = '';
+    }
+  }
+
+  cambiarTipoImagen(tipo: 'ninguna' | 'servidor' | 'url'): void {
+    this.imagenTipo = tipo;
+    this.imagenPreviewError = false;
+
+    if (tipo === 'ninguna') {
+      this.imagenArchivoComprimido = null;
+      this.imagenPreviewUrl = null;
+      this.imagenInfoPeso = '';
+      if (this.inputImagenFile?.nativeElement) {
+        this.inputImagenFile.nativeElement.value = '';
+      }
+    } else if (tipo === 'url') {
+      this.imagenArchivoComprimido = null;
+      this.imagenInfoPeso = '';
+      const url = (this.imagenUrlInput || '').trim();
+      this.imagenPreviewUrl = this.resolveImagenUrl(url);
+    } else if (tipo === 'servidor') {
+      if (this.imagenArchivoComprimido) {
+        this.imagenPreviewUrl = URL.createObjectURL(this.imagenArchivoComprimido);
+      } else if (this.imagenActualServidor) {
+        this.imagenPreviewUrl = this.resolveImagenUrl(this.imagenActualServidor);
+      } else {
+        this.imagenPreviewUrl = null;
+      }
+    }
+  }
+
+  onImagenUrlInputChange(): void {
+    this.imagenPreviewError = false;
+    const url = (this.imagenUrlInput || '').trim();
+    this.imagenPreviewUrl = this.resolveImagenUrl(url);
+  }
+
+  onArchivoImagenSeleccionado(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files && input.files[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      Swal.fire('Archivo inválido', 'Por favor selecciona una imagen (JPG, PNG o WebP).', 'warning');
+      input.value = '';
+      return;
+    }
+
+    this.procesandoImagen = true;
+    this.imagenPreviewError = false;
+
+    this.comprimirImagen(file, 360, 0.82)
+      .then((compressedFile) => {
+        this.imagenArchivoComprimido = compressedFile;
+        this.imagenPreviewUrl = URL.createObjectURL(compressedFile);
+        const kb = Math.max(1, Math.round(compressedFile.size / 1024));
+        this.imagenInfoPeso = `${kb} KB (optimizada para POS)`;
+        this.procesandoImagen = false;
+      })
+      .catch((err) => {
+        console.error('Error al comprimir imagen:', err);
+        this.procesandoImagen = false;
+        Swal.fire('Error', 'No se pudo procesar la imagen seleccionada.', 'error');
+      });
+  }
+
+  private comprimirImagen(file: File, maxSize: number, quality: number): Promise<File> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('No se pudo leer el archivo'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Imagen no válida'));
+        img.onload = () => {
+          let width = img.width;
+          let height = img.height;
+
+          if (width > maxSize || height > maxSize) {
+            if (width >= height) {
+              height = Math.round((height * maxSize) / width);
+              width = maxSize;
+            } else {
+              width = Math.round((width * maxSize) / height);
+              height = maxSize;
+            }
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            reject(new Error('No se pudo inicializar canvas'));
+            return;
+          }
+
+          ctx.drawImage(img, 0, 0, width, height);
+
+          canvas.toBlob(
+            (blob) => {
+              if (blob) {
+                const mime = blob.type || 'image/webp';
+                const ext = mime === 'image/webp' ? 'webp' : 'jpg';
+                const baseName = file.name.replace(/\.[^.]+$/, '') || 'producto';
+                resolve(new File([blob], `${baseName}.${ext}`, { type: mime }));
+              } else {
+                // Fallback a JPEG si WebP no está soportado
+                canvas.toBlob(
+                  (jpegBlob) => {
+                    if (!jpegBlob) {
+                      reject(new Error('Error al generar miniatura'));
+                      return;
+                    }
+                    const baseName = file.name.replace(/\.[^.]+$/, '') || 'producto';
+                    resolve(new File([jpegBlob], `${baseName}.jpg`, { type: 'image/jpeg' }));
+                  },
+                  'image/jpeg',
+                  quality
+                );
+              }
+            },
+            'image/webp',
+            quality
+          );
+        };
+        img.src = reader.result as string;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   nuevoProducto() {
     const producto = {
       id: null,
@@ -175,6 +331,7 @@ export class ProductosComponent implements OnInit {
       se_compra: true
     };
     this.formProd.setValue(producto);
+    this.resetImagenState();
   }
 
   setEditar(prod: any) {
@@ -188,6 +345,20 @@ export class ProductosComponent implements OnInit {
       se_compra: prod.se_compra
     };
     this.formProd.setValue(producto);
+    this.resetImagenState();
+
+    if (prod.imagen && typeof prod.imagen === 'string' && prod.imagen.trim() !== '') {
+      const img = prod.imagen.trim();
+      if (/^https?:\/\//i.test(img)) {
+        this.imagenTipo = 'url';
+        this.imagenUrlInput = img;
+        this.imagenPreviewUrl = this.resolveImagenUrl(img);
+      } else {
+        this.imagenTipo = 'servidor';
+        this.imagenActualServidor = img;
+        this.imagenPreviewUrl = this.resolveImagenUrl(img);
+      }
+    }
   }
 
   cargarPreciosData(idProducto: any, producto: string) {
@@ -340,12 +511,32 @@ export class ProductosComponent implements OnInit {
   }
 
   onSubmit() {
-    let dataProd = this.formProd.value;
+    if (this.procesandoImagen) {
+      return;
+    }
+
+    const dataProd: any = { ...this.formProd.value };
     if (dataProd.codigo == null) {
       dataProd.codigo = '';
     }
 
-    this.productoService.guardarProducto(dataProd).subscribe({
+    if (this.imagenTipo === 'url') {
+      const url = (this.imagenUrlInput || '').trim();
+      if (url && !/^https?:\/\/.+/i.test(url)) {
+        Swal.fire('URL inválida', 'La URL de la imagen debe comenzar con http:// o https://', 'warning');
+        return;
+      }
+      dataProd.imagen_tipo = url ? 'url' : 'ninguna';
+      dataProd.imagen_url = url;
+    } else if (this.imagenTipo === 'servidor') {
+      dataProd.imagen_tipo = 'servidor';
+    } else {
+      dataProd.imagen_tipo = 'ninguna';
+    }
+
+    const esCreacion = !dataProd.id;
+
+    this.productoService.guardarProducto(dataProd, this.imagenArchivoComprimido).subscribe({
       next: (data: any) => {
         if (data.success) {
           Swal.fire({
@@ -355,6 +546,17 @@ export class ProductosComponent implements OnInit {
             timer: 1500
           });
           this.listarProductos();
+          if (esCreacion) {
+            const closeBtn = document.querySelector('#productosModal [data-bs-dismiss="modal"]') as HTMLElement | null;
+            closeBtn?.click();
+            this.nuevoProducto();
+          }
+        } else {
+          Swal.fire({
+            icon: "error",
+            title: "No se pudo guardar",
+            text: data.message || (data.indice ? 'El código del producto ya existe.' : 'Ocurrió un error al guardar el producto.')
+          });
         }
       },
       error: (err) => {

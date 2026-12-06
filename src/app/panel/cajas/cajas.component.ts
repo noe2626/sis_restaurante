@@ -139,7 +139,6 @@ export class CajasAdminComponent implements OnInit {
         next: (res: any) => {
           if (res && res.success) {
             Swal.fire('Éxito', 'Caja actualizada correctamente.', 'success');
-            this.cerrarModal();
             this.cargarDatos();
           } else {
             Swal.fire('Error', res.message || 'No se pudo actualizar la caja.', 'error');

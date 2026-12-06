@@ -147,6 +147,8 @@ export class CanalesVentaComponent implements OnInit {
     canalData.activo = canalData.activo ? 1 : 0;
     canalData.descuenta_caja = canalData.descuenta_caja ? 1 : 0;
 
+    const esCreacion = !canalData.id;
+
     this.canalesVentaService.guardarCanalVenta(canalData).subscribe({
       next: (data: any) => {
         if (data.success) {
@@ -157,8 +159,10 @@ export class CanalesVentaComponent implements OnInit {
             showConfirmButton: false,
             timer: 1500
           });
-          const closeBtn = document.getElementById('closeModalBtn');
-          closeBtn?.click();
+          if (esCreacion) {
+            const closeBtn = document.getElementById('closeModalBtn');
+            closeBtn?.click();
+          }
         } else {
           Swal.fire({
             icon: "error",

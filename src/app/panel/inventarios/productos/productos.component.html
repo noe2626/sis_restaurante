@@ -31,8 +31,19 @@
           <ng-container matColumnDef="nombre">
             <th mat-header-cell *matHeaderCellDef mat-sort-header class="table-light text-uppercase fs-7 text-secondary ps-4" style="width: 25%;"> Producto </th>
             <td mat-cell *matCellDef="let element" class="ps-4">
-              <span class="fw-bold text-dark">{{ element.nombre }}</span>
-              <span class="text-muted small ms-2">({{ element.unidad_medida }})</span>
+              <div class="d-flex align-items-center gap-2">
+                <img *ngIf="element.imagen && !element._imgErr"
+                     [src]="resolveImagenUrl(element.imagen)"
+                     [alt]="element.nombre"
+                     referrerpolicy="no-referrer"
+                     (error)="element._imgErr = true"
+                     class="rounded-2 border flex-shrink-0"
+                     style="width: 36px; height: 36px; object-fit: cover;">
+                <div>
+                  <span class="fw-bold text-dark">{{ element.nombre }}</span>
+                  <span class="text-muted small ms-2">({{ element.unidad_medida }})</span>
+                </div>
+              </div>
             </td>
           </ng-container>
 
@@ -222,6 +233,77 @@
               <label class="form-check-label text-dark fw-semibold fs-7 cursor-pointer" for="flexCheckSeCompra">
                 <i class="bi bi-truck text-muted me-2"></i> Se compra (Materia Prima/Insumo)
               </label>
+            </div>
+          </div>
+
+          <!-- Imagen del Producto (Opcional: Servidor o URL externa) -->
+          <div class="card border-0 shadow-sm rounded-3 p-3 bg-white mt-3">
+            <label class="form-label fw-semibold text-secondary mb-2">
+              <i class="bi bi-image text-primary me-1"></i> Imagen para Selección Rápida (Opcional)
+            </label>
+
+            <div class="btn-group w-100 mb-3" role="group">
+              <button type="button" class="btn btn-sm fw-semibold"
+                      [ngClass]="imagenTipo === 'ninguna' ? 'btn-secondary' : 'btn-outline-secondary'"
+                      (click)="cambiarTipoImagen('ninguna')">
+                <i class="bi bi-slash-circle me-1"></i> Sin imagen
+              </button>
+              <button type="button" class="btn btn-sm fw-semibold"
+                      [ngClass]="imagenTipo === 'servidor' ? 'btn-primary' : 'btn-outline-primary'"
+                      (click)="cambiarTipoImagen('servidor')">
+                <i class="bi bi-cloud-arrow-up me-1"></i> Subir archivo
+              </button>
+              <button type="button" class="btn btn-sm fw-semibold"
+                      [ngClass]="imagenTipo === 'url' ? 'btn-info text-white' : 'btn-outline-info'"
+                      (click)="cambiarTipoImagen('url')">
+                <i class="bi bi-link-45deg me-1"></i> URL externa
+              </button>
+            </div>
+
+            <!-- Opción 1: Subir al servidor -->
+            <div *ngIf="imagenTipo === 'servidor'">
+              <input #inputImagenFile type="file" accept="image/*" class="form-control form-control-sm" (change)="onArchivoImagenSeleccionado($event)">
+              <div class="form-text small text-muted mt-1">
+                Se comprime automáticamente antes de subir (máx. 360×360 px) para ahorrar memoria.
+                <span *ngIf="imagenInfoPeso" class="text-success fw-semibold ms-1">• {{ imagenInfoPeso }}</span>
+              </div>
+              <div *ngIf="procesandoImagen" class="small text-primary mt-2">
+                <span class="spinner-border spinner-border-sm me-1"></span> Optimizando imagen...
+              </div>
+            </div>
+
+            <!-- Opción 2: URL externa -->
+            <div *ngIf="imagenTipo === 'url'">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text bg-light"><i class="bi bi-globe text-muted"></i></span>
+                <input type="url" class="form-control"
+                       [(ngModel)]="imagenUrlInput"
+                       [ngModelOptions]="{standalone: true}"
+                       (input)="onImagenUrlInputChange()"
+                       placeholder="https://ejemplo.com/imagen-producto.jpg">
+              </div>
+              <div class="form-text small text-muted mt-1">Pega un enlace directo (JPG, PNG, WebP) o un enlace compartido de Google Drive (público: "Cualquier persona con el enlace").</div>
+            </div>
+
+            <!-- Vista previa -->
+            <div *ngIf="imagenPreviewUrl && imagenTipo !== 'ninguna'" class="mt-3 d-flex align-items-center gap-3 p-2 bg-light rounded-3 border">
+              <img *ngIf="!imagenPreviewError"
+                   [src]="imagenPreviewUrl"
+                   alt="Vista previa"
+                   referrerpolicy="no-referrer"
+                   (error)="imagenPreviewError = true"
+                   class="rounded-3 border bg-white"
+                   style="width: 72px; height: 72px; object-fit: cover;">
+              <div *ngIf="imagenPreviewError" class="text-danger small">
+                <i class="bi bi-exclamation-triangle me-1"></i> No se pudo cargar la vista previa de esta URL.
+              </div>
+              <div class="small text-muted flex-grow-1" *ngIf="!imagenPreviewError">
+                <div class="fw-semibold text-dark">Vista previa</div>
+                <div>Así se verá en Selección Rápida del POS.</div>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1" (click)="cambiarTipoImagen('ninguna')" title="Quitar imagen">
+                <i class="bi bi-trash"></i>
+              </button>
             </div>
           </div>
         </form>

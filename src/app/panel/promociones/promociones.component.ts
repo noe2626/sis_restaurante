@@ -237,6 +237,8 @@ export class PromocionesComponent implements OnInit {
     // Convertir activo a booleano/número
     promocion.activo = promocion.activo ? 1 : 0;
 
+    const esCreacion = !promocion.id;
+
     this.promocionesService.guardarPromocion(promocion).subscribe({
       next: (data: any) => {
         if (data.success) {
@@ -247,9 +249,10 @@ export class PromocionesComponent implements OnInit {
             showConfirmButton: false,
             timer: 1500
           });
-          // Cerrar modal usando bootstrap API o simulando clic
-          const closeBtn = document.getElementById('closeModalBtn');
-          closeBtn?.click();
+          if (esCreacion) {
+            const closeBtn = document.getElementById('closeModalBtn');
+            closeBtn?.click();
+          }
         } else {
           Swal.fire({
             icon: "error",

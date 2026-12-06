@@ -204,6 +204,8 @@ export class PreciosClienteComponent implements OnInit {
     }
     priceData.activo = priceData.activo ? 1 : 0;
 
+    const esCreacion = !priceData.id;
+
     this.preciosClienteService.guardarPrecioCliente(priceData).subscribe({
       next: (data: any) => {
         if (data.success) {
@@ -214,8 +216,10 @@ export class PreciosClienteComponent implements OnInit {
             showConfirmButton: false,
             timer: 1500
           });
-          const closeBtn = document.getElementById('closeModalBtn');
-          closeBtn?.click();
+          if (esCreacion) {
+            const closeBtn = document.getElementById('closeModalBtn');
+            closeBtn?.click();
+          }
         } else {
           Swal.fire({
             icon: "error",

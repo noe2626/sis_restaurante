@@ -14,19 +14,78 @@ export class ProductosService {
 
   constructor(private http: HttpClient, @Inject(PLATFORM_ID) private platformId: Object) {}
 
-  guardarProducto(producto:any){
+  resolveImagenUrl(imagen: string | null | undefined): string | null {
+    if (!imagen) return null;
+    const trimmed = imagen.trim();
+    if (!trimmed) return null;
+
+    if (/^data:image\//i.test(trimmed)) {
+      return trimmed;
+    }
+
+    if (/^https?:\/\//i.test(trimmed)) {
+      // Convertir enlaces compartidos de Google Drive a URL directa de imagen
+      const driveId = this.extraerGoogleDriveId(trimmed);
+      if (driveId) {
+        return `https://drive.google.com/thumbnail?id=${driveId}&sz=w600`;
+      }
+      return trimmed;
+    }
+
+    const baseUrl = this.apiUrl.replace(/\/api\/?$/, '/');
+    return baseUrl + trimmed.replace(/^\/+/, '');
+  }
+
+  private extraerGoogleDriveId(url: string): string | null {
+    if (!/drive\.google\.com/i.test(url)) {
+      return null;
+    }
+    const fileMatch = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/i);
+    if (fileMatch && fileMatch[1]) {
+      return fileMatch[1];
+    }
+    try {
+      const parsed = new URL(url);
+      const idParam = parsed.searchParams.get('id');
+      if (idParam && /^[a-zA-Z0-9_-]+$/.test(idParam)) {
+        return idParam;
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }
+
+  guardarProducto(producto: any, archivoImagen?: File | null) {
     let token = localStorage.getItem('userToken');
     let idSucursal = localStorage.getItem('idSucursal');
-    var header = {
-      headers: new HttpHeaders()
-        .set('Authorization',  `Bearer ${token}`)
+    const header = {
+      headers: new HttpHeaders().set('Authorization', `Bearer ${token}`)
+    };
+
+    const formData = new FormData();
+    formData.append('nombre', producto.nombre ?? '');
+    formData.append('codigo', producto.codigo ?? '');
+    formData.append('unidad_medida', producto.unidad_medida ?? 'Pza');
+    formData.append('inventariar', producto.inventariar ? '1' : '0');
+    formData.append('se_vende', producto.se_vende ? '1' : '0');
+    formData.append('se_compra', producto.se_compra ? '1' : '0');
+
+    if (producto.imagen_tipo) {
+      formData.append('imagen_tipo', producto.imagen_tipo);
     }
-    if(producto.id){
-      return this.http.put(`${this.apiUrl}inventario/productos/${producto.id}/${idSucursal}`, producto, header);
-    }else{
-      return this.http.post(`${this.apiUrl}inventario/productos`, producto, header);
+    if (producto.imagen_tipo === 'url') {
+      formData.append('imagen_url', producto.imagen_url ?? '');
     }
-    
+    if (producto.imagen_tipo === 'servidor' && archivoImagen) {
+      formData.append('imagen_archivo', archivoImagen, archivoImagen.name);
+    }
+
+    if (producto.id) {
+      return this.http.post(`${this.apiUrl}inventario/productos/${producto.id}/${idSucursal}`, formData, header);
+    } else {
+      return this.http.post(`${this.apiUrl}inventario/productos`, formData, header);
+    }
   }
 
   listarProductos(){

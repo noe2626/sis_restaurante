@@ -1,12 +1,21 @@
 <app-nav-caja></app-nav-caja>
 <app-apertura></app-apertura>
 <div class="bg-light p-3 p-md-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <h4 class="fw-bold text-dark mb-0 d-none d-md-block"><i class="bi bi-shop me-1 text-primary"></i> Punto de Venta</h4>
-        <button class="btn btn-info text-white fw-bold bg-gradient shadow-sm rounded-pill px-4" (click)="abrirModalPedidosPendientes()">
-            <i class="bi bi-clock-history me-1"></i> Pedidos Pendientes
-            <span class="badge bg-danger ms-1" *ngIf="ordenesPendientes.length > 0">{{ ordenesPendientes.length }}</span>
-        </button>
+        <div class="d-flex align-items-center gap-2 ms-auto">
+            <button class="btn btn-outline-secondary fw-semibold shadow-sm rounded-pill px-3"
+                    [disabled]="cargandoCatalogo"
+                    (click)="recargarCatalogo()"
+                    title="Recargar productos, precios, promociones y clientes desde el servidor">
+                <i class="bi bi-arrow-clockwise me-1" [class.spin-icon]="cargandoCatalogo"></i>
+                <span>{{ cargandoCatalogo ? 'Recargando...' : 'Recargar catálogo' }}</span>
+            </button>
+            <button class="btn btn-info text-white fw-bold bg-gradient shadow-sm rounded-pill px-4" (click)="abrirModalPedidosPendientes()">
+                <i class="bi bi-clock-history me-1"></i> Pedidos Pendientes
+                <span class="badge bg-danger ms-1" *ngIf="ordenesPendientes.length > 0">{{ ordenesPendientes.length }}</span>
+            </button>
+        </div>
     </div>
     <!-- Pestañas de Pasos para Móviles -->
     <div class="d-flex d-md-none justify-content-between p-2 bg-white rounded-3 shadow-sm mb-3 nav-wizard">
@@ -164,8 +173,26 @@
                     <div class="card-body">
                         <div class="row g-2">
                             <div class="col-6 col-sm-4 col-md-3" style="margin-top: 10px !important;" *ngFor="let producto of productosRapidos; let i = index">
-                                <button class="btn btn-outline-secondary btn-quick w-100 h-100 border-0" [style.background-color]="colores[i % colores.length]" [disabled]="producto.disabled" (click)="agregarProductoRapido(producto)">
-                                    <i class="bi bi-box-seam me-1"></i>{{producto.nombre}} <br> ${{producto.precio }}
+                                <button class="btn btn-outline-secondary btn-quick w-100 h-100 border-0"
+                                        [ngClass]="{'btn-quick-with-img shadow-sm': producto.imagenUrl && !producto.imagenError}"
+                                        [style.background-color]="(producto.imagenUrl && !producto.imagenError) ? '#ffffff' : colores[i % colores.length]"
+                                        [disabled]="producto.disabled"
+                                        (click)="agregarProductoRapido(producto)">
+                                    <ng-container *ngIf="producto.imagenUrl && !producto.imagenError; else sinImagenQuick">
+                                        <div class="quick-img-wrapper">
+                                            <img [src]="producto.imagenUrl"
+                                                 [alt]="producto.nombre"
+                                                 class="quick-prod-img"
+                                                 referrerpolicy="no-referrer"
+                                                 loading="lazy"
+                                                 (error)="producto.imagenError = true">
+                                            <span class="quick-price-badge">${{ producto.precio }}</span>
+                                        </div>
+                                        <div class="quick-prod-name">{{ producto.nombre }}</div>
+                                    </ng-container>
+                                    <ng-template #sinImagenQuick>
+                                        <i class="bi bi-box-seam me-1"></i>{{producto.nombre}} <br> ${{producto.precio }}
+                                    </ng-template>
                                 </button>
                             </div>
                         </div>

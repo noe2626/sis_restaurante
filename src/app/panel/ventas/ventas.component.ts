@@ -1,7 +1,6 @@
-import { AfterViewInit, Component, OnInit, ViewChild, ElementRef, Renderer2 } from '@angular/core';
+import { Component, OnInit, OnDestroy, Renderer2 } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Observable, of, Subject } from 'rxjs';
-import { switchMap, debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { Subject } from 'rxjs';
 import { ProductosService } from '../../services/productos.service';
 import { VentasService } from '../../services/ventas.service';
 import { ClientesService } from '../../services/clientes.service';
@@ -15,6 +14,7 @@ import CryptoJS from 'crypto-js';
 import { environment } from '../../../environments/environment';
 import { PrintService, TicketData } from '../../services/print.service';
 import { CajasService } from '../../services/cajas.service';
+import { PosCacheService } from '../../services/pos-cache.service';
 import { ActivatedRoute, Router } from '@angular/router';
 
 @Component({
@@ -22,7 +22,7 @@ import { ActivatedRoute, Router } from '@angular/router';
   templateUrl: './ventas.component.html',
   styleUrls: ['./ventas.component.css']
 })
-export class VentasComponent implements OnInit{
+export class VentasComponent implements OnInit, OnDestroy{
   productos: any[] = [];
   clientes: any[] = [];
   carrito: any[] = [];
@@ -83,6 +83,9 @@ export class VentasComponent implements OnInit{
   idVentaEditando: number | null = null;
   folioEditando: string | null = null;
 
+  // Estado de carga del catálogo en RAM
+  cargandoCatalogo: boolean = false;
+
   constructor(
     private fb: FormBuilder,
     private productoService: ProductosService,
@@ -95,6 +98,7 @@ export class VentasComponent implements OnInit{
     private sucursalesService: SucursalesService,
     private printService: PrintService,
     private cajasService: CajasService,
+    private posCache: PosCacheService,
     private route: ActivatedRoute,
     private router: Router
   ) {
@@ -110,11 +114,7 @@ export class VentasComponent implements OnInit{
 
 
   ngOnInit(): void {
-    this.cargarConfiguracionSucursalLuegoProductos();
-    this.listarClientes();
-    this.listarCanalesVenta();
-    this.cargarEstatusPredeterminadoCaja();
-    this.cargarPedidosPendientes();
+    this.inicializarPos(false);
 
     this.route.queryParams.subscribe(params => {
       const editVentaId = params['editVentaId'];
@@ -134,71 +134,136 @@ export class VentasComponent implements OnInit{
     });
   }
 
-  cargarConfiguracionSucursalLuegoProductos(): void {
-    this.sucursalesService.getSucursalesByUsuario().subscribe({
-      next: (res: any) => {
-        if (res && res.success) {
-          const userSucursales = res.data || [];
-          const activeId = localStorage.getItem('idSucursal');
-          if (activeId) {
-            const activeSuc = userSucursales.find((s: any) => s.idSucursal.toString() === activeId);
-            if (activeSuc) {
-              localStorage.setItem('sucursal', activeSuc.sucursal);
-              localStorage.setItem('direccionSucursal', activeSuc.direccion || '');
-              localStorage.setItem('telefonoSucursal', activeSuc.telefono || '');
-              localStorage.setItem('manejaIva', (activeSuc.manejaIva ?? 0).toString());
-              localStorage.setItem('imprimeTicket', (activeSuc.imprimeTicket ?? 1).toString());
-              localStorage.setItem('bloqueoStock', activeSuc.bloqueoStock || 'estricto');
-              
-              this.manejaIva = activeSuc.manejaIva === 1 || activeSuc.manejaIva === true;
-              this.imprimeTicket = activeSuc.imprimeTicket !== 0 && activeSuc.imprimeTicket !== false;
+  ngOnDestroy(): void {
+    // Limpiar catálogo en RAM al salir del POS para forzar carga fresca al volver a entrar
+    this.posCache.clear();
+  }
+
+  private getIdCajaActual(): number | null {
+    try {
+      const encryptedCaja = localStorage.getItem('idCaja');
+      if (encryptedCaja) {
+        const decryptedIdCaja = CryptoJS.AES.decrypt(encryptedCaja, environment.secretKey).toString(CryptoJS.enc.Utf8);
+        if (decryptedIdCaja) {
+          const parsed = parseInt(decryptedIdCaja, 10);
+          return isNaN(parsed) ? null : parsed;
+        }
+      }
+    } catch (e) {
+      console.error('Error al desencriptar idCaja:', e);
+    }
+    return null;
+  }
+
+  /**
+   * Carga todo el catálogo del POS en 1 sola petición y lo indexa en memoria RAM.
+   */
+  inicializarPos(esRecargaManual: boolean = false): void {
+    const idSucursalNum = parseInt(this.idSucursal, 10);
+    if (!idSucursalNum) {
+      return;
+    }
+
+    const idCaja = this.getIdCajaActual();
+    this.cargandoCatalogo = true;
+
+    this.posCache.initPos(idSucursalNum, idCaja).subscribe({
+      next: (res) => {
+        this.cargandoCatalogo = false;
+        if (!res || !res.success || !res.data) {
+          return;
+        }
+
+        const data = res.data;
+
+        // 1. Configuración de la sucursal
+        if (data.sucursal) {
+          const activeSuc = data.sucursal;
+          localStorage.setItem('sucursal', activeSuc.sucursal || '');
+          localStorage.setItem('direccionSucursal', activeSuc.direccion || '');
+          localStorage.setItem('telefonoSucursal', activeSuc.telefono || '');
+          localStorage.setItem('manejaIva', (activeSuc.manejaIva ?? 0).toString());
+          localStorage.setItem('imprimeTicket', (activeSuc.imprimeTicket ?? 1).toString());
+          localStorage.setItem('bloqueoStock', activeSuc.bloqueoStock || 'estricto');
+
+          this.manejaIva = activeSuc.manejaIva === 1 || activeSuc.manejaIva === true;
+          this.imprimeTicket = activeSuc.imprimeTicket !== 0 && activeSuc.imprimeTicket !== false;
+        }
+
+        // 2. Estatus predeterminado de la caja
+        if (data.caja && !this.idVentaEditando) {
+          this.estatusVentaPredeterminado = data.caja.estatus_predeterminado || 1;
+          if (!esRecargaManual) {
+            this.estatusVenta = this.estatusVentaPredeterminado;
+            if (this.estatusVenta === 3) {
+              this.metodoPago = 'credito';
+              this.pago = this.total;
             }
           }
         }
-        this.listarProductos();
-        this.listarProductosMasVendidos();
+
+        // 3. Productos y selección rápida (ya vienen con precio base y stock disponible)
+        this.productos = (data.productos || []).map((producto: any) => ({
+          ...producto,
+          imagenUrl: this.productoService.resolveImagenUrl(producto.imagen),
+          imagenError: false,
+          disabled: this.isDisabled(producto)
+        }));
+
+        this.productosRapidos = (data.productos_rapidos || []).map((producto: any) => ({
+          ...producto,
+          imagenUrl: this.productoService.resolveImagenUrl(producto.imagen),
+          imagenError: false,
+          disabled: this.isDisabled(producto)
+        }));
+
+        // 4. Clientes (ya vienen con saldo_pendiente y credito_disponible)
+        this.clientes = data.clientes || [];
+        if (this.idCliente) {
+          this.clienteSeleccionado = this.posCache.getCliente(this.idCliente) || null;
+        }
+
+        // 5. Canales de venta
+        this.canalesVenta = (data.canales_venta || []).filter((c: any) => c.activo === 1 || c.activo === true);
+        if (!this.idCanalVenta || !this.canalesVenta.some((c: any) => c.id === this.idCanalVenta)) {
+          const comedor = this.canalesVenta.find((c: any) => c.id === 1);
+          if (comedor) {
+            this.idCanalVenta = comedor.id;
+          }
+        }
+
+        // 6. Pedidos pendientes (solo estatus = 2)
+        this.ordenesPendientes = data.ordenes_pendientes || [];
+
+        // Si fue recarga manual, refrescar precio seleccionado y carrito en curso (sin tocar precios autorizados manualmente)
+        if (esRecargaManual) {
+          this.onProductoChange();
+          this.recalcularPreciosCarritoLocal();
+          Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: 'Catálogo actualizado',
+            showConfirmButton: false,
+            timer: 1500
+          });
+        } else {
+          this.calcularTotal();
+        }
       },
       error: (err) => {
-        console.error('Error al sincronizar sucursal en POS:', err);
-        this.listarProductos();
-        this.listarProductosMasVendidos();
+        this.cargandoCatalogo = false;
+        console.error('Error al inicializar catálogo del POS:', err);
+        if (esRecargaManual) {
+          Swal.fire('Error', 'No se pudo recargar el catálogo del POS.', 'error');
+        }
       }
     });
   }
 
-  listarProductos(): void {
-    this.productoService.listarProductos().subscribe({
-      next: (data: any) => {
-        const rawProducts = data.data || [];
-        this.productos = rawProducts
-          .filter((producto: any) => producto.se_vende === true || producto.se_vende === 1)
-          .map((producto: any) => ({ 
-            ...producto, 
-            disabled: this.isDisabled(producto) 
-          }));
-      },
-      error: (err) => {
-        console.log(err);
-      }
-    });
-  }
-
-  listarProductosMasVendidos(): void {
-    this.productoService.listarProductosMasVendidos().subscribe({
-      next: (data: any) => {
-        const rawProducts = data.data || [];
-        this.productosRapidos = rawProducts
-          .filter((producto: any) => producto.se_vende === true || producto.se_vende === 1)
-          .map((producto: any) => ({ 
-            ...producto, 
-            disabled: this.isDisabled(producto) 
-          }));
-          this.productosRapidos = this.productosRapidos.slice(0, 8); // Limitar a los 8 más vendidos
-      },
-      error: (err) => {
-        console.log(err);
-      }
-    });
+  recargarCatalogo(): void {
+    if (this.cargandoCatalogo) return;
+    this.inicializarPos(true);
   }
 
   customSearch(term: string, item: any) {
@@ -212,46 +277,10 @@ export class VentasComponent implements OnInit{
     return nombreMatch || codigoMatch;
   }
 
-  listarClientes(): void {
-    this.clientesService.listarClientes().subscribe({
-      next: (data: any) => {
-        this.clientes = data.data || data || [];
-      },
-      error: (err) => {
-        console.log(err);
-      }
-    });
-  }
-
-  listarCanalesVenta(): void {
-    this.canalesVentaService.listarCanalesVenta(this.idSucursal).subscribe({
-      next: (data: any) => {
-        if (Array.isArray(data)) {
-          this.canalesVenta = data.filter((c: any) => c.activo === 1 || c.activo === true);
-          // Auto seleccionar "Comedor" (id = 1) por defecto si existe
-          const comedor = this.canalesVenta.find((c: any) => c.id === 1);
-          if (comedor) {
-            this.idCanalVenta = comedor.id;
-          }
-        }
-      },
-      error: (err) => {
-        console.log('Error al listar canales de venta:', err);
-      }
-    });
-  }
-
   onProductoChange(): void {
     const idProducto = this.formProd.get('idProducto')?.value;
     if (idProducto) {
-      this.preciosService.obtenerPrecioBase(idProducto, this.idSucursal).subscribe({
-        next: (data: any) => {
-          this.precioProd = data.precio_base;
-        },
-        error: (err) => {
-          console.log('Error al obtener el precio base:', err);
-        }
-      });
+      this.precioProd = this.posCache.getPrecioBase(idProducto);
     } else {
       this.precioProd = 0;
     }
@@ -259,85 +288,81 @@ export class VentasComponent implements OnInit{
 
   agregarProducto(): void {
     const idProducto = this.formProd.get('idProducto')?.value;
-    const cantidad = this.formProd.get('cantidad')?.value;
-    const producto = this.productos.find(p => p.id == idProducto);
+    const cantidad = Number(this.formProd.get('cantidad')?.value) || 1;
+    const producto = this.posCache.getProducto(idProducto) || this.productos.find(p => p.id == idProducto);
     if (producto) {
-      const item = { 
-        ...producto, 
-        cantidad, 
-        precio: this.precioProd, 
-        precio_base: this.precioProd, 
-        subtotal: this.precioProd * cantidad, 
-        promocion: '' 
+      const calculo = this.posCache.calcularPrecioItem(
+        producto.id,
+        Number(this.idSucursal),
+        this.idCliente,
+        cantidad
+      );
+
+      const item = {
+        ...producto,
+        cantidad,
+        precio: calculo.precio,
+        precio_base: calculo.precioBase,
+        subtotal: calculo.subtotal,
+        promocion: calculo.promocion,
+        precioAutorizado: false
       };
 
-      // Obtener el precio final y promoción al agregar el producto
-      this.preciosService.obtenerPrecioFinal(idProducto, this.idSucursal, this.idCliente, cantidad).subscribe({
-        next: (data: any) => {
-          if (data && data.success !== false) {
-            item.precio = data.precio_final;
-            if (data.aplica_promocion) {
-              item.promocion = data.promocion_descripcion;
-            } else {
-              item.promocion = '';
-            }
-          }
-          item.subtotal = item.cantidad * item.precio;
-          this.carrito.unshift(item);
-          this.calcularTotal();
-          
-          this.validarPromocionDinamica(item);
-          
-          this.formProd.reset({ idProducto: null, cantidad: 1 });
-          this.precioProd = 0;
-        },
-        error: (err) => {
-          console.log('Error al obtener el precio final:', err);
-        }
-      });
+      this.carrito.unshift(item);
+      this.calcularTotal();
+      this.formProd.reset({ idProducto: null, cantidad: 1 });
+      this.precioProd = 0;
     }
   }
 
   actualizarSubtotal(item: any): void {
-    this.preciosService.obtenerPrecioFinal(item.id, this.idSucursal, this.idCliente, item.cantidad).subscribe({
-      next: (data: any) => {
-        if (data && data.success !== false) {
-          item.precio = data.precio_final;
-          if (data.aplica_promocion) {
-            item.promocion = data.promocion_descripcion;
-          } else {
-            item.promocion = '';
-          }
-        } else {
-          item.precio = item.precio_base || item.precio;
-          item.promocion = '';
-        }
-        item.subtotal = item.cantidad * item.precio;
-        this.calcularTotal();
-        this.validarPromocionDinamica(item);
-      },
-      error: (err) => {
-        console.error('Error al actualizar el precio final:', err);
-        item.subtotal = item.cantidad * item.precio;
-        this.calcularTotal();
-        this.validarPromocionDinamica(item);
-      }
-    });
+    const cantidad = Number(item.cantidad) || 0;
+    if (item.precioAutorizado) {
+      item.subtotal = cantidad * (Number(item.precio) || 0);
+      this.calcularTotal();
+      return;
+    }
+
+    const calculo = this.posCache.calcularPrecioItem(
+      item.id,
+      Number(this.idSucursal),
+      this.idCliente,
+      cantidad
+    );
+
+    item.precio_base = calculo.precioBase;
+    item.precio = calculo.precio;
+    item.promocion = calculo.promocion;
+    item.subtotal = calculo.subtotal;
+    this.calcularTotal();
   }
 
-  validarPromocionDinamica(item: any): void {
-    this.preciosService.validarPromocionDinamica(item.id, this.idSucursal, item.cantidad).subscribe({
-      next: (data: any) => {
-        if (data.aplica_promocion) {
-          item.subtotal = data.total;
-          item.promocion = data.promocion_descripcion;
-        }
-        this.calcularTotal();
-      },
-      error: (err) => {
-        console.log('Error al validar la promoción dinámica:', err);
+  private recalcularPreciosCarritoLocal(): void {
+    if (this.carrito.length === 0) {
+      this.calcularTotal();
+      return;
+    }
+
+    for (const item of this.carrito) {
+      if (item.precioAutorizado) {
+        item.subtotal = (Number(item.cantidad) || 0) * (Number(item.precio) || 0);
+        continue;
       }
-    });
+
+      const calculo = this.posCache.calcularPrecioItem(
+        item.id,
+        Number(this.idSucursal),
+        this.idCliente,
+        Number(item.cantidad) || 0
+      );
+
+      item.precio_base = calculo.precioBase;
+      item.precio = calculo.precio;
+      item.promocion = calculo.promocion;
+      item.subtotal = calculo.subtotal;
+    }
+
+    this.calcularTotal();
   }
 
   calcularTotal(): void {
@@ -591,67 +616,43 @@ export class VentasComponent implements OnInit{
     }
   }
 
-  cargarEstatusPredeterminadoCaja(): void {
-    try {
-      const encryptedCaja = localStorage.getItem('idCaja');
-      if (encryptedCaja) {
-        const decryptedIdCaja = CryptoJS.AES.decrypt(encryptedCaja, environment.secretKey).toString(CryptoJS.enc.Utf8);
-        if (decryptedIdCaja) {
-          this.cajasService.verificarCajas(parseInt(decryptedIdCaja)).subscribe({
-            next: (res: any) => {
-              if (res && res.success && res.data) {
-                this.estatusVenta = res.data.estatus_predeterminado || 1;
-                this.estatusVentaPredeterminado = this.estatusVenta;
-                if (this.estatusVenta === 3) {
-                  this.metodoPago = 'credito';
-                  this.pago = this.total;
-                }
-              }
-            },
-            error: (err) => {
-              console.error('Error al verificar caja:', err);
-            }
-          });
-        }
-      }
-    } catch (e) {
-      console.error('Error al desencriptar idCaja:', e);
+  getClienteSeleccionado(recalcularCarrito: boolean = true) {
+    if (!this.idCliente) {
+      this.clienteSeleccionado = null;
+    } else {
+      this.clienteSeleccionado =
+        this.posCache.getCliente(this.idCliente) ||
+        this.clientes.find(c => Number(c.id) === Number(this.idCliente)) ||
+        null;
     }
-  }
 
-  getClienteSeleccionado() {
-    this.clienteSeleccionado = null;
-    this.clientesService.informacionCliente(this.idCliente).subscribe({
-      next: (res: any) => {
-        
-        if (res && res.success) {
-          this.clienteSeleccionado = res.cliente || null;
-          this.calcularTotal();
-        }
-      },
-      error: (err) => {
-        console.error('Error al consultar cliente:', err);
-      }
-    });
+    if (recalcularCarrito) {
+      this.recalcularPreciosCarritoLocal();
+    } else {
+      this.calcularTotal();
+    }
   }
 
   cargarOrdenParaEditar(venta: any): void {
     if (!venta) return;
     this.carrito = [];
     this.idCliente = venta.idCliente;
-    this.getClienteSeleccionado();
+    this.getClienteSeleccionado(false);
     this.idCanalVenta = venta.idCanalVenta;
     
     if (venta.productos && Array.isArray(venta.productos)) {
       venta.productos.forEach((prod: any) => {
+        const precioPivot = parseFloat(prod.pivot.precio);
         this.carrito.push({
           id: prod.id,
           nombre: prod.nombre,
-          precio: parseFloat(prod.pivot.precio),
+          precio: precioPivot,
+          precio_base: this.posCache.getPrecioBase(prod.id) || precioPivot,
           cantidad: parseFloat(prod.pivot.cantidad),
           subtotal: parseFloat(prod.pivot.total),
           promocion: prod.pivot.promocion || null,
-          unidad_medida: prod.unidad_medida
+          unidad_medida: prod.unidad_medida,
+          precioAutorizado: false
         });
       });
     }
@@ -748,8 +749,12 @@ export class VentasComponent implements OnInit{
           const modal = bootstrap.Modal.getInstance(modalElement);
           modal?.hide();
         }
-        this.listarClientes();
-        this.getClienteSeleccionado();
+        if (res && res.cliente_actualizado) {
+          const actualizado = this.posCache.aplicarClienteActualizado(res.cliente_actualizado, this.clientes);
+          if (actualizado && Number(this.idCliente) === Number(actualizado.id)) {
+            this.clienteSeleccionado = { ...actualizado };
+          }
+        }
         this.ventaSeleccionadaAbono = null;
         this.montoAbonoInput = 0;
       },
@@ -828,6 +833,25 @@ export class VentasComponent implements OnInit{
 
     requestObservable.subscribe({
       next: (data: any) => {
+        // Sincronizar stock real y crédito de cliente en RAM con la respuesta de la BD (0 peticiones extra)
+        if (data && Array.isArray(data.stock_actualizado) && data.stock_actualizado.length > 0) {
+          this.posCache.aplicarStockActualizado(
+            data.stock_actualizado,
+            this.productos,
+            this.productosRapidos,
+            (item) => this.isDisabled(item)
+          );
+          // Reasignar referencia para que ng-select refleje de inmediato productos agotados/habilitados
+          this.productos = [...this.productos];
+          this.productosRapidos = [...this.productosRapidos];
+        }
+        if (data && data.cliente_actualizado) {
+          const actualizado = this.posCache.aplicarClienteActualizado(data.cliente_actualizado, this.clientes);
+          if (actualizado && Number(this.idCliente) === Number(actualizado.id)) {
+            this.clienteSeleccionado = { ...actualizado };
+          }
+        }
+
         const titleMsg = this.idVentaEditando ? "Venta actualizada correctamente" : "Venta registrada correctamente";
         Swal.fire({
           icon: "success",
@@ -965,39 +989,27 @@ export class VentasComponent implements OnInit{
     return costoFijo + comisionMonto;
   }
 
-  // Método para agregar productos rápidamente
+  // Método para agregar productos rápidamente (100% local en RAM, 0 peticiones HTTP)
   agregarProductoRapido(producto: any): void {
-    const item = { 
-      ...producto, 
-      cantidad: 1, 
-      precio: producto.precio, 
-      precio_base: producto.precio, 
-      subtotal: producto.precio, 
-      promocion: '' 
+    const calculo = this.posCache.calcularPrecioItem(
+      producto.id,
+      Number(this.idSucursal),
+      this.idCliente,
+      1
+    );
+
+    const item = {
+      ...producto,
+      cantidad: 1,
+      precio: calculo.precio,
+      precio_base: calculo.precioBase,
+      subtotal: calculo.subtotal,
+      promocion: calculo.promocion,
+      precioAutorizado: false
     };
-    
-    this.preciosService.obtenerPrecioFinal(producto.id, this.idSucursal, this.idCliente, 1).subscribe({
-      next: (data: any) => {
-        if (data && data.success !== false) {
-          item.precio = data.precio_final;
-          if (data.aplica_promocion) {
-            item.promocion = data.promocion_descripcion;
-          } else {
-            item.promocion = '';
-          }
-        }
-        item.subtotal = item.cantidad * item.precio;
-        this.carrito.unshift(item);
-        this.calcularTotal();
-        
-        this.validarPromocionDinamica(item);
-      },
-      error: (err) => {
-        console.error('Error al obtener el precio final:', err);
-        this.carrito.unshift(item);
-        this.calcularTotal();
-      }
-    });
+
+    this.carrito.unshift(item);
+    this.calcularTotal();
   }
 
   decrementarCantidad(item:any){
@@ -1054,6 +1066,8 @@ export class VentasComponent implements OnInit{
           next: (res: any) => {
             if (res.success) {
               item.precio = price;
+              item.precioAutorizado = true;
+              item.promocion = '';
               item.subtotal = item.cantidad * price;
               this.calcularTotal();
               Swal.fire({
@@ -1116,13 +1130,13 @@ export class VentasComponent implements OnInit{
   cargarPedidosPendientes(): void {
     this.ordenSeleccionadaDetalle = null;
     this.productosDeOrdenSeleccionada = [];
-    this.ventasService.listarVentas().subscribe({
+    const idSucursalNum = parseInt(this.idSucursal, 10);
+    if (!idSucursalNum) return;
+
+    this.posCache.obtenerOrdenesPendientes(idSucursalNum).subscribe({
       next: (res: any) => {
         if (res && res.success) {
-          const ventasList = res.data || [];
-          this.ordenesPendientes = ventasList.filter((v: any) => v.estatus_raw === 2);
-        } else if (Array.isArray(res)) {
-          this.ordenesPendientes = res.filter((v: any) => v.estatus === 'Orden de Venta' || v.estatus_raw === 2);
+          this.ordenesPendientes = res.data || [];
         }
       },
       error: (err) => {
@@ -1219,6 +1233,23 @@ export class VentasComponent implements OnInit{
 
     this.ventasService.entregarOrden(this.ordenACobrar.id, payload).subscribe({
       next: (res: any) => {
+        if (res && Array.isArray(res.stock_actualizado) && res.stock_actualizado.length > 0) {
+          this.posCache.aplicarStockActualizado(
+            res.stock_actualizado,
+            this.productos,
+            this.productosRapidos,
+            (item) => this.isDisabled(item)
+          );
+          this.productos = [...this.productos];
+          this.productosRapidos = [...this.productosRapidos];
+        }
+        if (res && res.cliente_actualizado) {
+          const actualizado = this.posCache.aplicarClienteActualizado(res.cliente_actualizado, this.clientes);
+          if (actualizado && Number(this.idCliente) === Number(actualizado.id)) {
+            this.clienteSeleccionado = { ...actualizado };
+          }
+        }
+
         Swal.fire('Éxito', 'La orden ha sido pagada y entregada correctamente.', 'success');
         
         // Cerrar modal de cobro

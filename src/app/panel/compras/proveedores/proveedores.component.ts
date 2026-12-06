@@ -63,6 +63,7 @@ export class ProveedoresComponent {
 
   guardar(): void {
     let proveedor=this.formPro.getRawValue();
+    const esCreacion = !proveedor.id;
     this.proveedoresService.guardarProveedor(proveedor).subscribe({
       next: (data:any) => {
         if (data.success) {
@@ -73,6 +74,11 @@ export class ProveedoresComponent {
             showConfirmButton: false,
             timer: 1500
           });
+          if (esCreacion) {
+            const closeBtn = document.querySelector('#proveedoresModal [data-bs-dismiss="modal"]') as HTMLElement | null;
+            closeBtn?.click();
+            this.nuevoProveedor();
+          }
         }else{
           Swal.fire({
             icon: "error",
