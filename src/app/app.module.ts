@@ -43,6 +43,8 @@ import { ReporteVentasDetalladoComponent } from './panel/reportes/components/rep
 import { ReporteInventarioComponent } from './panel/reportes/components/reporte-inventario/reporte-inventario.component';
 import { ReporteHistoricoInventarioComponent } from './panel/reportes/components/reporte-historico-inventario/reporte-historico-inventario.component';
 import { ReporteAjustesInventarioComponent } from './panel/reportes/components/reporte-ajustes-inventario/reporte-ajustes-inventario.component';
+import { ReporteComandasComponent } from './panel/reportes/components/reporte-comandas/reporte-comandas.component';
+import { ReporteComandasDetalleComponent } from './panel/reportes/components/reporte-comandas-detalle/reporte-comandas-detalle.component';
 import { MermasComponent } from './panel/inventarios/mermas/mermas.component';
 import { FabricacionesComponent } from './panel/inventarios/fabricaciones/fabricaciones.component';
 import { MesasComponent } from './panel/mesas/mesas.component';
@@ -85,6 +87,8 @@ import { A11yModule } from "@angular/cdk/a11y";
     ReporteInventarioComponent,
     ReporteHistoricoInventarioComponent,
     ReporteAjustesInventarioComponent,
+    ReporteComandasComponent,
+    ReporteComandasDetalleComponent,
     MermasComponent,
     FabricacionesComponent,
     MesasComponent,

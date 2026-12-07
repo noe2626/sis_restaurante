@@ -196,4 +196,56 @@ export class ReportesService {
 
     return this.http.get(`${this.apiUrl}reportes/ajustes-inventario`, { ...header, params });
   }
+
+  obtenerReporteComandas(
+    fechaInicio: string,
+    fechaFin: string,
+    idSucursal?: number,
+    idMesero?: number,
+    idCocinero?: number,
+    estatus?: string
+  ) {
+    const token = localStorage.getItem('userToken');
+    const header = {
+      headers: new HttpHeaders().set('Authorization', `Bearer ${token}`)
+    };
+
+    let params = new HttpParams()
+      .set('fecha_inicio', fechaInicio)
+      .set('fecha_fin', fechaFin);
+
+    if (idSucursal) params = params.set('idSucursal', idSucursal.toString());
+    if (idMesero) params = params.set('idMesero', idMesero.toString());
+    if (idCocinero) params = params.set('idCocinero', idCocinero.toString());
+    if (estatus && estatus !== 'todos') params = params.set('estatus', estatus);
+
+    return this.http.get(`${this.apiUrl}reportes/comandas`, { ...header, params });
+  }
+
+  obtenerReporteComandasDetalle(
+    fechaInicio: string,
+    fechaFin: string,
+    idSucursal?: number,
+    folio?: string,
+    idMesero?: number,
+    idCocinero?: number,
+    estatus?: string
+  ) {
+    const token = localStorage.getItem('userToken');
+    const header = {
+      headers: new HttpHeaders().set('Authorization', `Bearer ${token}`)
+    };
+
+    let params = new HttpParams()
+      .set('fecha_inicio', fechaInicio)
+      .set('fecha_fin', fechaFin);
+
+    if (idSucursal) params = params.set('idSucursal', idSucursal.toString());
+    if (folio && folio.trim() !== '') params = params.set('folio', folio.trim());
+    if (idMesero) params = params.set('idMesero', idMesero.toString());
+    if (idCocinero) params = params.set('idCocinero', idCocinero.toString());
+    if (estatus && estatus !== 'todos') params = params.set('estatus', estatus);
+
+    return this.http.get(`${this.apiUrl}reportes/comandas-detalle`, { ...header, params });
+  }
 }

@@ -28,6 +28,7 @@ export class ReportesComponent implements OnInit {
   productos: any[] = [];
   proveedores: any[] = [];
   clientes: any[] = [];
+  usuariosComandas: any[] = [];
   
   // Filtros Seleccionados
   idProductoSelected: number = 0;
@@ -36,6 +37,13 @@ export class ReportesComponent implements OnInit {
   idProveedorSelected: number = 0;
   idClienteSelected: number = 0;
   tipoPagoSelected: string = 'todos';
+
+  // Filtros de Comandas / Detalle de Rondas
+  idMeseroSelected: number = 0;
+  idCocineroSelected: number = 0;
+  estatusComandaSelected: string = 'todos';
+  folioComandaInput: string = '';
+  folioComandaAplicado: string = '';
 
   constructor(
     private sucursalesService: SucursalesService,
@@ -134,6 +142,46 @@ export class ReportesComponent implements OnInit {
     this.idProveedorSelected = 0;
     this.idClienteSelected = 0;
     this.tipoPagoSelected = 'todos';
+    if (tabName !== 'comandas' && tabName !== 'comandas-detalle') {
+      this.idMeseroSelected = 0;
+      this.idCocineroSelected = 0;
+      this.estatusComandaSelected = 'todos';
+      this.folioComandaInput = '';
+      this.folioComandaAplicado = '';
+    }
+  }
+
+  onUsuariosComandasCargados(usuarios: any[]): void {
+    if (usuarios && usuarios.length > 0) {
+      this.usuariosComandas = usuarios;
+    }
+  }
+
+  aplicarBusquedaFolio(): void {
+    this.folioComandaAplicado = (this.folioComandaInput || '').trim();
+  }
+
+  limpiarBusquedaFolio(): void {
+    this.folioComandaInput = '';
+    this.folioComandaAplicado = '';
+  }
+
+  abrirDetalleRondaPorFolio(folio: string): void {
+    this.activeTab = 'comandas-detalle';
+    this.folioComandaInput = folio;
+    this.folioComandaAplicado = folio;
+  }
+
+  getMeseroName(): string {
+    if (!this.idMeseroSelected || this.idMeseroSelected === 0) return 'Todos';
+    const u = this.usuariosComandas.find((x) => Number(x.id) === Number(this.idMeseroSelected));
+    return u ? u.name : 'Todos';
+  }
+
+  getCocineroName(): string {
+    if (!this.idCocineroSelected || this.idCocineroSelected === 0) return 'Todos';
+    const u = this.usuariosComandas.find((x) => Number(x.id) === Number(this.idCocineroSelected));
+    return u ? u.name : 'Todos';
   }
 
   toggleSidebar(): void {
@@ -247,6 +295,8 @@ export class ReportesComponent implements OnInit {
       case 'inventario': return 'Reporte de Inventario Actual';
       case 'historico-inventario': return 'Historial de Existencias Diarias';
       case 'ajustes-inventario': return 'Bitácora de Ajustes Manuales de Inventario';
+      case 'comandas': return 'Reporte de Comandas y Rendimiento de Cocina/Meseros';
+      case 'comandas-detalle': return 'Reporte Detallado de Rondas (Comandas)';
       default: return 'Reporte del Sistema';
     }
   }

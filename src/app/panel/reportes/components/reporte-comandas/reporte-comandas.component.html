@@ -1,0 +1,206 @@
+<!-- Loading -->
+<div *ngIf="loading" class="text-center py-5">
+  <div class="spinner-border text-danger" role="status"></div>
+  <div class="text-muted small mt-2">Cargando estadísticas de comandas...</div>
+</div>
+
+<div *ngIf="!loading && kpis">
+  <!-- BLOQUE 1: KPIs Operativos -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
+        <div class="text-muted small fw-semibold"><i class="bi bi-journal-check text-primary me-1"></i>Comandas Activas</div>
+        <div class="fs-3 fw-bold text-dark mt-1">{{ kpis.total_comandas }}</div>
+        <div class="small text-danger fw-semibold" *ngIf="kpis.comandas_canceladas > 0">
+          {{ kpis.comandas_canceladas }} cancelada(s)
+        </div>
+        <div class="small text-muted" *ngIf="kpis.comandas_canceladas === 0">0 canceladas</div>
+      </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
+        <div class="text-muted small fw-semibold"><i class="bi bi-cash-stack text-success me-1"></i>Monto en Comandas</div>
+        <div class="fs-3 fw-bold text-success mt-1">{{ kpis.monto_total | currency }}</div>
+        <div class="small text-muted">
+          {{ kpis.cuentas_atendidas }} cuenta(s) • Prom. {{ kpis.ticket_promedio_cuenta | currency }}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
+        <div class="text-muted small fw-semibold"><i class="bi bi-hourglass-split text-warning me-1"></i>Espera Promedio</div>
+        <div class="fs-3 fw-bold text-dark mt-1">
+          {{ kpis.tiempo_espera_promedio !== null ? (kpis.tiempo_espera_promedio + ' min') : '—' }}
+        </div>
+        <div class="small text-muted">Creación → Inicio cocina</div>
+      </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
+        <div class="text-muted small fw-semibold"><i class="bi bi-fire text-danger me-1"></i>Tiempo en Cocina</div>
+        <div class="fs-3 fw-bold text-primary mt-1">
+          {{ kpis.tiempo_cocina_promedio !== null ? (kpis.tiempo_cocina_promedio + ' min') : '—' }}
+        </div>
+        <div class="small text-muted">
+          Total hasta listo: {{ kpis.tiempo_total_promedio !== null ? (kpis.tiempo_total_promedio + ' min') : '—' }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BLOQUE 2 & 3: Rendimiento por Mesero y Cocinero -->
+  <div class="row g-3 mb-4">
+    <!-- Rendimiento por Mesero -->
+    <div class="col-12 col-lg-6">
+      <div class="card border-0 shadow-sm rounded-4 bg-white h-100">
+        <div class="card-header bg-white border-0 py-3 px-3">
+          <h6 class="fw-bold text-dark mb-0">
+            <i class="bi bi-person-badge text-primary me-2"></i>Rendimiento por Mesero
+          </h6>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+              <thead class="table-light">
+                <tr>
+                  <th class="ps-3">Mesero</th>
+                  <th class="text-center">Cuentas</th>
+                  <th class="text-center">Rondas</th>
+                  <th class="text-center">Canc.</th>
+                  <th class="text-end pe-3">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let m of porMesero">
+                  <td class="ps-3 fw-bold text-dark">{{ m.nombre }}</td>
+                  <td class="text-center">{{ m.cuentas_atendidas }}</td>
+                  <td class="text-center fw-semibold">{{ m.rondas_activas }}</td>
+                  <td class="text-center">
+                    <span class="badge rounded-pill" [ngClass]="m.rondas_canceladas > 0 ? 'bg-danger-subtle text-danger' : 'bg-light text-muted'">
+                      {{ m.rondas_canceladas }}
+                    </span>
+                  </td>
+                  <td class="text-end pe-3 fw-bold text-success">{{ m.monto_total | currency }}</td>
+                </tr>
+                <tr *ngIf="porMesero.length === 0">
+                  <td colspan="5" class="text-center text-muted py-4">Sin actividad de meseros en el período.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rendimiento por Cocinero -->
+    <div class="col-12 col-lg-6">
+      <div class="card border-0 shadow-sm rounded-4 bg-white h-100">
+        <div class="card-header bg-white border-0 py-3 px-3">
+          <h6 class="fw-bold text-dark mb-0">
+            <i class="bi bi-fire text-danger me-2"></i>Rendimiento por Cocinero
+          </h6>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+              <thead class="table-light">
+                <tr>
+                  <th class="ps-3">Cocinero</th>
+                  <th class="text-center">Comandas</th>
+                  <th class="text-center">Piezas</th>
+                  <th class="text-center">Prom. Cocina</th>
+                  <th class="text-end pe-3">A Tiempo (≤15m)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let c of porCocinero">
+                  <td class="ps-3 fw-bold text-dark">{{ c.nombre }}</td>
+                  <td class="text-center fw-semibold">{{ c.comandas_preparadas }}</td>
+                  <td class="text-center">{{ c.piezas_cocinadas }}</td>
+                  <td class="text-center">
+                    <span class="badge bg-primary-subtle text-primary rounded-pill px-2">
+                      {{ c.tiempo_promedio_min !== null ? (c.tiempo_promedio_min + ' min') : '—' }}
+                    </span>
+                  </td>
+                  <td class="text-end pe-3 fw-bold"
+                      [ngClass]="(c.porcentaje_a_tiempo ?? 100) >= 80 ? 'text-success' : 'text-warning-emphasis'">
+                    {{ c.porcentaje_a_tiempo !== null ? (c.porcentaje_a_tiempo + '%') : '—' }}
+                  </td>
+                </tr>
+                <tr *ngIf="porCocinero.length === 0">
+                  <td colspan="5" class="text-center text-muted py-4">Sin comandas atendidas por cocina en el período.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BLOQUE 4: Listado Resumen de Comandas (clic en folio abre Detalle de Rondas) -->
+  <div class="card border-0 shadow-sm rounded-4 bg-white">
+    <div class="card-header bg-white border-0 py-3 px-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <h6 class="fw-bold text-dark mb-0">
+        <i class="bi bi-list-ul text-secondary me-2"></i>Historial de Comandas ({{ comandas.length }})
+      </h6>
+      <small class="text-muted hide-on-print">Haz clic en un Folio de Comanda o Venta para ver el detalle de platillos en <strong>Detalle de Rondas</strong>.</small>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-3">Folio Comanda</th>
+              <th>Fecha</th>
+              <th>Mesa / Ref.</th>
+              <th class="text-center">Ronda</th>
+              <th>Mesero</th>
+              <th>Cocinero</th>
+              <th class="text-center">T. Cocina</th>
+              <th class="text-center">Estatus</th>
+              <th>Folio Venta</th>
+              <th class="text-end pe-3">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let cmd of comandas">
+              <td class="ps-3 fw-bold">
+                <a href="javascript:void(0)" class="text-primary text-decoration-none" (click)="abrirEnDetalle(cmd.folio)" title="Ver platillos de esta ronda">
+                  {{ cmd.folio }}
+                </a>
+              </td>
+              <td class="text-muted">{{ cmd.fecha | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td class="fw-semibold text-dark">{{ cmd.referencia }}</td>
+              <td class="text-center"><span class="badge bg-light text-dark border">#{{ cmd.numero_ronda }}</span></td>
+              <td>{{ cmd.mesero }}</td>
+              <td>{{ cmd.cocinero || '—' }}</td>
+              <td class="text-center">
+                {{ cmd.total_min !== null ? (cmd.total_min + ' min') : '—' }}
+              </td>
+              <td class="text-center">
+                <span class="badge rounded-pill px-2.5 py-1" [ngClass]="getEstatusClass(cmd.estatus)">
+                  {{ getEstatusLabel(cmd.estatus) }}
+                </span>
+              </td>
+              <td>
+                <a *ngIf="cmd.folio_venta" href="javascript:void(0)" class="fw-semibold text-success text-decoration-none"
+                   (click)="abrirEnDetalle(cmd.folio_venta)" title="Ver todas las rondas de esta venta">
+                  {{ cmd.folio_venta }}
+                </a>
+                <span *ngIf="!cmd.folio_venta" class="text-muted">—</span>
+              </td>
+              <td class="text-end pe-3 fw-bold text-dark">{{ cmd.total | currency }}</td>
+            </tr>
+            <tr *ngIf="comandas.length === 0">
+              <td colspan="10" class="text-center text-muted py-4">No se encontraron comandas con los filtros seleccionados.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

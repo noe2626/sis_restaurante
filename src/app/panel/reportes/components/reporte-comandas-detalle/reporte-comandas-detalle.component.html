@@ -1,0 +1,119 @@
+<!-- Loading -->
+<div *ngIf="loading" class="text-center py-5">
+  <div class="spinner-border text-danger" role="status"></div>
+  <div class="text-muted small mt-2">Cargando detalle de rondas...</div>
+</div>
+
+<div *ngIf="!loading">
+  <!-- Resumen Superior -->
+  <div class="row g-3 mb-3" *ngIf="resumen">
+    <div class="col-4">
+      <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center">
+        <div class="text-muted small fw-semibold">Rondas Activas</div>
+        <div class="fs-4 fw-bold text-primary">{{ resumen.total_rondas }} <span class="fs-6 text-muted fw-normal" *ngIf="resumen.total_registros > resumen.total_rondas">/ {{ resumen.total_registros }}</span></div>
+      </div>
+    </div>
+    <div class="col-4">
+      <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center">
+        <div class="text-muted small fw-semibold">Piezas / Platillos</div>
+        <div class="fs-4 fw-bold text-dark">{{ resumen.total_piezas }}</div>
+      </div>
+    </div>
+    <div class="col-4">
+      <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center">
+        <div class="text-muted small fw-semibold">Monto Acumulado</div>
+        <div class="fs-4 fw-bold text-success">{{ resumen.monto_total | currency }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Aviso de búsqueda por folio -->
+  <div *ngIf="folioBusqueda?.trim()" class="alert alert-info border-0 shadow-sm rounded-3 py-2 px-3 small mb-3">
+    <i class="bi bi-search me-1"></i>
+    Mostrando rondas coincidentes con el folio <strong>"{{ folioBusqueda }}"</strong> (comanda o venta, sin límite de fechas).
+  </div>
+
+  <!-- Estado vacío -->
+  <div *ngIf="rondas.length === 0" class="card border-0 shadow-sm rounded-4 p-5 text-center text-muted bg-white">
+    <i class="bi bi-receipt fs-1 d-block mb-2 text-secondary"></i>
+    No se encontraron rondas para los criterios seleccionados.
+  </div>
+
+  <!-- Tarjetas detalladas de cada ronda -->
+  <div *ngFor="let r of rondas" class="card border-0 shadow-sm rounded-4 bg-white mb-3 overflow-hidden" [class.opacity-75]="r.estatus === 'cancelada'">
+    <div class="card-header bg-white py-3 px-3 border-bottom d-flex flex-wrap justify-content-between align-items-start gap-2">
+      <div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <span class="fw-bold text-primary fs-6">{{ r.folio }}</span>
+          <span class="badge bg-dark rounded-pill">Ronda #{{ r.numero_ronda }}</span>
+          <span class="badge rounded-pill px-2.5 py-1" [ngClass]="getEstatusClass(r.estatus)">
+            {{ getEstatusLabel(r.estatus) }}
+          </span>
+          <span *ngIf="r.folio_venta" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">
+            <i class="bi bi-receipt me-1"></i>Venta: {{ r.folio_venta }}
+          </span>
+        </div>
+
+        <div class="small text-muted mt-1 d-flex flex-wrap gap-3">
+          <span><i class="bi bi-geo-alt me-1 text-secondary"></i><strong>{{ r.referencia }}</strong> ({{ r.canal }})</span>
+          <span *ngIf="r.sucursal"><i class="bi bi-shop me-1"></i>{{ r.sucursal }}</span>
+          <span><i class="bi bi-person-badge me-1 text-primary"></i>Mesero: <strong>{{ r.mesero || 'N/A' }}</strong></span>
+          <span><i class="bi bi-fire me-1 text-danger"></i>Cocina: <strong>{{ r.cocinero || 'Sin asignar' }}</strong></span>
+        </div>
+      </div>
+
+      <div class="text-end">
+        <div class="fw-bold text-success fs-5">{{ r.total | currency }}</div>
+        <div class="small text-muted">{{ r.created_at | date:'dd/MM/yyyy HH:mm' }}</div>
+      </div>
+    </div>
+
+    <!-- Tiempos y Notas -->
+    <div class="px-3 py-2 bg-light border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
+      <div class="d-flex flex-wrap gap-3">
+        <span><strong>Creada:</strong> {{ r.created_at | date:'HH:mm' }}</span>
+        <span *ngIf="r.started_at"><strong>Inicio cocina:</strong> {{ r.started_at | date:'HH:mm' }}</span>
+        <span *ngIf="r.ready_at"><strong>Lista:</strong> {{ r.ready_at | date:'HH:mm' }}</span>
+        <span *ngIf="r.delivered_at"><strong>Entregada:</strong> {{ r.delivered_at | date:'HH:mm' }}</span>
+      </div>
+      <div class="d-flex gap-2">
+        <span *ngIf="r.espera_min !== null" class="badge bg-white text-dark border">Espera: {{ r.espera_min }}m</span>
+        <span *ngIf="r.cocina_min !== null" class="badge bg-white text-primary border">Cocina: {{ r.cocina_min }}m</span>
+        <span *ngIf="r.total_min !== null" class="badge bg-white text-success border">Total: {{ r.total_min }}m</span>
+      </div>
+    </div>
+
+    <div *ngIf="r.notas" class="px-3 py-2 bg-warning-subtle text-warning-emphasis small border-bottom">
+      <i class="bi bi-chat-left-text-fill me-1"></i><strong>Nota de ronda:</strong> {{ r.notas }}
+    </div>
+
+    <!-- Tabla de Platillos de la Ronda -->
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-3" style="width: 10%;">Cant.</th>
+              <th>Platillo / Producto</th>
+              <th>Nota Cocina</th>
+              <th class="text-end">Precio</th>
+              <th class="text-end pe-3">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of r.productos">
+              <td class="ps-3 fw-bold text-primary">{{ formatCantidad(p.cantidad) }} {{ p.unidad_medida }}</td>
+              <td>
+                <span class="fw-semibold text-dark">{{ p.nombre }}</span>
+                <span *ngIf="p.promocion" class="badge bg-success-subtle text-success ms-2">{{ p.promocion }}</span>
+              </td>
+              <td class="text-muted fst-italic">{{ p.notas || '—' }}</td>
+              <td class="text-end">{{ p.precio | currency }}</td>
+              <td class="text-end pe-3 fw-bold text-dark">{{ p.total | currency }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

@@ -73,6 +73,22 @@
           <i class="bi bi-pencil-square fs-5" [class.me-2]="!sidebarCollapsed"></i>
           <span class="sidebar-text" *ngIf="!sidebarCollapsed">Ajustes Inventario</span>
         </button>
+        <button class="nav-link text-start rounded-3 px-3 py-2.5 fw-semibold transition-all border-0 w-100 d-flex align-items-center"
+                [class.active-report]="activeTab === 'comandas'"
+                [class.inactive-report]="activeTab !== 'comandas'"
+                (click)="cambiarTab('comandas')"
+                [title]="sidebarCollapsed ? 'Reporte de Comandas' : ''">
+          <i class="bi bi-fire fs-5" [class.me-2]="!sidebarCollapsed"></i>
+          <span class="sidebar-text" *ngIf="!sidebarCollapsed">Reporte de Comandas</span>
+        </button>
+        <button class="nav-link text-start rounded-3 px-3 py-2.5 fw-semibold transition-all border-0 w-100 d-flex align-items-center"
+                [class.active-report]="activeTab === 'comandas-detalle'"
+                [class.inactive-report]="activeTab !== 'comandas-detalle'"
+                (click)="cambiarTab('comandas-detalle')"
+                [title]="sidebarCollapsed ? 'Detalle de Rondas' : ''">
+          <i class="bi bi-journal-text fs-5" [class.me-2]="!sidebarCollapsed"></i>
+          <span class="sidebar-text" *ngIf="!sidebarCollapsed">Detalle de Rondas</span>
+        </button>
       </div>
     </div>
 
@@ -112,6 +128,12 @@
             </div>
             <div style="min-width: 45%; margin-bottom: 5px;" *ngIf="activeTab === 'compras-detallado' || activeTab === 'ventas-detallado'">
               <strong>Tipo de Pago:</strong> {{ tipoPagoSelected === 'todos' ? 'Todos' : (tipoPagoSelected === 'contado' ? 'Solo Contado' : 'Solo Crédito') }}
+            </div>
+            <div style="min-width: 45%; margin-bottom: 5px;" *ngIf="activeTab === 'comandas' || activeTab === 'comandas-detalle'">
+              <strong>Mesero:</strong> {{ getMeseroName() }} | <strong>Cocinero:</strong> {{ getCocineroName() }}
+            </div>
+            <div style="min-width: 45%; margin-bottom: 5px;" *ngIf="activeTab === 'comandas-detalle' && folioComandaAplicado">
+              <strong>Folio buscado:</strong> {{ folioComandaAplicado }}
             </div>
           </div>
         </div>
@@ -415,6 +437,61 @@
               </ng-select>
             </div>
           </div>
+
+          <!-- Filtros de Reporte de Comandas / Detalle de Rondas -->
+          <div class="col-2" *ngIf="activeTab === 'comandas' || activeTab === 'comandas-detalle'">
+            <div>
+              <label class="fs-8 text-secondary fw-semibold mb-1 d-block">Mesero</label>
+              <ng-select class="custom-ng-select border-0 bg-light rounded-3" [(ngModel)]="idMeseroSelected"
+                (change)="onFilterChange()" [clearable]="false">
+                <ng-option [value]="0">Todos</ng-option>
+                <ng-option *ngFor="let u of usuariosComandas" [value]="u.id">{{ u.name }}</ng-option>
+              </ng-select>
+            </div>
+          </div>
+
+          <div class="col-2" *ngIf="activeTab === 'comandas' || activeTab === 'comandas-detalle'">
+            <div>
+              <label class="fs-8 text-secondary fw-semibold mb-1 d-block">Cocinero</label>
+              <ng-select class="custom-ng-select border-0 bg-light rounded-3" [(ngModel)]="idCocineroSelected"
+                (change)="onFilterChange()" [clearable]="false">
+                <ng-option [value]="0">Todos</ng-option>
+                <ng-option *ngFor="let u of usuariosComandas" [value]="u.id">{{ u.name }}</ng-option>
+              </ng-select>
+            </div>
+          </div>
+
+          <div class="col-2" *ngIf="activeTab === 'comandas' || activeTab === 'comandas-detalle'">
+            <div>
+              <label class="fs-8 text-secondary fw-semibold mb-1 d-block">Estatus</label>
+              <ng-select class="custom-ng-select border-0 bg-light rounded-3" [(ngModel)]="estatusComandaSelected"
+                (change)="onFilterChange()" [clearable]="false">
+                <ng-option value="todos">Todos</ng-option>
+                <ng-option value="en_cocina">En Cocina</ng-option>
+                <ng-option value="completadas">Listas / Entregadas</ng-option>
+                <ng-option value="cancelada">Canceladas</ng-option>
+              </ng-select>
+            </div>
+          </div>
+
+          <!-- Buscador por Folio de Comanda o Venta (solo en Detalle de Rondas) -->
+          <div class="col-12 col-md-5 mt-2" *ngIf="activeTab === 'comandas-detalle'">
+            <label class="fs-8 text-secondary fw-semibold mb-1 d-block">Buscar por Folio de Comanda (C...) o Folio de Venta (V...)</label>
+            <div class="input-group input-group-sm">
+              <span class="input-group-text bg-light border-0"><i class="bi bi-search text-muted"></i></span>
+              <input type="text" class="form-control bg-light border-0 py-2"
+                     [(ngModel)]="folioComandaInput"
+                     (keyup.enter)="aplicarBusquedaFolio()"
+                     placeholder="Ej. C1061220260001 o V1061220260005">
+              <button class="btn btn-outline-secondary border-0 bg-light" type="button" *ngIf="folioComandaInput || folioComandaAplicado"
+                      (click)="limpiarBusquedaFolio()" title="Limpiar folio">
+                <i class="bi bi-x-lg"></i>
+              </button>
+              <button class="btn btn-danger px-3 fw-semibold" type="button" (click)="aplicarBusquedaFolio()">
+                Buscar Folio
+              </button>
+            </div>
+          </div>
         </div>
       </div>
       
@@ -478,6 +555,28 @@
             [idProducto]="idProductoSelected"
             [roleId]="roleId">
           </app-reporte-ajustes-inventario>
+
+          <app-reporte-comandas *ngIf="activeTab === 'comandas'"
+            [fechaInicio]="fechaInicio"
+            [fechaFin]="fechaFin"
+            [idSucursal]="idSucursalSelected"
+            [idMesero]="idMeseroSelected"
+            [idCocinero]="idCocineroSelected"
+            [estatusComanda]="estatusComandaSelected"
+            (usuariosCargados)="onUsuariosComandasCargados($event)"
+            (verDetalleFolio)="abrirDetalleRondaPorFolio($event)">
+          </app-reporte-comandas>
+
+          <app-reporte-comandas-detalle *ngIf="activeTab === 'comandas-detalle'"
+            [fechaInicio]="fechaInicio"
+            [fechaFin]="fechaFin"
+            [idSucursal]="idSucursalSelected"
+            [folioBusqueda]="folioComandaAplicado"
+            [idMesero]="idMeseroSelected"
+            [idCocinero]="idCocineroSelected"
+            [estatusComanda]="estatusComandaSelected"
+            (usuariosCargados)="onUsuariosComandasCargados($event)">
+          </app-reporte-comandas-detalle>
         </div>
       </div>
       
