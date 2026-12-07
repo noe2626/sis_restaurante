@@ -23,6 +23,9 @@ import { CanalesVentaComponent } from './panel/canales-venta/canales-venta.compo
 import { ReportesComponent } from './panel/reportes/reportes.component';
 import { MermasComponent } from './panel/inventarios/mermas/mermas.component';
 import { FabricacionesComponent } from './panel/inventarios/fabricaciones/fabricaciones.component';
+import { MesasComponent } from './panel/mesas/mesas.component';
+import { ComanderoComponent } from './panel/comandas/comandero/comandero.component';
+import { CocinaComponent } from './panel/comandas/cocina/cocina.component';
 
 // Guards
 import { authGuard } from './guards/auth.guard';
@@ -57,7 +60,10 @@ const routes: Routes = [
       { path: 'usuarios', component: UsuariosComponent, canActivate: [roleGuard], data: { roles: [1] } },
       { path: 'sucursales', component: SucursalesAdminComponent, canActivate: [roleGuard], data: { roles: [1] } },
       { path: 'cajas', component: CajasAdminComponent, canActivate: [roleGuard], data: { roles: [1] } },
-      { path: 'sesiones-caja', component: SesionesCajaComponent, canActivate: [roleGuard], data: { roles: [1, 2] } }
+      { path: 'sesiones-caja', component: SesionesCajaComponent, canActivate: [roleGuard], data: { roles: [1, 2] } },
+      { path: 'mesas', component: MesasComponent, canActivate: [roleGuard], data: { roles: [1, 2] } },
+      { path: 'comandero', component: ComanderoComponent, canActivate: [roleGuard], data: { roles: [1, 2, 3, 5] } },
+      { path: 'cocina', component: CocinaComponent, canActivate: [roleGuard], data: { roles: [1, 2, 3, 4, 5] } }
     ]
   },
   { path: 'sucursales', component: SucursalesComponent, canActivate: [authGuard] },

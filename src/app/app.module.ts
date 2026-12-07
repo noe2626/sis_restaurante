@@ -45,6 +45,9 @@ import { ReporteHistoricoInventarioComponent } from './panel/reportes/components
 import { ReporteAjustesInventarioComponent } from './panel/reportes/components/reporte-ajustes-inventario/reporte-ajustes-inventario.component';
 import { MermasComponent } from './panel/inventarios/mermas/mermas.component';
 import { FabricacionesComponent } from './panel/inventarios/fabricaciones/fabricaciones.component';
+import { MesasComponent } from './panel/mesas/mesas.component';
+import { ComanderoComponent } from './panel/comandas/comandero/comandero.component';
+import { CocinaComponent } from './panel/comandas/cocina/cocina.component';
 import { A11yModule } from "@angular/cdk/a11y";
 
 @NgModule({
@@ -84,6 +87,9 @@ import { A11yModule } from "@angular/cdk/a11y";
     ReporteAjustesInventarioComponent,
     MermasComponent,
     FabricacionesComponent,
+    MesasComponent,
+    ComanderoComponent,
+    CocinaComponent,
   ],
   imports: [
     BrowserModule,

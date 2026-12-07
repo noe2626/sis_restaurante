@@ -915,16 +915,30 @@
                       <i class="bi me-2 text-secondary fs-6" [ngClass]="ordenSeleccionadaDetalle === ord.id ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
                       {{ ord.folio }}
                     </span>
+                    <div *ngIf="ord.notas" class="small text-muted fw-normal ms-4 text-truncate" style="max-width: 190px;" [title]="ord.notas">
+                      {{ ord.notas }}
+                    </div>
+                    <div *ngIf="ord.comanda_enviada" class="ms-4 mt-1">
+                      <span class="badge rounded-pill" [ngClass]="getComandaBadgeClass(ord.comanda_estatus)" style="font-size: 0.68rem;">
+                        <i class="bi bi-fire me-1"></i>{{ getComandaEstatusLabel(ord.comanda_estatus) }}
+                      </span>
+                    </div>
                   </td>
                   <td>{{ ord.cliente }}</td>
                   <td>{{ ord.fecha | date:'dd/MM/yyyy HH:mm' }}</td>
                   <td class="fw-bold text-success">{{ ord.total | currency }}</td>
                   <td class="text-center">
                     <div class="d-inline-flex gap-2">
-                      <button class="btn btn-sm btn-success text-white fw-bold px-3 py-1.5 rounded-pill shadow-sm d-flex justify-content-center align-items-center" (click)="iniciarCobroOrden(ord)">
+                      <button *ngIf="!ord.comanda_enviada"
+                              class="btn btn-sm btn-warning text-dark fw-bold px-3 py-1.5 rounded-pill shadow-sm d-flex justify-content-center align-items-center"
+                              (click)="enviarOrdenACocina(ord)"
+                              title="Enviar a Cocina (KDS)">
+                        <i class="bi bi-fire"></i>
+                      </button>
+                      <button class="btn btn-sm btn-success text-white fw-bold px-3 py-1.5 rounded-pill shadow-sm d-flex justify-content-center align-items-center" (click)="iniciarCobroOrden(ord)" title="Cobrar y entregar">
                         <i class="bi bi-cash me-1"></i>
                       </button>
-                      <button class="btn btn-sm text-secondary border-secondary fw-bold px-3 py-1.5 rounded-pill shadow-sm" (click)="iniciarEdicionOrden(ord.id)">
+                      <button class="btn btn-sm text-secondary border-secondary fw-bold px-3 py-1.5 rounded-pill shadow-sm" (click)="iniciarEdicionOrden(ord.id)" title="Editar orden">
                         <i class="bi bi-pencil me-1"></i>
                       </button>
                     </div>

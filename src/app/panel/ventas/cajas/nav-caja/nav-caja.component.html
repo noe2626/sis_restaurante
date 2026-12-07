@@ -42,6 +42,22 @@
             </div>
 
             <div class="modal-body p-4 bg-light" *ngIf="resumenCierre">
+                <!-- Alerta si hay cuentas abiertas en comandero u órdenes pendientes -->
+                <div *ngIf="(resumenCierre.cuentas_comanda_abiertas || 0) > 0 || (resumenCierre.ordenes_venta_pendientes || 0) > 0"
+                     class="alert alert-warning border-warning shadow-sm rounded-3 mb-4 d-flex align-items-start gap-2">
+                    <i class="bi bi-exclamation-triangle-fill fs-4 text-warning-emphasis mt-1"></i>
+                    <div class="small">
+                        <div class="fw-bold text-dark fs-6">Atención: Hay cuentas u órdenes pendientes en esta sucursal</div>
+                        <div *ngIf="(resumenCierre.cuentas_comanda_abiertas || 0) > 0" class="mt-1">
+                            <strong>{{ resumenCierre.cuentas_comanda_abiertas }} cuenta(s) abierta(s) en Comandero:</strong>
+                            {{ resumenCierre.cuentas_comanda_lista?.join(', ') }}
+                        </div>
+                        <div *ngIf="(resumenCierre.ordenes_venta_pendientes || 0) > 0" class="mt-1">
+                            <strong>{{ resumenCierre.ordenes_venta_pendientes }} orden(es) de venta pendiente(s) de cobro</strong> en Pedidos Pendientes.
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Resumen de Sesión -->
                 <div class="card border-0 shadow-sm mb-4">
                     <div class="card-header bg-white border-0 py-3">

@@ -80,7 +80,10 @@ export class NavBarComponent implements OnInit {
           localStorage.setItem('bloqueoStock', suc.bloqueoStock || 'estricto');
           localStorage.removeItem('idCaja');
           localStorage.removeItem('caja');
-          this.router.navigate(['/panel/dashboard']).then(() => {
+          const destino = this.roleId === 4
+            ? '/panel/cocina'
+            : (this.roleId === 5 ? '/panel/comandero' : (this.roleId === 3 ? '/ventas' : '/panel/dashboard'));
+          this.router.navigate([destino]).then(() => {
             window.location.reload();
           });
         }

@@ -3,6 +3,7 @@ import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { MatTableDataSource } from '@angular/material/table';
 import { VentasService } from '../../../services/ventas.service';
+import { ComandasService } from '../../../services/comandas.service';
 import Swal from 'sweetalert2';
 import { PrintService, TicketData } from '../../../services/print.service';
 import CryptoJS from 'crypto-js';
@@ -42,6 +43,7 @@ export class VentasListaComponent implements OnInit {
 
   constructor(
     private ventasService: VentasService,
+    private comandasService: ComandasService,
     private printService: PrintService,
     private router: Router
   ) {}
@@ -75,6 +77,56 @@ export class VentasListaComponent implements OnInit {
 
   editarVenta(id: number): void {
     this.router.navigate(['/panel/ventas/nueva'], { queryParams: { editVentaId: id } });
+  }
+
+  enviarOrdenACocina(venta: any): void {
+    Swal.fire({
+      title: `Enviar Orden #${venta.folio} a Cocina`,
+      input: 'textarea',
+      inputLabel: 'Nota para cocina (opcional)',
+      inputValue: venta.notas || '',
+      inputPlaceholder: 'Ej. Para entregar a las 3:00 PM, sin cebolla...',
+      showCancelButton: true,
+      confirmButtonColor: '#fd7e14',
+      cancelButtonColor: '#6c757d',
+      confirmButtonText: 'Enviar a Cocina',
+      cancelButtonText: 'Cancelar'
+    }).then((result) => {
+      if (result.isConfirmed) {
+        this.comandasService.crearDesdeVenta(venta.id, result.value).subscribe({
+          next: (res: any) => {
+            if (res && res.success) {
+              venta.comanda_enviada = true;
+              venta.comanda_estatus = res.data?.estatus || 'pendiente';
+              venta.comanda_folio = res.data?.folio || null;
+              Swal.fire({
+                icon: 'success',
+                title: 'Enviada a cocina',
+                text: res.message || 'La comanda ya aparece en el Monitor de Cocina.',
+                showConfirmButton: false,
+                timer: 1600
+              });
+            } else {
+              Swal.fire('Atención', res?.message || 'No se pudo enviar la orden a cocina.', 'warning');
+            }
+          },
+          error: (err) => {
+            console.error('Error al enviar orden a cocina:', err);
+            Swal.fire('Error', err.error?.message || 'No se pudo enviar la orden a cocina.', 'error');
+          }
+        });
+      }
+    });
+  }
+
+  getComandaEstatusLabel(estatus: string | null): string {
+    switch (estatus) {
+      case 'pendiente': return 'Cocina: Pendiente';
+      case 'en_preparacion': return 'Cocina: Preparando';
+      case 'listo': return 'Cocina: Lista';
+      case 'entregado': return 'Cocina: Entregada';
+      default: return 'En cocina';
+    }
   }
 
   listarVentas(): void {

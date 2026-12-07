@@ -37,6 +37,10 @@ export const roleGuard: CanActivateFn = (route, state) => {
         // Redirigir según el rol
         if (roleId === 3) {
           router.navigate(['/ventas']);
+        } else if (roleId === 4) {
+          router.navigate(['/panel/cocina']);
+        } else if (roleId === 5) {
+          router.navigate(['/panel/comandero']);
         } else {
           router.navigate(['/panel/dashboard']);
         }

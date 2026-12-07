@@ -1,0 +1,118 @@
+import { Component, Inject, OnDestroy, OnInit, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { interval, Subscription } from 'rxjs';
+import Swal from 'sweetalert2';
+import { ComandasService } from '../../../services/comandas.service';
+
+@Component({
+  selector: 'app-cocina',
+  templateUrl: './cocina.component.html',
+  styleUrl: './cocina.component.css'
+})
+export class CocinaComponent implements OnInit, OnDestroy {
+  idSucursal: number = 0;
+  sucursalNombre: string = '';
+
+  pendientes: any[] = [];
+  enPreparacion: any[] = [];
+  listas: any[] = [];
+
+  vistaActiva: 'cocina' | 'listas' = 'cocina';
+  cargando: boolean = false;
+  ultimaActualizacion: Date | null = null;
+  procesandoIds = new Set<number>();
+
+  private pollSub: Subscription | null = null;
+  private enVuelo: boolean = false;
+
+  constructor(
+    private comandasService: ComandasService,
+    @Inject(PLATFORM_ID) private platformId: Object
+  ) {}
+
+  ngOnInit(): void {
+    if (isPlatformBrowser(this.platformId)) {
+      this.idSucursal = parseInt(localStorage.getItem('idSucursal') || '0', 10);
+      this.sucursalNombre = localStorage.getItem('sucursal') || '';
+      if (this.idSucursal) {
+        this.cargarComandas(true);
+        // Auto-actualización silenciosa cada 30 segundos
+        this.pollSub = interval(30000).subscribe(() => {
+          this.cargarComandas(false);
+        });
+      }
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.pollSub) {
+      this.pollSub.unsubscribe();
+      this.pollSub = null;
+    }
+  }
+
+  cargarComandas(mostrarSpinner: boolean = false): void {
+    if (!this.idSucursal || this.enVuelo) return;
+    this.enVuelo = true;
+    if (mostrarSpinner) {
+      this.cargando = true;
+    }
+
+    this.comandasService.monitorCocina(this.idSucursal).subscribe({
+      next: (res: any) => {
+        this.enVuelo = false;
+        this.cargando = false;
+        if (res && res.success && res.data) {
+          this.pendientes = res.data.pendientes || [];
+          this.enPreparacion = res.data.en_preparacion || [];
+          this.listas = res.data.listas || [];
+          this.ultimaActualizacion = new Date();
+        }
+      },
+      error: (err) => {
+        this.enVuelo = false;
+        this.cargando = false;
+        console.error('Error al consultar monitor de cocina:', err);
+      }
+    });
+  }
+
+  cambiarEstatus(comanda: any, nuevoEstatus: 'pendiente' | 'en_preparacion' | 'listo' | 'entregado'): void {
+    if (this.procesandoIds.has(comanda.id)) return;
+    this.procesandoIds.add(comanda.id);
+
+    this.comandasService.actualizarEstatus(comanda.id, nuevoEstatus).subscribe({
+      next: (res: any) => {
+        this.procesandoIds.delete(comanda.id);
+        if (res && res.success) {
+          this.cargarComandas(false);
+        } else {
+          Swal.fire('Atención', res?.message || 'No se pudo actualizar el estatus.', 'warning');
+        }
+      },
+      error: (err) => {
+        this.procesandoIds.delete(comanda.id);
+        console.error('Error al actualizar estatus:', err);
+        Swal.fire('Error', err.error?.message || 'Error al actualizar el estatus de la comanda.', 'error');
+      }
+    });
+  }
+
+  getBadgeTiempoClass(minutos: number): string {
+    if (minutos >= 20) return 'bg-danger text-white';
+    if (minutos >= 10) return 'bg-warning text-dark';
+    return 'bg-success-subtle text-success border border-success-subtle';
+  }
+
+  formatCantidad(cantidad: number): string {
+    return parseFloat(Number(cantidad).toFixed(2)).toString();
+  }
+
+  trackByComandaId(_index: number, item: any): number {
+    return item.id;
+  }
+
+  trackByProdId(_index: number, item: any): number {
+    return item.id;
+  }
+}

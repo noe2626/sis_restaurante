@@ -15,6 +15,7 @@ import { environment } from '../../../environments/environment';
 import { PrintService, TicketData } from '../../services/print.service';
 import { CajasService } from '../../services/cajas.service';
 import { PosCacheService } from '../../services/pos-cache.service';
+import { ComandasService } from '../../services/comandas.service';
 import { ActivatedRoute, Router } from '@angular/router';
 
 @Component({
@@ -99,6 +100,7 @@ export class VentasComponent implements OnInit, OnDestroy{
     private printService: PrintService,
     private cajasService: CajasService,
     private posCache: PosCacheService,
+    private comandasService: ComandasService,
     private route: ActivatedRoute,
     private router: Router
   ) {
@@ -1174,6 +1176,69 @@ export class VentasComponent implements OnInit, OnDestroy{
           console.error('Error al obtener detalle de la orden:', err);
         }
       });
+    }
+  }
+
+  enviarOrdenACocina(orden: any): void {
+    const modalContainer = document.getElementById('pedidosPendientesModal') || 'body';
+    Swal.fire({
+      target: modalContainer,
+      heightAuto: false,
+      title: `Enviar Orden #${orden.folio} a Cocina`,
+      input: 'textarea',
+      inputLabel: 'Nota para cocina (opcional)',
+      inputValue: orden.notas || '',
+      inputPlaceholder: 'Ej. Para entregar a las 3:00 PM, sin cebolla...',
+      showCancelButton: true,
+      confirmButtonColor: '#fd7e14',
+      cancelButtonColor: '#6c757d',
+      confirmButtonText: 'Enviar a Cocina',
+      cancelButtonText: 'Cancelar'
+    }).then((result) => {
+      if (result.isConfirmed) {
+        this.comandasService.crearDesdeVenta(orden.id, result.value).subscribe({
+          next: (res: any) => {
+            if (res && res.success) {
+              orden.comanda_enviada = true;
+              orden.comanda_estatus = res.data?.estatus || 'pendiente';
+              orden.comanda_folio = res.data?.folio || null;
+              Swal.fire({
+                icon: 'success',
+                title: 'Enviada a cocina',
+                text: res.message || 'La comanda ya aparece en el Monitor de Cocina.',
+                showConfirmButton: false,
+                timer: 1600
+              });
+            } else {
+              Swal.fire('Atención', res?.message || 'No se pudo enviar la orden a cocina.', 'warning');
+            }
+          },
+          error: (err) => {
+            console.error('Error al enviar orden a cocina:', err);
+            Swal.fire('Error', err.error?.message || 'No se pudo enviar la orden a cocina.', 'error');
+          }
+        });
+      }
+    });
+  }
+
+  getComandaEstatusLabel(estatus: string | null): string {
+    switch (estatus) {
+      case 'pendiente': return 'Cocina: Pendiente';
+      case 'en_preparacion': return 'Cocina: Preparando';
+      case 'listo': return 'Cocina: Lista';
+      case 'entregado': return 'Cocina: Entregada';
+      default: return 'En cocina';
+    }
+  }
+
+  getComandaBadgeClass(estatus: string | null): string {
+    switch (estatus) {
+      case 'pendiente': return 'bg-warning text-dark';
+      case 'en_preparacion': return 'bg-primary text-white';
+      case 'listo': return 'bg-success text-white';
+      case 'entregado': return 'bg-secondary-subtle text-secondary';
+      default: return 'bg-light text-dark';
     }
   }
 

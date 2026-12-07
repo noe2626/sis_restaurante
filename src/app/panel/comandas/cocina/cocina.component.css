@@ -1,0 +1,85 @@
+.kds-live-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: #198754;
+  animation: kdsPulse 2s infinite;
+}
+
+@keyframes kdsPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+
+.kds-card {
+  background-color: #ffffff;
+  border-top: 5px solid transparent !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.kds-card-pendiente {
+  border-top-color: #f59e0b !important;
+}
+
+.kds-card-preparacion {
+  border-top-color: #0d6efd !important;
+}
+
+.kds-card-listo {
+  border-top-color: #198754 !important;
+}
+
+.kds-card-header {
+  border-bottom: 1px dashed #e2e8f0;
+}
+
+.kds-item {
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.kds-item:last-child {
+  border-bottom: none;
+}
+
+.kds-qty {
+  font-size: 0.9rem;
+  font-weight: 800;
+  min-width: 36px;
+  text-align: center;
+}
+
+.kds-item-note {
+  margin-left: 44px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #92400e;
+  background-color: #fef3c7;
+  padding: 3px 8px;
+  border-radius: 6px;
+  display: inline-block;
+}
+
+.kds-general-note {
+  background-color: #fff3cd;
+  border: 1px solid #ffe69c;
+  color: #664d03;
+}
+
+.fw-extrabold {
+  font-weight: 800;
+}
+
+.fs-7 {
+  font-size: 0.82rem;
+}
+
+.spin-icon {
+  display: inline-block;
+  animation: kdsSpin 0.8s linear infinite;
+}
+
+@keyframes kdsSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}

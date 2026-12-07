@@ -311,6 +311,39 @@ export class NavCajaComponent {
       return;
     }
 
+    const cuentasAbiertas = this.resumenCierre?.cuentas_comanda_abiertas || 0;
+    const ordenesPendientes = this.resumenCierre?.ordenes_venta_pendientes || 0;
+    if (cuentasAbiertas > 0 || ordenesPendientes > 0) {
+      const detalles: string[] = [];
+      if (cuentasAbiertas > 0) {
+        const lista = (this.resumenCierre?.cuentas_comanda_lista || []).join(', ');
+        detalles.push(`<strong>${cuentasAbiertas} cuenta(s) abierta(s) en Comandero</strong>${lista ? ` (${lista})` : ''}`);
+      }
+      if (ordenesPendientes > 0) {
+        detalles.push(`<strong>${ordenesPendientes} orden(es) de venta pendiente(s)</strong> sin cobrar`);
+      }
+
+      Swal.fire({
+        title: 'Hay cuentas u órdenes pendientes',
+        html: `Todavía existen ${detalles.join(' y ')} en esta sucursal.<br><br>¿Deseas cerrar la caja de todos modos?`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#0d6efd',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Sí, cerrar caja',
+        cancelButtonText: 'Volver y revisar'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          this.ejecutarCierreSesion(idCaja, numRetiro);
+        }
+      });
+      return;
+    }
+
+    this.ejecutarCierreSesion(idCaja, numRetiro);
+  }
+
+  private ejecutarCierreSesion(idCaja: number, numRetiro: number) {
     const desgloseGuardar = {
       billetes: {
         '1000': this.denominaciones.b1000 || 0,
