@@ -88,8 +88,11 @@
                 <button class="btn btn-outline-primary btn-sm rounded-circle p-2 d-flex align-items-center justify-content-center" (click)="verDetalle(element.id)" title="Ver Detalle" style="width: 32px; height: 32px;">
                   <i class="bi bi-eye-fill fs-8"></i>
                 </button>
-                <button class="btn btn-outline-warning btn-sm rounded-circle p-2 d-flex align-items-center justify-content-center" *ngIf="element.estatus_raw == 2 && !element.comanda_enviada" (click)="enviarOrdenACocina(element)" title="Enviar a Cocina (KDS)" style="width: 32px; height: 32px;">
+                <button class="btn btn-outline-warning btn-sm rounded-circle p-2 d-flex align-items-center justify-content-center" *ngIf="element.estatus_raw == 2 && !element.comanda_enviada" (click)="enviarOrdenACocina(element)" title="Enviar a Preparación" style="width: 32px; height: 32px;">
                   <i class="bi bi-fire fs-8"></i>
+                </button>
+                <button class="btn btn-outline-secondary btn-sm rounded-circle p-2 d-flex align-items-center justify-content-center" *ngIf="element.estatus_raw == 2" (click)="imprimirTicketCobro(element)" title="Imprimir Ticket de Cobro (Precuenta)" style="width: 32px; height: 32px;">
+                  <i class="bi bi-printer-fill fs-8"></i>
                 </button>
                 <button class="btn btn-outline-warning btn-sm rounded-circle p-2 d-flex align-items-center justify-content-center" *ngIf="element.estatus_raw == 2" (click)="editarVenta(element.id)" title="Editar Orden" style="width: 32px; height: 32px;">
                   <i class="bi bi-pencil fs-8"></i>

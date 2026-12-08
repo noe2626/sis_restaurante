@@ -1,0 +1,327 @@
+<div class="bg-light min-vh-100 p-3 p-md-4">
+  <!-- Encabezado -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-3 border-bottom">
+    <div>
+      <h4 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+        <i class="bi bi-calendar2-check-fill text-primary fs-3"></i>
+        <span>Reservaciones</span>
+        <span class="badge bg-primary-subtle text-primary fs-7 rounded-pill" *ngIf="sucursalNombre">{{ sucursalNombre }}</span>
+      </h4>
+      <div class="text-muted small mt-1">
+        Agenda de reservas por fecha, mesa opcional y aviso automático en Comandero 1 hora antes.
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold shadow-sm"
+              [disabled]="cargando"
+              (click)="cargarReservaciones()">
+        <i class="bi bi-arrow-clockwise me-1" [class.spin-icon]="cargando"></i>Actualizar
+      </button>
+      <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm"
+              (click)="abrirModalNueva()">
+        <i class="bi bi-plus-circle-fill me-1"></i>Nueva Reservación
+      </button>
+    </div>
+  </div>
+
+  <!-- KPIs del período -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center h-100">
+        <div class="text-muted small fw-semibold">Total en Agenda</div>
+        <div class="fs-3 fw-bold text-dark">{{ resumen.total }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center h-100">
+        <div class="text-muted small fw-semibold">Pendientes / Confirmadas</div>
+        <div class="fs-3 fw-bold text-primary">{{ resumen.pendientes + resumen.confirmadas }}</div>
+        <div class="small text-muted">{{ resumen.pendientes }} pend. • {{ resumen.confirmadas }} conf.</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center h-100">
+        <div class="text-muted small fw-semibold">En Mesa</div>
+        <div class="fs-3 fw-bold text-success">{{ resumen.en_mesa }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center h-100">
+        <div class="text-muted small fw-semibold">Personas Activas</div>
+        <div class="fs-3 fw-bold text-info">{{ resumen.personas_activas }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barra de Filtros -->
+  <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div class="btn-group btn-group-sm rounded-pill overflow-hidden border">
+        <button type="button" class="btn px-3 fw-semibold"
+                [ngClass]="rangoRapido === 'hoy' ? 'btn-dark text-white' : 'btn-light text-secondary'"
+                (click)="aplicarRangoRapido('hoy')">Hoy</button>
+        <button type="button" class="btn px-3 fw-semibold"
+                [ngClass]="rangoRapido === 'manana' ? 'btn-dark text-white' : 'btn-light text-secondary'"
+                (click)="aplicarRangoRapido('manana')">Mañana</button>
+        <button type="button" class="btn px-3 fw-semibold"
+                [ngClass]="rangoRapido === 'semana' ? 'btn-dark text-white' : 'btn-light text-secondary'"
+                (click)="aplicarRangoRapido('semana')">7 días</button>
+        <button type="button" class="btn px-3 fw-semibold"
+                [ngClass]="rangoRapido === 'mes' ? 'btn-dark text-white' : 'btn-light text-secondary'"
+                (click)="aplicarRangoRapido('mes')">Este mes</button>
+      </div>
+    </div>
+
+    <div class="row g-2 align-items-end">
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-bold text-secondary mb-1">Desde</label>
+        <input type="date" class="form-control form-control-sm" [(ngModel)]="fechaInicio" (change)="onFechaManualChange()">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-bold text-secondary mb-1">Hasta</label>
+        <input type="date" class="form-control form-control-sm" [(ngModel)]="fechaFin" (change)="onFechaManualChange()">
+      </div>
+      <div class="col-12 col-md-3">
+        <label class="form-label small fw-bold text-secondary mb-1">Estatus</label>
+        <select class="form-select form-select-sm" [(ngModel)]="estatusFiltro" (change)="cargarReservaciones()">
+          <option value="todos">Todos los estatus</option>
+          <option value="activas">Solo activas (Pend. / Conf. / En mesa)</option>
+          <option value="pendiente">Pendiente</option>
+          <option value="confirmada">Confirmada</option>
+          <option value="en_mesa">En mesa</option>
+          <option value="completada">Completada</option>
+          <option value="cancelada">Cancelada</option>
+          <option value="no_show">No asistió</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-5">
+        <label class="form-label small fw-bold text-secondary mb-1">Buscar</label>
+        <div class="input-group input-group-sm">
+          <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+          <input type="text" class="form-control"
+                 [(ngModel)]="busqueda"
+                 (keyup.enter)="cargarReservaciones()"
+                 placeholder="Cliente, teléfono, mesa o notas...">
+          <button type="button" class="btn btn-primary fw-semibold px-3" (click)="cargarReservaciones()">Buscar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabla de Reservaciones -->
+  <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
+    <div *ngIf="cargando" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <div class="small text-muted mt-2">Cargando reservaciones...</div>
+    </div>
+
+    <div class="table-responsive" *ngIf="!cargando">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-3">Fecha / Hora</th>
+            <th>Cliente</th>
+            <th class="text-center">Personas</th>
+            <th>Mesa</th>
+            <th class="text-center">Estatus</th>
+            <th>Notas</th>
+            <th class="text-end pe-3">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of reservaciones; trackBy: trackById"
+              [class.opacity-50]="r.estatus === 'cancelada' || r.estatus === 'no_show'">
+            <td class="ps-3">
+              <div class="fw-bold text-dark fs-6">{{ r.hora }}</div>
+              <div class="text-muted" style="font-size: 0.75rem;">{{ r.fecha | date:'dd/MM/yyyy' }}</div>
+            </td>
+            <td>
+              <div class="fw-bold text-dark">{{ r.nombre_cliente }}</div>
+              <div class="text-muted" style="font-size: 0.75rem;">
+                <span *ngIf="r.telefono"><i class="bi bi-telephone me-1"></i>{{ r.telefono }}</span>
+                <span *ngIf="!r.telefono">Sin teléfono</span>
+              </div>
+            </td>
+            <td class="text-center">
+              <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill px-2.5 py-1">
+                <i class="bi bi-people-fill me-1"></i>{{ r.personas }}
+              </span>
+            </td>
+            <td>
+              <span *ngIf="r.mesa_nombre" class="badge bg-light text-dark border rounded-pill px-2.5 py-1 fw-semibold">
+                <i class="bi bi-grid-3x3-gap me-1 text-primary"></i>{{ r.mesa_nombre }}
+              </span>
+              <span *ngIf="!r.mesa_nombre" class="text-muted fst-italic">Por asignar</span>
+            </td>
+            <td class="text-center">
+              <span class="badge rounded-pill px-2.5 py-1" [ngClass]="getEstatusBadgeClass(r.estatus)">
+                {{ getEstatusLabel(r.estatus) }}
+              </span>
+            </td>
+            <td style="max-width: 240px;">
+              <div class="text-muted text-truncate" [title]="r.notas || ''">{{ r.notas || '—' }}</div>
+              <div class="text-muted" style="font-size: 0.7rem;" *ngIf="r.registrado_por">Reg: {{ r.registrado_por }}</div>
+            </td>
+            <td class="text-end pe-3">
+              <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                <button *ngIf="r.estatus === 'pendiente'" type="button"
+                        class="btn btn-outline-primary btn-sm rounded-pill px-2 py-0.5"
+                        (click)="cambiarEstatusRapido(r, 'confirmada')"
+                        title="Confirmar reservación">
+                  <i class="bi bi-check2-circle me-1"></i>Confirmar
+                </button>
+                <button *ngIf="r.estatus === 'pendiente' || r.estatus === 'confirmada'" type="button"
+                        class="btn btn-outline-success btn-sm rounded-pill px-2 py-0.5"
+                        (click)="cambiarEstatusRapido(r, 'en_mesa')"
+                        title="Marcar llegada del cliente (En mesa)">
+                  <i class="bi bi-person-check-fill me-1"></i>En mesa
+                </button>
+                <button *ngIf="r.estatus === 'en_mesa'" type="button"
+                        class="btn btn-outline-secondary btn-sm rounded-pill px-2 py-0.5"
+                        (click)="cambiarEstatusRapido(r, 'completada')"
+                        title="Marcar reservación como completada">
+                  <i class="bi bi-flag-fill me-1"></i>Completar
+                </button>
+                <button *ngIf="r.estatus === 'pendiente' || r.estatus === 'confirmada'" type="button"
+                        class="btn btn-outline-dark btn-sm rounded-pill px-2 py-0.5"
+                        (click)="cambiarEstatusRapido(r, 'no_show')"
+                        title="Marcar como No asistió">
+                  <i class="bi bi-person-x"></i>
+                </button>
+                <button *ngIf="r.estatus === 'pendiente' || r.estatus === 'confirmada'" type="button"
+                        class="btn btn-outline-danger btn-sm rounded-pill px-2 py-0.5"
+                        (click)="cambiarEstatusRapido(r, 'cancelada')"
+                        title="Cancelar reservación">
+                  <i class="bi bi-x-circle"></i>
+                </button>
+                <button type="button"
+                        class="btn btn-light border btn-sm rounded-pill px-2 py-0.5 text-primary"
+                        (click)="abrirModalEditar(r)"
+                        title="Editar reservación">
+                  <i class="bi bi-pencil-fill"></i>
+                </button>
+                <button type="button"
+                        class="btn btn-light border btn-sm rounded-pill px-2 py-0.5 text-danger"
+                        (click)="eliminarReservacion(r)"
+                        title="Eliminar reservación">
+                  <i class="bi bi-trash3-fill"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="reservaciones.length === 0">
+            <td colspan="7" class="text-center text-muted py-5">
+              <i class="bi bi-calendar-x fs-1 d-block mb-2 text-secondary"></i>
+              No hay reservaciones registradas para los filtros seleccionados.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================= -->
+<!-- MODAL: CREAR / EDITAR RESERVACIÓN                         -->
+<!-- ========================================================= -->
+<div class="modal fade" id="reservacionModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <div class="modal-header bg-primary text-white py-3 rounded-top-4">
+        <h5 class="modal-title fw-bold mb-0">
+          <i class="bi bi-calendar2-plus me-2"></i>
+          {{ isEditing ? 'Editar Reservación' : 'Nueva Reservación' }}
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <form [formGroup]="formReservacion" (ngSubmit)="guardarReservacion()">
+        <div class="modal-body p-4 bg-light">
+          <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+            <div class="row g-3">
+              <!-- Cliente registrado opcional -->
+              <div class="col-12">
+                <label class="form-label small fw-bold text-secondary mb-1">
+                  <i class="bi bi-person-lines-fill me-1 text-primary"></i>Cliente Registrado (Opcional — autocompleta nombre y teléfono)
+                </label>
+                <ng-select formControlName="idCliente"
+                           [items]="clientes"
+                           bindLabel="nombre"
+                           bindValue="id"
+                           [clearable]="true"
+                           placeholder="Seleccionar cliente frecuente (opcional)..."
+                           (change)="onClienteRegistradoChange($event?.id ?? formReservacion.value.idCliente)">
+                </ng-select>
+              </div>
+
+              <!-- Nombre y Teléfono -->
+              <div class="col-12 col-md-7">
+                <label class="form-label small fw-bold text-dark mb-1">Nombre a quien se reserva *</label>
+                <input type="text" class="form-control" formControlName="nombre_cliente" placeholder="Ej. Familia Pérez / Carlos López">
+                <div class="text-danger small mt-1" *ngIf="formReservacion.get('nombre_cliente')?.touched && formReservacion.get('nombre_cliente')?.invalid">
+                  El nombre del cliente es obligatorio.
+                </div>
+              </div>
+              <div class="col-12 col-md-5">
+                <label class="form-label small fw-bold text-dark mb-1">Teléfono</label>
+                <input type="text" class="form-control" formControlName="telefono" placeholder="Ej. 55 1234 5678">
+              </div>
+
+              <!-- Fecha, Hora, Personas -->
+              <div class="col-6 col-md-4">
+                <label class="form-label small fw-bold text-dark mb-1">Fecha *</label>
+                <input type="date" class="form-control" formControlName="fecha">
+              </div>
+              <div class="col-6 col-md-4">
+                <label class="form-label small fw-bold text-dark mb-1">Hora *</label>
+                <input type="time" class="form-control" formControlName="hora">
+              </div>
+              <div class="col-12 col-md-4">
+                <label class="form-label small fw-bold text-dark mb-1">Personas *</label>
+                <input type="number" class="form-control" formControlName="personas" min="1" max="500">
+              </div>
+
+              <!-- Mesa opcional y Estatus -->
+              <div class="col-12 col-md-6">
+                <label class="form-label small fw-bold text-dark mb-1">Mesa (Opcional)</label>
+                <select class="form-select" formControlName="idMesa">
+                  <option [ngValue]="null">Sin mesa asignada (por asignar)</option>
+                  <option *ngFor="let m of mesas" [ngValue]="m.id">
+                    {{ m.nombre }} {{ m.capacidad ? ('(' + m.capacidad + ' pers.)') : '' }}
+                  </option>
+                </select>
+                <div class="form-text">Si asignas mesa, el Comandero mostrará aviso 1 hora antes de la reserva.</div>
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label small fw-bold text-dark mb-1">Estatus *</label>
+                <select class="form-select" formControlName="estatus">
+                  <option value="pendiente">Pendiente</option>
+                  <option value="confirmada">Confirmada</option>
+                  <option value="en_mesa" *ngIf="isEditing">En mesa</option>
+                  <option value="completada" *ngIf="isEditing">Completada</option>
+                  <option value="cancelada" *ngIf="isEditing">Cancelada</option>
+                  <option value="no_show" *ngIf="isEditing">No asistió</option>
+                </select>
+              </div>
+
+              <!-- Notas -->
+              <div class="col-12">
+                <label class="form-label small fw-bold text-dark mb-1">Notas / Observaciones</label>
+                <textarea class="form-control" rows="2" formControlName="notas" placeholder="Ej. Cumpleaños, terraza, silla para bebé..."></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer bg-white border-top py-3 rounded-bottom-4 d-flex justify-content-between">
+          <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cerrar</button>
+          <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm" [disabled]="guardando || formReservacion.invalid">
+            <i class="bi bi-check2-circle me-1"></i>
+            {{ guardando ? 'Guardando...' : (isEditing ? 'Guardar Cambios' : 'Crear Reservación') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

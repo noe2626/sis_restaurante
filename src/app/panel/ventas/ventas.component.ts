@@ -83,6 +83,9 @@ export class VentasComponent implements OnInit, OnDestroy{
   // Edición de Órdenes de Venta
   idVentaEditando: number | null = null;
   folioEditando: string | null = null;
+  ventaEditandoTieneComanda: boolean = false;
+  autorizacionComandaPos: { user: string; password: string; motivo: string; autorizadorNombre: string } | null = null;
+  roleId: number = 0;
 
   // Estado de carga del catálogo en RAM
   cargandoCatalogo: boolean = false;
@@ -111,6 +114,18 @@ export class VentasComponent implements OnInit, OnDestroy{
     this.idSucursal=localStorage.getItem('idSucursal');
     this.manejaIva = localStorage.getItem('manejaIva') === '1';
     this.imprimeTicket = localStorage.getItem('imprimeTicket') !== '0';
+    const encTipo = localStorage.getItem('idTipo') || '';
+    if (encTipo) {
+      try {
+        this.roleId = parseInt(CryptoJS.AES.decrypt(encTipo, environment.secretKey).toString(CryptoJS.enc.Utf8), 10) || 0;
+      } catch {
+        this.roleId = 0;
+      }
+    }
+  }
+
+  get esAdminOSupervisor(): boolean {
+    return this.roleId === 1 || this.roleId === 2;
   }
 
 
@@ -319,6 +334,24 @@ export class VentasComponent implements OnInit, OnDestroy{
 
   actualizarSubtotal(item: any): void {
     const cantidad = Number(item.cantidad) || 0;
+    if (this.requiereAutorizacionComandaParaItem(item, cantidad)) {
+      const cantidadSolicitada = cantidad;
+      item.cantidad = item.cantidadOriginalComanda;
+      this.aplicarRecalculoSubtotal(item);
+      this.solicitarAutorizacionEdicionComanda(
+        `reducir la cantidad de "${item.nombre}" (de ${item.cantidadOriginalComanda} a ${cantidadSolicitada})`,
+        () => {
+          item.cantidad = cantidadSolicitada;
+          this.aplicarRecalculoSubtotal(item);
+        }
+      );
+      return;
+    }
+    this.aplicarRecalculoSubtotal(item);
+  }
+
+  private aplicarRecalculoSubtotal(item: any): void {
+    const cantidad = Number(item.cantidad) || 0;
     if (item.precioAutorizado) {
       item.subtotal = cantidad * (Number(item.precio) || 0);
       this.calcularTotal();
@@ -399,8 +432,108 @@ export class VentasComponent implements OnInit, OnDestroy{
   }
 
   eliminarProducto(index: number): void {
+    const item = this.carrito[index];
+    if (!item) return;
+
+    if (this.requiereAutorizacionComandaParaItem(item, 0)) {
+      this.solicitarAutorizacionEdicionComanda(
+        `eliminar "${item.nombre}" de la orden vinculada a comanda`,
+        () => {
+          const idxActual = this.carrito.indexOf(item);
+          if (idxActual !== -1) {
+            this.carrito.splice(idxActual, 1);
+            this.calcularTotal();
+          }
+        }
+      );
+      return;
+    }
+
     this.carrito.splice(index, 1);
     this.calcularTotal();
+  }
+
+  private requiereAutorizacionComandaParaItem(item: any, nuevaCantidad: number): boolean {
+    if (!this.idVentaEditando || !this.ventaEditandoTieneComanda) return false;
+    if (!item || !item.esDeComanda) return false;
+    if (this.esAdminOSupervisor || this.autorizacionComandaPos) return false;
+    const orig = Number(item.cantidadOriginalComanda) || 0;
+    return nuevaCantidad < (orig - 0.0005);
+  }
+
+  private solicitarAutorizacionEdicionComanda(accionDesc: string, onAutorizado: () => void): void {
+    Swal.fire({
+      title: 'Autorización de Supervisor',
+      html: `
+        <div class="alert alert-warning py-2 px-3 small text-start mb-3">
+          <i class="bi bi-shield-lock-fill me-1"></i>
+          Esta orden proviene de una <strong>Comanda</strong>. Se requiere un Administrador o Supervisor para ${accionDesc}.
+        </div>
+        <div class="mb-2 text-start">
+          <label for="swal-pos-sup-user" class="form-label small fw-bold mb-1">Usuario Admin / Supervisor *</label>
+          <input id="swal-pos-sup-user" class="form-control form-control-sm" placeholder="Usuario autorizador" autocomplete="off">
+        </div>
+        <div class="mb-2 text-start">
+          <label for="swal-pos-sup-pass" class="form-label small fw-bold mb-1">Contraseña *</label>
+          <input id="swal-pos-sup-pass" type="password" class="form-control form-control-sm" placeholder="Contraseña" autocomplete="new-password">
+        </div>
+        <div class="text-start">
+          <label for="swal-pos-sup-motivo" class="form-label small fw-bold mb-1">Motivo del ajuste *</label>
+          <textarea id="swal-pos-sup-motivo" class="form-control form-control-sm" rows="2" placeholder="Ej. Producto devuelto, error de captura..."></textarea>
+        </div>
+      `,
+      focusConfirm: false,
+      showCancelButton: true,
+      confirmButtonText: 'Autorizar',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#0d6efd',
+      cancelButtonColor: '#6c757d',
+      preConfirm: () => {
+        const user = ((document.getElementById('swal-pos-sup-user') as HTMLInputElement)?.value || '').trim();
+        const password = (document.getElementById('swal-pos-sup-pass') as HTMLInputElement)?.value || '';
+        const motivo = ((document.getElementById('swal-pos-sup-motivo') as HTMLTextAreaElement)?.value || '').trim();
+
+        if (!user || !password) {
+          Swal.showValidationMessage('Ingresa usuario y contraseña de un Administrador o Supervisor.');
+          return false;
+        }
+        if (motivo.length < 3) {
+          Swal.showValidationMessage('Escribe el motivo del ajuste (mínimo 3 caracteres).');
+          return false;
+        }
+        return { user, password, motivo };
+      }
+    }).then((result) => {
+      if (result.isConfirmed && result.value) {
+        const { user, password, motivo } = result.value;
+        this.authService.autorizarPrecio({ user, password }).subscribe({
+          next: (res: any) => {
+            if (res && res.success) {
+              this.autorizacionComandaPos = {
+                user,
+                password,
+                motivo,
+                autorizadorNombre: res.autorizador_nombre || user
+              };
+              onAutorizado();
+              Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'success',
+                title: `Autorizado por ${this.autorizacionComandaPos.autorizadorNombre}`,
+                showConfirmButton: false,
+                timer: 1800
+              });
+            } else {
+              Swal.fire('No autorizado', res?.message || 'Credenciales de autorización incorrectas.', 'error');
+            }
+          },
+          error: () => {
+            Swal.fire('Error', 'No se pudo validar la autorización con el servidor.', 'error');
+          }
+        });
+      }
+    });
   }
 
   ventaDirectaSeleccionada = false;
@@ -645,16 +778,19 @@ export class VentasComponent implements OnInit, OnDestroy{
     if (venta.productos && Array.isArray(venta.productos)) {
       venta.productos.forEach((prod: any) => {
         const precioPivot = parseFloat(prod.pivot.precio);
+        const cantPivot = parseFloat(prod.pivot.cantidad);
         this.carrito.push({
           id: prod.id,
           nombre: prod.nombre,
           precio: precioPivot,
           precio_base: this.posCache.getPrecioBase(prod.id) || precioPivot,
-          cantidad: parseFloat(prod.pivot.cantidad),
+          cantidad: cantPivot,
           subtotal: parseFloat(prod.pivot.total),
           promocion: prod.pivot.promocion || null,
           unidad_medida: prod.unidad_medida,
-          precioAutorizado: false
+          precioAutorizado: false,
+          esDeComanda: !!venta.tiene_comanda,
+          cantidadOriginalComanda: cantPivot
         });
       });
     }
@@ -667,6 +803,8 @@ export class VentasComponent implements OnInit, OnDestroy{
     
     this.idVentaEditando = venta.id;
     this.folioEditando = venta.folio;
+    this.ventaEditandoTieneComanda = !!venta.tiene_comanda;
+    this.autorizacionComandaPos = null;
     this.estatusVenta = venta.estatus;
     this.notasVenta = venta.notas || '';
   }
@@ -829,6 +967,12 @@ export class VentasComponent implements OnInit, OnDestroy{
       }));
     }
 
+    if (this.idVentaEditando && this.ventaEditandoTieneComanda && this.autorizacionComandaPos) {
+      venta.autorizador_user = this.autorizacionComandaPos.user;
+      venta.autorizador_password = this.autorizacionComandaPos.password;
+      venta.motivo_ajuste = this.autorizacionComandaPos.motivo;
+    }
+
     const requestObservable = this.idVentaEditando
       ? this.ventasService.actualizarVenta(this.idVentaEditando, venta)
       : this.ventasService.registrarVenta(venta);
@@ -963,6 +1107,8 @@ export class VentasComponent implements OnInit, OnDestroy{
     this.descuentos = 0;
     this.idVentaEditando = null;
     this.folioEditando = null;
+    this.ventaEditandoTieneComanda = false;
+    this.autorizacionComandaPos = null;
     this.esPagoDividido = false;
     this.pagosDivididos = [];
     this.pagosRegistradosFinalizados = [];
@@ -1015,10 +1161,21 @@ export class VentasComponent implements OnInit, OnDestroy{
   }
 
   decrementarCantidad(item:any){
-    if(item.cantidad>1){
-      item.cantidad --;
+    if (item.cantidad > 1) {
+      const nuevaCant = item.cantidad - 1;
+      if (this.requiereAutorizacionComandaParaItem(item, nuevaCant)) {
+        this.solicitarAutorizacionEdicionComanda(
+          `reducir la cantidad de "${item.nombre}" (de ${item.cantidad} a ${nuevaCant})`,
+          () => {
+            item.cantidad = nuevaCant;
+            this.aplicarRecalculoSubtotal(item);
+          }
+        );
+        return;
+      }
+      item.cantidad = nuevaCant;
     }
-    this.actualizarSubtotal(item)
+    this.aplicarRecalculoSubtotal(item);
   }
 
   incrementarCantidad(item:any){
@@ -1239,6 +1396,58 @@ export class VentasComponent implements OnInit, OnDestroy{
       case 'listo': return 'bg-success text-white';
       case 'entregado': return 'bg-secondary-subtle text-secondary';
       default: return 'bg-light text-dark';
+    }
+  }
+
+  imprimirTicketCobroOrden(orden: any): void {
+    if (!orden || !orden.id) return;
+    this.ventasService.obtenerDetalleVenta(orden.id).subscribe({
+      next: (res: any) => {
+        if (res && res.success && res.data) {
+          this.ejecutarImpresionTicketCobro(res.data);
+        } else {
+          Swal.fire('Error', 'No se pudo obtener el detalle de la cuenta para imprimir.', 'error');
+        }
+      },
+      error: (err) => {
+        console.error('Error al cargar detalle para ticket de cobro:', err);
+        Swal.fire('Error', 'No se pudo cargar el detalle de la cuenta.', 'error');
+      }
+    });
+  }
+
+  imprimirTicketCobroActual(): void {
+    if (!this.ordenACobrar) return;
+    this.ejecutarImpresionTicketCobro(this.ordenACobrar);
+  }
+
+  private ejecutarImpresionTicketCobro(venta: any): void {
+    try {
+      const printData: TicketData = {
+        folio: venta.folio,
+        fecha: venta.fecha || new Date().toISOString(),
+        cliente: venta.cliente ? venta.cliente.nombre : 'Cliente General',
+        cajero: venta.user ? venta.user.name : (localStorage.getItem('userName') || 'Caja'),
+        canal: venta.canal_venta ? venta.canal_venta.nombre : (venta.canalVenta ? venta.canalVenta.nombre : 'Comedor'),
+        metodo_pago: 'por cobrar',
+        subtotal: Number(venta.subtotal) || 0,
+        descuentos: Number(venta.descuentos) || 0,
+        extras: Number(venta.extras) || 0,
+        iva: Number(venta.iva) || 0,
+        total: Number(venta.total) || 0,
+        notas: venta.notas || undefined,
+        productos: (venta.productos || []).map((prod: any) => ({
+          nombre: prod.nombre,
+          cantidad: Number(prod.pivot?.cantidad ?? prod.cantidad) || 0,
+          precio: Number(prod.pivot?.precio ?? prod.precio) || 0,
+          total: Number(prod.pivot?.total ?? prod.total) || 0,
+          promocion: prod.pivot?.promocion || prod.promocion
+        }))
+      };
+      this.printService.imprimirTicketCobro(printData);
+    } catch (printErr) {
+      console.error('Error al imprimir ticket de cobro:', printErr);
+      Swal.fire('Error', 'No se pudo generar el ticket de cobro.', 'error');
     }
   }
 

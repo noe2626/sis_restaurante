@@ -57,14 +57,14 @@ export class ComandasService {
     });
   }
 
-  cancelarCuenta(idCuenta: number) {
-    return this.http.post(`${this.apiUrl}comandas/cuentas/${idCuenta}/cancelar`, {}, {
+  cancelarCuenta(idCuenta: number, payload: any = {}) {
+    return this.http.post(`${this.apiUrl}comandas/cuentas/${idCuenta}/cancelar`, payload, {
       headers: this.getHeaders()
     });
   }
 
-  cancelarComanda(idComanda: number) {
-    return this.http.post(`${this.apiUrl}comandas/${idComanda}/cancelar`, {}, {
+  cancelarComanda(idComanda: number, payload: any = {}) {
+    return this.http.post(`${this.apiUrl}comandas/${idComanda}/cancelar`, payload, {
       headers: this.getHeaders()
     });
   }

@@ -25,6 +25,7 @@ import { MermasComponent } from './panel/inventarios/mermas/mermas.component';
 import { FabricacionesComponent } from './panel/inventarios/fabricaciones/fabricaciones.component';
 import { MesasComponent } from './panel/mesas/mesas.component';
 import { SeccionesPreparacionComponent } from './panel/secciones-preparacion/secciones-preparacion.component';
+import { ReservacionesComponent } from './panel/reservaciones/reservaciones.component';
 import { ComanderoComponent } from './panel/comandas/comandero/comandero.component';
 import { CocinaComponent } from './panel/comandas/cocina/cocina.component';
 
@@ -64,6 +65,7 @@ const routes: Routes = [
       { path: 'sesiones-caja', component: SesionesCajaComponent, canActivate: [roleGuard], data: { roles: [1, 2] } },
       { path: 'mesas', component: MesasComponent, canActivate: [roleGuard], data: { roles: [1, 2] } },
       { path: 'secciones-preparacion', component: SeccionesPreparacionComponent, canActivate: [roleGuard], data: { roles: [1, 2] } },
+      { path: 'reservaciones', component: ReservacionesComponent, canActivate: [roleGuard], data: { roles: [1, 2, 3] } },
       { path: 'comandero', component: ComanderoComponent, canActivate: [roleGuard], data: { roles: [1, 2, 3, 5] } },
       { path: 'preparacion', component: CocinaComponent, canActivate: [roleGuard], data: { roles: [1, 2, 3, 4, 5] } },
       { path: 'cocina', redirectTo: 'preparacion', pathMatch: 'full' }

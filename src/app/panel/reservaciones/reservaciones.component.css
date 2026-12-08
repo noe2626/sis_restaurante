@@ -1,0 +1,9 @@
+.spin-icon {
+  display: inline-block;
+  animation: spin-res 0.8s linear infinite;
+}
+
+@keyframes spin-res {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}

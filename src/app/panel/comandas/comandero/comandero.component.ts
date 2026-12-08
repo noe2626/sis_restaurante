@@ -2,9 +2,12 @@ import { Component, Inject, OnDestroy, OnInit, PLATFORM_ID } from '@angular/core
 import { isPlatformBrowser } from '@angular/common';
 import { interval, Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
+import CryptoJS from 'crypto-js';
+import { environment } from '../../../../environments/environment';
 import { ComandasService } from '../../../services/comandas.service';
 import { PosCacheService } from '../../../services/pos-cache.service';
 import { ProductosService } from '../../../services/productos.service';
+import { PrintService, TicketData } from '../../../services/print.service';
 
 declare var bootstrap: any;
 
@@ -16,6 +19,7 @@ declare var bootstrap: any;
 export class ComanderoComponent implements OnInit, OnDestroy {
   idSucursal: number = 0;
   sucursalNombre: string = '';
+  roleId: number = 0;
 
   // Tablero en vivo
   cajaAbierta: boolean = true;
@@ -119,6 +123,7 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     private comandasService: ComandasService,
     private posCache: PosCacheService,
     private productosService: ProductosService,
+    private printService: PrintService,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {}
 
@@ -126,6 +131,14 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     if (isPlatformBrowser(this.platformId)) {
       this.idSucursal = parseInt(localStorage.getItem('idSucursal') || '0', 10);
       this.sucursalNombre = localStorage.getItem('sucursal') || '';
+      const encTipo = localStorage.getItem('idTipo') || '';
+      if (encTipo) {
+        try {
+          this.roleId = parseInt(CryptoJS.AES.decrypt(encTipo, environment.secretKey).toString(CryptoJS.enc.Utf8), 10) || 0;
+        } catch {
+          this.roleId = 0;
+        }
+      }
       if (this.idSucursal) {
         this.cargarCatalogo(false);
         this.cargarTablero(true);
@@ -278,13 +291,47 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     }
   }
 
-  abrirModalNuevaCuenta(mesa: any | null, esAdicionalEnMesa: boolean = false): void {
+  abrirModalNuevaCuenta(mesa: any | null, esAdicionalEnMesa: boolean = false, omitirAvisoReserva: boolean = false): void {
     if (!this.cajaAbierta) {
       Swal.fire(
         'Caja cerrada',
         'No hay ninguna caja abierta en esta sucursal. Solicita abrir una caja en el POS antes de levantar comandas.',
         'warning'
       );
+      return;
+    }
+
+    // Aviso si se intenta abrir una cuenta en una mesa con reservación próxima (<= 1 hora)
+    if (mesa && mesa.reservacion_proxima && !esAdicionalEnMesa && !omitirAvisoReserva) {
+      const r = mesa.reservacion_proxima;
+      const tiempoTxt = r.minutos_faltantes > 0
+        ? `en <strong>${r.minutos_faltantes} min</strong>`
+        : (r.minutos_faltantes === 0 ? '<strong>en este momento</strong>' : `hace <strong>${Math.abs(r.minutos_faltantes)} min</strong>`);
+      const notaHtml = r.notas ? `<div class="small text-muted mt-1"><i class="bi bi-chat-left-text me-1"></i>${r.notas}</div>` : '';
+
+      Swal.fire({
+        icon: 'warning',
+        title: `Mesa reservada (${r.hora})`,
+        html: `
+          <div class="text-start small bg-light border rounded-3 p-3">
+            <div><strong>Mesa:</strong> ${mesa.nombre}</div>
+            <div><strong>Reservación a nombre de:</strong> ${r.nombre_cliente}</div>
+            <div><strong>Horario:</strong> ${r.hora} (${tiempoTxt}) • <strong>${r.personas}</strong> persona(s)</div>
+            ${r.telefono ? `<div><strong>Teléfono:</strong> ${r.telefono}</div>` : ''}
+            ${notaHtml}
+          </div>
+          <p class="small text-muted mt-3 mb-0">¿Deseas abrir una cuenta en esta mesa de todos modos?</p>
+        `,
+        showCancelButton: true,
+        confirmButtonColor: '#0d6efd',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Sí, abrir cuenta',
+        cancelButtonText: 'Cancelar'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          this.abrirModalNuevaCuenta(mesa, esAdicionalEnMesa, true);
+        }
+      });
       return;
     }
 
@@ -709,19 +756,77 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     });
   }
 
-  cancelarComanda(comanda: any): void {
-    Swal.fire({
-      title: `¿Cancelar Ronda #${comanda.numero_ronda}?`,
-      text: `Se cancelará la comanda ${comanda.folio} y dejará de sumarse a la cuenta.`,
+  get esAdminOSupervisor(): boolean {
+    return this.roleId === 1 || this.roleId === 2;
+  }
+
+  private solicitarMotivoYAutorizacionCancelacion(titulo: string, descripcion: string): Promise<any | null> {
+    const requiereCredenciales = !this.esAdminOSupervisor;
+    const modalTarget = document.getElementById('detalleCuentaModal') || 'body';
+
+    const camposSupervisor = requiereCredenciales
+      ? `
+        <div class="alert alert-warning py-2 px-3 small text-start mb-3">
+          <i class="bi bi-shield-lock-fill me-1"></i>
+          <strong>Autorización requerida:</strong> Un Administrador o Supervisor debe autorizar esta cancelación.
+        </div>
+        <div class="mb-2 text-start">
+          <label for="swal-sup-user" class="form-label small fw-bold mb-1">Usuario Admin / Supervisor *</label>
+          <input id="swal-sup-user" type="text" class="form-control form-control-sm" placeholder="Usuario autorizador" autocomplete="off">
+        </div>
+        <div class="mb-2 text-start">
+          <label for="swal-sup-pass" class="form-label small fw-bold mb-1">Contraseña *</label>
+          <input id="swal-sup-pass" type="password" class="form-control form-control-sm" placeholder="Contraseña" autocomplete="new-password">
+        </div>
+      `
+      : '';
+
+    return Swal.fire({
+      title: titulo,
+      html: `
+        <p class="small text-muted mb-3">${descripcion}</p>
+        ${camposSupervisor}
+        <div class="text-start">
+          <label for="swal-cancel-motivo" class="form-label small fw-bold mb-1">Motivo de cancelación *</label>
+          <textarea id="swal-cancel-motivo" class="form-control form-control-sm" rows="2" placeholder="Ej. Error de captura, cliente se retiró..."></textarea>
+        </div>
+      `,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#d33',
       cancelButtonColor: '#6c757d',
-      confirmButtonText: 'Sí, cancelar ronda',
-      cancelButtonText: 'Volver'
-    }).then((result) => {
-      if (result.isConfirmed) {
-        this.comandasService.cancelarComanda(comanda.id).subscribe({
+      confirmButtonText: 'Confirmar cancelación',
+      cancelButtonText: 'Volver',
+      focusConfirm: false,
+      target: modalTarget,
+      heightAuto: false,
+      preConfirm: () => {
+        const motivo = ((document.getElementById('swal-cancel-motivo') as HTMLTextAreaElement)?.value || '').trim();
+        if (motivo.length < 3) {
+          Swal.showValidationMessage('Escribe un motivo válido (mínimo 3 caracteres).');
+          return false;
+        }
+        if (requiereCredenciales) {
+          const autorizador_user = ((document.getElementById('swal-sup-user') as HTMLInputElement)?.value || '').trim();
+          const autorizador_password = (document.getElementById('swal-sup-pass') as HTMLInputElement)?.value || '';
+          if (!autorizador_user || !autorizador_password) {
+            Swal.showValidationMessage('Ingresa el usuario y contraseña de un Administrador o Supervisor.');
+            return false;
+          }
+          return { motivo, autorizador_user, autorizador_password };
+        }
+        return { motivo };
+      }
+    }).then((result) => (result.isConfirmed ? result.value : null));
+  }
+
+  cancelarComanda(comanda: any): void {
+    this.solicitarMotivoYAutorizacionCancelacion(
+      `¿Cancelar Ronda #${comanda.numero_ronda}?`,
+      `Se cancelará la comanda <strong>${comanda.folio}</strong> y dejará de sumarse a la cuenta.`
+    ).then((payload) => {
+      if (payload) {
+        this.comandasService.cancelarComanda(comanda.id, payload).subscribe({
           next: (res: any) => {
             if (res && res.success) {
               this.cargarTablero(false);
@@ -736,11 +841,58 @@ export class ComanderoComponent implements OnInit, OnDestroy {
             }
           },
           error: (err) => {
-            Swal.fire('Error', err.error?.message || 'Error al cancelar la comanda.', 'error');
+            Swal.fire({
+              icon: 'error',
+              title: 'No autorizado / Error',
+              text: err.error?.message || 'Error al cancelar la comanda.',
+              target: document.getElementById('detalleCuentaModal') || 'body',
+              heightAuto: false
+            });
           }
         });
       }
     });
+  }
+
+  imprimirTicketCobroCuenta(): void {
+    if (!this.cuentaActiva) return;
+    const productosConsolidados: Array<{ nombre: string; cantidad: number; precio: number; total: number; promocion?: string }> = [];
+    for (const cmd of this.cuentaActiva.comandas || []) {
+      if (cmd.estatus === 'cancelada') continue;
+      for (const p of cmd.productos || []) {
+        productosConsolidados.push({
+          nombre: p.nombre,
+          cantidad: Number(p.cantidad) || 0,
+          precio: Number(p.precio) || 0,
+          total: Number(p.total) || 0,
+          promocion: p.promocion || undefined
+        });
+      }
+    }
+
+    if (productosConsolidados.length === 0) {
+      Swal.fire('Sin productos', 'Esta cuenta no tiene productos activos para imprimir.', 'warning');
+      return;
+    }
+
+    const ticketData: TicketData = {
+      folio: `CTA-${this.cuentaActiva.id}`,
+      referencia: this.cuentaActiva.referencia,
+      fecha: new Date().toISOString(),
+      cliente: this.cuentaActiva.cliente_nombre || 'Cliente General',
+      cajero: this.cuentaActiva.mesero || (localStorage.getItem('userName') || 'Mesero'),
+      canal: this.cuentaActiva.canal_nombre || 'Comedor',
+      metodo_pago: 'por cobrar',
+      subtotal: Number(this.cuentaActiva.subtotal) || 0,
+      descuentos: 0,
+      extras: Number(this.cuentaActiva.extras) || 0,
+      iva: Number(this.cuentaActiva.iva) || 0,
+      total: Number(this.cuentaActiva.total) || 0,
+      notas: this.cuentaActiva.notas || undefined,
+      productos: productosConsolidados
+    };
+
+    this.printService.imprimirTicketCobro(ticketData);
   }
 
   cerrarCuentaYEnviarACaja(): void {
@@ -801,18 +953,12 @@ export class ComanderoComponent implements OnInit, OnDestroy {
   cancelarCuentaCompleta(): void {
     if (!this.cuentaActiva) return;
 
-    Swal.fire({
-      title: `¿Cancelar cuenta "${this.cuentaActiva.referencia}"?`,
-      text: 'Se cancelarán todas sus comandas y se liberará la mesa sin generar orden de venta.',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#d33',
-      cancelButtonColor: '#6c757d',
-      confirmButtonText: 'Sí, cancelar cuenta',
-      cancelButtonText: 'Volver'
-    }).then((result) => {
-      if (result.isConfirmed && this.cuentaActiva) {
-        this.comandasService.cancelarCuenta(this.cuentaActiva.id).subscribe({
+    this.solicitarMotivoYAutorizacionCancelacion(
+      `¿Cancelar cuenta "${this.cuentaActiva.referencia}"?`,
+      'Se cancelarán todas sus comandas y se liberará la mesa sin generar orden de venta.'
+    ).then((payload) => {
+      if (payload && this.cuentaActiva) {
+        this.comandasService.cancelarCuenta(this.cuentaActiva.id, payload).subscribe({
           next: (res: any) => {
             if (res && res.success) {
               this.ocultarModal('detalleCuentaModal');
@@ -829,7 +975,13 @@ export class ComanderoComponent implements OnInit, OnDestroy {
             }
           },
           error: (err) => {
-            Swal.fire('Error', err.error?.message || 'Error al cancelar la cuenta.', 'error');
+            Swal.fire({
+              icon: 'error',
+              title: 'No autorizado / Error',
+              text: err.error?.message || 'Error al cancelar la cuenta.',
+              target: document.getElementById('detalleCuentaModal') || 'body',
+              heightAuto: false
+            });
           }
         });
       }

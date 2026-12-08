@@ -238,6 +238,45 @@ export class VentasListaComponent implements OnInit {
     });
   }
 
+  imprimirTicketCobro(orden: any): void {
+    if (!orden || !orden.id) return;
+    this.ventasService.obtenerDetalleVenta(orden.id).subscribe({
+      next: (res: any) => {
+        if (res && res.success && res.data) {
+          const venta = res.data;
+          const ticketData: TicketData = {
+            folio: venta.folio,
+            fecha: venta.fecha || new Date().toISOString(),
+            cliente: venta.cliente ? venta.cliente.nombre : 'Cliente General',
+            cajero: venta.user ? venta.user.name : 'Caja',
+            canal: venta.canal_venta ? venta.canal_venta.nombre : (venta.canalVenta ? venta.canalVenta.nombre : 'Comedor'),
+            metodo_pago: 'por cobrar',
+            subtotal: Number(venta.subtotal) || 0,
+            descuentos: Number(venta.descuentos) || 0,
+            extras: Number(venta.extras) || 0,
+            iva: Number(venta.iva) || 0,
+            total: Number(venta.total) || 0,
+            notas: venta.notas || undefined,
+            productos: (venta.productos || []).map((prod: any) => ({
+              nombre: prod.nombre,
+              cantidad: Number(prod.pivot ? prod.pivot.cantidad : prod.cantidad) || 0,
+              precio: Number(prod.pivot ? prod.pivot.precio : prod.precio) || 0,
+              total: Number(prod.pivot ? prod.pivot.total : prod.total) || 0,
+              promocion: prod.pivot ? prod.pivot.promocion : prod.promocion
+            }))
+          };
+          this.printService.imprimirTicketCobro(ticketData);
+        } else {
+          Swal.fire('Error', 'No se pudo obtener el detalle de la orden.', 'error');
+        }
+      },
+      error: (err) => {
+        console.error('Error al cargar detalle para precuenta:', err);
+        Swal.fire('Error', 'No se pudo cargar la orden para imprimir.', 'error');
+      }
+    });
+  }
+
   imprimirTicket(venta: any): void {
     if (!venta) return;
     try {

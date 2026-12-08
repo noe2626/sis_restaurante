@@ -27,6 +27,7 @@ export interface TicketData {
   canal_cargo_cliente?: number | null;
   descuenta_caja?: boolean | null;
   notas?: string;
+  referencia?: string;
   productos: TicketItem[];
 }
 
@@ -652,6 +653,234 @@ export class PrintService {
     doc.close();
 
     // Give a short delay for resources to render, then trigger browser print
+    setTimeout(() => {
+      if (iframe.contentWindow) {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+      }
+    }, 250);
+  }
+
+  imprimirTicketCobro(ticketData: TicketData): void {
+    let iframe = document.getElementById('print-ticket-iframe') as HTMLIFrameElement;
+    if (!iframe) {
+      iframe = document.createElement('iframe');
+      iframe.id = 'print-ticket-iframe';
+      iframe.style.position = 'absolute';
+      iframe.style.width = '0px';
+      iframe.style.height = '0px';
+      iframe.style.border = 'none';
+      iframe.style.top = '-9999px';
+      iframe.style.left = '-9999px';
+      document.body.appendChild(iframe);
+    }
+
+    const doc = iframe.contentDocument || iframe.contentWindow?.document;
+    if (!doc) {
+      console.error('No se pudo obtener el documento del iframe de impresión.');
+      return;
+    }
+
+    const sucursalNombre = localStorage.getItem('sucursal') || 'ROJO VIVO';
+    const sucursalDireccion = localStorage.getItem('direccionSucursal') || '';
+    const sucursalTelefono = localStorage.getItem('telefonoSucursal') || '';
+
+    let itemsHtml = '';
+    ticketData.productos.forEach(p => {
+      itemsHtml += `
+        <div style="margin-bottom: 4px; font-size: 10px;">
+          <div style="display: flex; justify-content: space-between;">
+            <div style="flex: 1; padding-right: 6px; text-transform: uppercase;">
+              ${this.formatCantidad(p.cantidad)} x ${p.nombre}
+            </div>
+            <div style="text-align: right; white-space: nowrap;">
+              $${Number(p.total).toFixed(2)}
+            </div>
+          </div>
+        </div>
+      `;
+    });
+
+    const subtotal = Number(ticketData.subtotal).toFixed(2);
+    const descuentos = Number(ticketData.descuentos || 0).toFixed(2);
+    const extras = Number(ticketData.extras || 0).toFixed(2);
+    const iva = Number(ticketData.iva || 0).toFixed(2);
+    const total = Number(ticketData.total).toFixed(2);
+    const fechaFormateada = this.formatDate(ticketData.fecha);
+
+    const htmlContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <title>Ticket de Cobro ${ticketData.folio}</title>
+        <style>
+          @page {
+            margin: 0;
+          }
+          body {
+            width: 170px;
+            font-family: Arial, Helvetica, sans-serif;
+            margin: 0;
+            padding: 2px 2px 2px 0px;
+            color: #000;
+            background-color: #fff;
+            -webkit-font-smoothing: none;
+            -moz-osx-font-smoothing: none;
+          }
+          .text-center { text-align: center; }
+          .divider {
+            border-top: 1px dashed #000;
+            margin: 6px 0;
+          }
+          .header {
+            margin-bottom: 6px;
+          }
+          .header .title {
+            font-size: 13px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border: 2px solid #000;
+            padding: 3px;
+            margin-bottom: 4px;
+          }
+          .header .subtitle {
+            font-size: 9px;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+          }
+          .header .sucursal {
+            font-size: 11px;
+            font-weight: bold;
+            margin-top: 2px;
+          }
+          .header .direccion {
+            font-size: 9px;
+            margin-top: 2px;
+          }
+          .info-section {
+            font-size: 10px;
+            line-height: 1.3;
+          }
+          .ref-box {
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+            text-align: center;
+            border: 1px dashed #000;
+            padding: 3px;
+            margin: 4px 0;
+          }
+          .total-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            margin-bottom: 2px;
+          }
+          .total-row.grand-total {
+            font-weight: bold;
+            font-size: 12px;
+          }
+          .footer {
+            font-size: 9px;
+            margin-top: 10px;
+            line-height: 1.3;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header text-center">
+          <div class="title">TICKET DE COBRO</div>
+          <div class="subtitle">PRECUENTA - POR PAGAR</div>
+          <div class="sucursal">${sucursalNombre}</div>
+          ${sucursalDireccion ? `<div class="direccion">${sucursalDireccion}</div>` : ''}
+          ${sucursalTelefono ? `<div class="direccion">Tel: ${sucursalTelefono}</div>` : ''}
+        </div>
+
+        ${ticketData.referencia ? `<div class="ref-box">${ticketData.referencia}</div>` : ''}
+
+        <div class="divider"></div>
+
+        <div class="info-section">
+          ${ticketData.folio ? `<div><strong>Folio:</strong> ${ticketData.folio}</div>` : ''}
+          <div><strong>Fecha:</strong> ${fechaFormateada}</div>
+          <div><strong>Cliente:</strong> ${ticketData.cliente}</div>
+          <div><strong>Atendió:</strong> ${ticketData.cajero}</div>
+          <div><strong>Canal:</strong> ${ticketData.canal}</div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="items-section">
+          <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 10px; margin-bottom: 6px;">
+            <div>CANT. DESCRIPCIÓN</div>
+            <div>TOTAL</div>
+          </div>
+          ${itemsHtml}
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="totals-section">
+          <div class="total-row">
+            <div>Subtotal:</div>
+            <div>$${subtotal}</div>
+          </div>
+          ${Number(descuentos) > 0 ? `
+          <div class="total-row">
+            <div>Descuento:</div>
+            <div>-$${descuentos}</div>
+          </div>
+          ` : ''}
+          ${Number(extras) > 0 ? `
+          <div class="total-row">
+            <div>Cargos/Envío:</div>
+            <div>$${extras}</div>
+          </div>
+          ` : ''}
+          ${Number(iva) > 0 ? `
+          <div class="total-row">
+            <div>IVA (16%):</div>
+            <div>$${iva}</div>
+          </div>
+          ` : ''}
+          <div class="divider"></div>
+          <div class="total-row grand-total">
+            <div>TOTAL A PAGAR:</div>
+            <div>$${total}</div>
+          </div>
+        </div>
+
+        ${ticketData.notas ? `
+          <div class="divider"></div>
+          <div style="font-size: 9px; margin-top: 4px; padding: 4px; border: 1px dashed #000; font-weight: bold; text-transform: uppercase; white-space: pre-line;">
+            NOTAS: <br/>${ticketData.notas}
+          </div>
+        ` : ''}
+
+        <div class="divider"></div>
+
+        <div class="footer text-center">
+          <div style="font-weight: bold;">*** NO ES COMPROBANTE DE PAGO ***</div>
+          <div>Favor de revisar su consumo</div>
+          <div>¡Gracias por su preferencia!</div>
+        </div>
+      </body>
+      </html>
+    `;
+
+    const win = window as any;
+    if (win.electronAPI && win.electronAPI.printSilent) {
+      win.electronAPI.printSilent(htmlContent);
+      return;
+    }
+
+    doc.open();
+    doc.write(htmlContent);
+    doc.close();
+
     setTimeout(() => {
       if (iframe.contentWindow) {
         iframe.contentWindow.focus();

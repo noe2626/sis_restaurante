@@ -115,10 +115,20 @@
             <!-- PASO 2: PRODUCTOS Y SELECCIÓN RÁPIDA (CONDICIONAL EN MÓVIL) -->
             <div class="d-md-block" [ngClass]="{'d-none': activeTabMovil !== 'productos'}">
                 <!-- Banner Indicador de Edición Activa -->
-                <div class="alert alert-info py-2 px-3 mb-3 d-flex justify-content-between align-items-center rounded-3 shadow-sm animate__animated animate__fadeIn" *ngIf="idVentaEditando">
-                    <span class="fs-7">
-                        <i class="bi bi-pencil-square me-2 fs-6"></i>
-                        Modo Edición Activo: <strong>Orden #{{ folioEditando }}</strong>
+                <div class="alert alert-info py-2 px-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2 rounded-3 shadow-sm animate__animated animate__fadeIn" *ngIf="idVentaEditando">
+                    <span class="fs-7 d-flex flex-wrap align-items-center gap-2">
+                        <span>
+                            <i class="bi bi-pencil-square me-2 fs-6"></i>
+                            Modo Edición Activo: <strong>Orden #{{ folioEditando }}</strong>
+                        </span>
+                        <span *ngIf="ventaEditandoTieneComanda && !autorizacionComandaPos && !esAdminOSupervisor"
+                              class="badge bg-warning text-dark rounded-pill">
+                            <i class="bi bi-shield-lock-fill me-1"></i>Comanda protegida (quitar/reducir requiere Supervisor)
+                        </span>
+                        <span *ngIf="ventaEditandoTieneComanda && autorizacionComandaPos"
+                              class="badge bg-success text-white rounded-pill">
+                            <i class="bi bi-shield-check me-1"></i>Ajuste autorizado por {{ autorizacionComandaPos.autorizadorNombre }}
+                        </span>
                     </span>
                     <button class="btn btn-xs btn-outline-danger py-1 px-2.5 rounded-pill fw-bold bg-white border-danger text-danger fs-8" (click)="resetearFormulario()">
                         <i class="bi bi-x-circle me-1"></i> Cancelar Edición
@@ -932,8 +942,13 @@
                       <button *ngIf="!ord.comanda_enviada"
                               class="btn btn-sm btn-warning text-dark fw-bold px-3 py-1.5 rounded-pill shadow-sm d-flex justify-content-center align-items-center"
                               (click)="enviarOrdenACocina(ord)"
-                              title="Enviar a Cocina (KDS)">
+                              title="Enviar a Preparación">
                         <i class="bi bi-fire"></i>
+                      </button>
+                      <button class="btn btn-sm btn-outline-primary fw-bold px-3 py-1.5 rounded-pill shadow-sm d-flex justify-content-center align-items-center"
+                              (click)="imprimirTicketCobroOrden(ord)"
+                              title="Imprimir Ticket de Cobro (Precuenta)">
+                        <i class="bi bi-printer-fill"></i>
                       </button>
                       <button class="btn btn-sm btn-success text-white fw-bold px-3 py-1.5 rounded-pill shadow-sm d-flex justify-content-center align-items-center" (click)="iniciarCobroOrden(ord)" title="Cobrar y entregar">
                         <i class="bi bi-cash me-1"></i>
@@ -1023,7 +1038,10 @@
           <input id="pagoInput" type="number" class="form-control" [(ngModel)]="pago" placeholder="Pago $">
         </div>
 
-        <div class="mt-4">
+        <div class="mt-4 d-flex flex-column gap-2">
+          <button class="btn btn-outline-primary w-100 py-2 fw-bold rounded-pill" (click)="imprimirTicketCobroActual()">
+            <i class="bi bi-printer-fill me-1"></i> Imprimir Ticket de Cobro (Precuenta)
+          </button>
           <button class="btn btn-success w-100 py-2.5 fw-bold text-white shadow-sm border-0 bg-gradient rounded-pill" [disabled]="metodoPagoEntregaPos === 'efectivo' && pago < ordenACobrar?.total" (click)="procesarEntregaPos()">
             <i class="bi bi-check-circle me-1"></i> Confirmar Pago y Entregar
           </button>

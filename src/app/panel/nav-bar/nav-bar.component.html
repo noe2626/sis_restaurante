@@ -27,6 +27,7 @@
           <ul class="dropdown-menu shadow" aria-labelledby="navbarDropdownComandas">
             <li><a class="dropdown-item" routerLink="/panel/comandero"><i class="bi bi-journal-check me-2 text-primary"></i>Comandero / Mesas</a></li>
             <li><a class="dropdown-item" routerLink="/panel/preparacion"><i class="bi bi-fire me-2 text-danger"></i>Monitor de Preparación</a></li>
+            <li *ngIf="roleId === 1 || roleId === 2 || roleId === 3"><a class="dropdown-item" routerLink="/panel/reservaciones"><i class="bi bi-calendar2-check me-2 text-success"></i>Reservaciones</a></li>
           </ul>
         </li>
         <li class="nav-item" *ngIf="roleId === 4">
