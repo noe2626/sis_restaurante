@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { UsersService } from '../../services/users.service';
+import { SeccionesPreparacionService } from '../../services/secciones-preparacion.service';
 import Swal from 'sweetalert2';
 
 declare var bootstrap: any;
@@ -14,6 +15,7 @@ export class UsuariosComponent implements OnInit {
   usuarios: any[] = [];
   roles: any[] = [];
   sucursales: any[] = [];
+  secciones: any[] = [];
   loading: boolean = true;
   searchText: string = '';
 
@@ -36,13 +38,15 @@ export class UsuariosComponent implements OnInit {
 
   constructor(
     private fb: FormBuilder,
-    private usersService: UsersService
+    private usersService: UsersService,
+    private seccionesService: SeccionesPreparacionService
   ) {
     this.userForm = this.fb.group({
       name: ['', [Validators.required, Validators.maxLength(255)]],
       user: ['', [Validators.required, Validators.maxLength(255)]],
       password: [''],
       idTipo: [null, Validators.required],
+      idSeccion: [1],
       estatus: [1, Validators.required]
     });
   }
@@ -88,6 +92,22 @@ export class UsuariosComponent implements OnInit {
         console.error('Error al cargar sucursales:', err);
       }
     });
+
+    this.seccionesService.listarSecciones(null, true).subscribe({
+      next: (res: any) => {
+        if (res && res.success) {
+          this.secciones = (res.data || []).map((s: any) => ({
+            ...s,
+            labelCompleto: s.idSucursal
+              ? `${s.nombre} (${s.sucursal?.nombre || 'Sucursal #' + s.idSucursal})`
+              : `${s.nombre} (Global)`
+          }));
+        }
+      },
+      error: (err) => {
+        console.error('Error al cargar secciones de preparación:', err);
+      }
+    });
   }
 
   getRoleName(idTipo: number): string {
@@ -104,6 +124,7 @@ export class UsuariosComponent implements OnInit {
       user: '',
       password: '',
       idTipo: null,
+      idSeccion: 1,
       estatus: 1
     });
     
@@ -124,6 +145,7 @@ export class UsuariosComponent implements OnInit {
       name: usuario.name,
       user: usuario.user,
       idTipo: usuario.idTipo,
+      idSeccion: usuario.idSeccion || 1,
       password: '', // Vacío por defecto al editar
       estatus: usuario.estatus
     });
@@ -156,8 +178,10 @@ export class UsuariosComponent implements OnInit {
       return;
     }
 
+    const formVal = this.userForm.value;
     const payload = {
-      ...this.userForm.value,
+      ...formVal,
+      idSeccion: Number(formVal.idTipo) === 4 ? (formVal.idSeccion || 1) : null,
       sucursales: this.selectedSucursales
     };
 

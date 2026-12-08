@@ -4,6 +4,7 @@ import { ProductosService } from '../../../services/productos.service';
 import Swal from 'sweetalert2';
 import { SucursalesService } from '../../../services/sucursales.service';
 import { PreciosService } from '../../../services/precios.service';
+import { SeccionesPreparacionService } from '../../../services/secciones-preparacion.service';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { MatTableDataSource } from '@angular/material/table';
@@ -21,6 +22,7 @@ export class ProductosComponent implements OnInit {
   productos: any[] = [];
   productosFiltrados: any[] = [];
   sucursales: any[] = [];
+  seccionesPreparacion: any[] = [];
   componentes: any[] = [];
   productosComponentes: any[] = [];
   receta: any[] = [];
@@ -55,7 +57,8 @@ export class ProductosComponent implements OnInit {
     private fb: FormBuilder,
     private productoService: ProductosService,
     private precioService: PreciosService,
-    private sucursalesService: SucursalesService
+    private sucursalesService: SucursalesService,
+    private seccionesService: SeccionesPreparacionService
   ) {
     this.formProd = this.fb.group({
       id: [null, Validators.required],
@@ -64,7 +67,8 @@ export class ProductosComponent implements OnInit {
       unidad_medida: ['Pza', Validators.required],
       inventariar: [false, Validators.required],
       se_vende: [true, Validators.required],
-      se_compra: [true, Validators.required]
+      se_compra: [true, Validators.required],
+      idSeccion: [1]
     });
 
     const defaultSucursalId = typeof window !== 'undefined' ? parseInt(localStorage.getItem('idSucursal') || '0') : 0;
@@ -87,7 +91,24 @@ export class ProductosComponent implements OnInit {
 
   ngOnInit(): void {
     this.listarProductos();
+    this.cargarSeccionesPreparacion();
     this.setupFilterPredicate();
+  }
+
+  cargarSeccionesPreparacion(): void {
+    this.seccionesService.listarSecciones(null, true).subscribe({
+      next: (res: any) => {
+        if (res && res.success) {
+          this.seccionesPreparacion = (res.data || []).map((s: any) => ({
+            ...s,
+            labelCompleto: s.idSucursal
+              ? `${s.nombre} (${s.sucursal?.nombre || 'Sucursal #' + s.idSucursal})`
+              : `${s.nombre} (Global)`
+          }));
+        }
+      },
+      error: (err) => console.error('Error al cargar secciones de preparación:', err)
+    });
   }
 
   setupFilterPredicate(): void {
@@ -328,7 +349,8 @@ export class ProductosComponent implements OnInit {
       unidad_medida: 'Pza',
       inventariar: false,
       se_vende: true,
-      se_compra: true
+      se_compra: true,
+      idSeccion: 1
     };
     this.formProd.setValue(producto);
     this.resetImagenState();
@@ -342,7 +364,8 @@ export class ProductosComponent implements OnInit {
       unidad_medida: prod.unidad_medida || 'Pza',
       inventariar: prod.inventariar,
       se_vende: prod.se_vende,
-      se_compra: prod.se_compra
+      se_compra: prod.se_compra,
+      idSeccion: prod.idSeccion ? Number(prod.idSeccion) : 0
     };
     this.formProd.setValue(producto);
     this.resetImagenState();

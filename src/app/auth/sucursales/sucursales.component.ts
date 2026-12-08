@@ -61,7 +61,7 @@ export class SucursalesComponent implements OnInit{
     if (roleId === 3) {
       this.router.navigate(['ventas']);
     } else if (roleId === 4) {
-      this.router.navigate(['/panel/cocina']);
+      this.router.navigate(['/panel/preparacion']);
     } else if (roleId === 5) {
       this.router.navigate(['/panel/comandero']);
     } else {

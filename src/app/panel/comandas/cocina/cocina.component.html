@@ -2,10 +2,13 @@
   <!-- Barra superior KDS -->
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3 pb-3 border-bottom">
     <div>
-      <h4 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+      <h4 class="fw-bold text-dark mb-0 d-flex align-items-center flex-wrap gap-2">
         <i class="bi bi-fire text-danger fs-3"></i>
-        <span>Monitor de Cocina (KDS)</span>
-        <span class="badge bg-primary-subtle text-primary fs-7 rounded-pill ms-1" *ngIf="sucursalNombre">{{ sucursalNombre }}</span>
+        <span>Monitor de Preparación</span>
+        <span class="badge bg-danger text-white rounded-pill px-3 py-1 fs-7 shadow-sm" *ngIf="seccionBloqueada">
+          <i class="bi bi-grid-1x2-fill me-1"></i>{{ seccionBloqueada.nombre }}
+        </span>
+        <span class="badge bg-primary-subtle text-primary fs-7 rounded-pill" *ngIf="sucursalNombre">{{ sucursalNombre }}</span>
       </h4>
       <div class="text-muted small mt-1 d-flex align-items-center gap-2">
         <span class="kds-live-dot"></span>
@@ -15,13 +18,25 @@
     </div>
 
     <div class="d-flex flex-wrap align-items-center gap-2">
+      <!-- Selector de sección (solo para Admin/Supervisor/Cajero/Mesero sin sección bloqueada) -->
+      <div *ngIf="!seccionBloqueada && seccionesDisponibles.length > 0" class="d-flex align-items-center gap-1 bg-white border rounded-pill px-2.5 py-1 shadow-sm">
+        <i class="bi bi-funnel-fill text-danger small"></i>
+        <select class="form-select form-select-sm border-0 bg-transparent fw-semibold text-dark py-0 pe-4"
+                style="min-width: 150px; box-shadow: none;"
+                [(ngModel)]="idSeccionSeleccionada"
+                (ngModelChange)="onSeccionChange()">
+          <option [ngValue]="0">Todas las secciones</option>
+          <option *ngFor="let sec of seccionesDisponibles" [ngValue]="sec.id">{{ sec.nombre }}</option>
+        </select>
+      </div>
+
       <!-- Switcher de vista -->
       <div class="btn-group shadow-sm rounded-pill overflow-hidden bg-white p-1 border">
         <button class="btn btn-sm rounded-pill px-3 fw-bold"
                 [ngClass]="vistaActiva === 'cocina' ? 'btn-dark text-white' : 'btn-light text-secondary border-0'"
                 (click)="vistaActiva = 'cocina'">
-          <i class="bi bi-egg-fried me-1"></i>
-          En Cocina
+          <i class="bi bi-fire me-1"></i>
+          Activas
           <span class="badge bg-danger ms-1">{{ pendientes.length + enPreparacion.length }}</span>
         </button>
         <button class="btn btn-sm rounded-pill px-3 fw-bold"
@@ -47,7 +62,9 @@
     <div *ngIf="pendientes.length === 0 && enPreparacion.length === 0 && !cargando"
          class="card border-0 shadow-sm rounded-4 p-5 text-center my-4 bg-white">
       <i class="bi bi-check-circle text-success" style="font-size: 4rem;"></i>
-      <h4 class="fw-bold text-dark mt-3">¡Todo al día en cocina!</h4>
+      <h4 class="fw-bold text-dark mt-3">
+        ¡Todo al día{{ seccionBloqueada ? (' en ' + seccionBloqueada.nombre) : '' }}!
+      </h4>
       <p class="text-muted mb-0">No hay comandas pendientes ni en preparación en este momento.</p>
     </div>
 
@@ -76,6 +93,9 @@
                   <div class="d-flex align-items-center gap-2 flex-wrap">
                     <span class="fw-extrabold fs-5 text-dark">{{ c.referencia }}</span>
                     <span class="badge bg-dark text-white rounded-pill">Ronda #{{ c.numero_ronda }}</span>
+                    <span *ngIf="c.seccion_nombre" class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">
+                      <i class="bi bi-grid-1x2 me-1"></i>{{ c.seccion_nombre }}
+                    </span>
                   </div>
                   <div class="small text-muted mt-1">
                     <span class="fw-semibold text-primary">{{ c.canal }}</span>
@@ -149,6 +169,9 @@
                   <div class="d-flex align-items-center gap-2 flex-wrap">
                     <span class="fw-extrabold fs-5 text-dark">{{ c.referencia }}</span>
                     <span class="badge bg-primary rounded-pill">Ronda #{{ c.numero_ronda }}</span>
+                    <span *ngIf="c.seccion_nombre" class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">
+                      <i class="bi bi-grid-1x2 me-1"></i>{{ c.seccion_nombre }}
+                    </span>
                   </div>
                   <div class="small text-muted mt-1">
                     <span class="fw-semibold text-primary">{{ c.canal }}</span>
@@ -156,7 +179,7 @@
                   </div>
                   <div *ngIf="c.cocinero" class="mt-1">
                     <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill" style="font-size: 0.72rem;">
-                      <i class="bi bi-fire me-1"></i>Cocina: {{ c.cocinero }}
+                      <i class="bi bi-fire me-1"></i>Prepara: {{ c.cocinero }}
                     </span>
                   </div>
                   <div class="text-muted" style="font-size: 0.72rem;">{{ c.folio }}</div>
@@ -221,11 +244,14 @@
               <div class="d-flex align-items-center gap-2 flex-wrap">
                 <span class="fw-extrabold fs-5 text-dark">{{ c.referencia }}</span>
                 <span class="badge bg-success rounded-pill">Ronda #{{ c.numero_ronda }}</span>
+                <span *ngIf="c.seccion_nombre" class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">
+                  <i class="bi bi-grid-1x2 me-1"></i>{{ c.seccion_nombre }}
+                </span>
               </div>
               <div class="small text-muted mt-1">{{ c.canal }} <span *ngIf="c.mesero">• Mesero: {{ c.mesero }}</span></div>
               <div *ngIf="c.cocinero" class="mt-1">
                 <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill" style="font-size: 0.72rem;">
-                  <i class="bi bi-fire me-1"></i>Cocina: {{ c.cocinero }}
+                  <i class="bi bi-fire me-1"></i>Preparó: {{ c.cocinero }}
                 </span>
               </div>
               <div class="text-muted" style="font-size: 0.72rem;">{{ c.folio }}</div>

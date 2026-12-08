@@ -34,13 +34,13 @@
         <div class="fs-3 fw-bold text-dark mt-1">
           {{ kpis.tiempo_espera_promedio !== null ? (kpis.tiempo_espera_promedio + ' min') : '—' }}
         </div>
-        <div class="small text-muted">Creación → Inicio cocina</div>
+        <div class="small text-muted">Creación → Inicio preparación</div>
       </div>
     </div>
 
     <div class="col-6 col-md-3">
       <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
-        <div class="text-muted small fw-semibold"><i class="bi bi-fire text-danger me-1"></i>Tiempo en Cocina</div>
+        <div class="text-muted small fw-semibold"><i class="bi bi-fire text-danger me-1"></i>Tiempo de Preparación</div>
         <div class="fs-3 fw-bold text-primary mt-1">
           {{ kpis.tiempo_cocina_promedio !== null ? (kpis.tiempo_cocina_promedio + ' min') : '—' }}
         </div>
@@ -100,7 +100,7 @@
       <div class="card border-0 shadow-sm rounded-4 bg-white h-100">
         <div class="card-header bg-white border-0 py-3 px-3">
           <h6 class="fw-bold text-dark mb-0">
-            <i class="bi bi-fire text-danger me-2"></i>Rendimiento por Cocinero
+            <i class="bi bi-fire text-danger me-2"></i>Rendimiento por Preparación
           </h6>
         </div>
         <div class="card-body p-0">
@@ -108,10 +108,10 @@
             <table class="table table-hover align-middle mb-0 small">
               <thead class="table-light">
                 <tr>
-                  <th class="ps-3">Cocinero</th>
+                  <th class="ps-3">Preparador</th>
                   <th class="text-center">Comandas</th>
                   <th class="text-center">Piezas</th>
-                  <th class="text-center">Prom. Cocina</th>
+                  <th class="text-center">Prom. Prep.</th>
                   <th class="text-end pe-3">A Tiempo (≤15m)</th>
                 </tr>
               </thead>
@@ -131,7 +131,7 @@
                   </td>
                 </tr>
                 <tr *ngIf="porCocinero.length === 0">
-                  <td colspan="5" class="text-center text-muted py-4">Sin comandas atendidas por cocina en el período.</td>
+                  <td colspan="5" class="text-center text-muted py-4">Sin comandas atendidas en el período.</td>
                 </tr>
               </tbody>
             </table>
@@ -157,10 +157,11 @@
               <th class="ps-3">Folio Comanda</th>
               <th>Fecha</th>
               <th>Mesa / Ref.</th>
+              <th>Sección</th>
               <th class="text-center">Ronda</th>
               <th>Mesero</th>
-              <th>Cocinero</th>
-              <th class="text-center">T. Cocina</th>
+              <th>Preparó</th>
+              <th class="text-center">T. Prep.</th>
               <th class="text-center">Estatus</th>
               <th>Folio Venta</th>
               <th class="text-end pe-3">Total</th>
@@ -175,6 +176,12 @@
               </td>
               <td class="text-muted">{{ cmd.fecha | date:'dd/MM/yyyy HH:mm' }}</td>
               <td class="fw-semibold text-dark">{{ cmd.referencia }}</td>
+              <td>
+                <span class="badge rounded-pill"
+                      [ngClass]="cmd.seccion_nombre === 'Sin preparación' ? 'bg-light text-secondary border' : 'bg-danger-subtle text-danger border border-danger-subtle'">
+                  {{ cmd.seccion_nombre || 'Cocina' }}
+                </span>
+              </td>
               <td class="text-center"><span class="badge bg-light text-dark border">#{{ cmd.numero_ronda }}</span></td>
               <td>{{ cmd.mesero }}</td>
               <td>{{ cmd.cocinero || '—' }}</td>
@@ -196,7 +203,7 @@
               <td class="text-end pe-3 fw-bold text-dark">{{ cmd.total | currency }}</td>
             </tr>
             <tr *ngIf="comandas.length === 0">
-              <td colspan="10" class="text-center text-muted py-4">No se encontraron comandas con los filtros seleccionados.</td>
+              <td colspan="11" class="text-center text-muted py-4">No se encontraron comandas con los filtros seleccionados.</td>
             </tr>
           </tbody>
         </table>

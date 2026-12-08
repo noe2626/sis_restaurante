@@ -81,7 +81,7 @@ export class NavBarComponent implements OnInit {
           localStorage.removeItem('idCaja');
           localStorage.removeItem('caja');
           const destino = this.roleId === 4
-            ? '/panel/cocina'
+            ? '/panel/preparacion'
             : (this.roleId === 5 ? '/panel/comandero' : (this.roleId === 3 ? '/ventas' : '/panel/dashboard'));
           this.router.navigate([destino]).then(() => {
             window.location.reload();

@@ -42,6 +42,14 @@
                 <div>
                   <span class="fw-bold text-dark">{{ element.nombre }}</span>
                   <span class="text-muted small ms-2">({{ element.unidad_medida }})</span>
+                  <div *ngIf="element.se_vende" class="mt-0.5">
+                    <span *ngIf="element.seccion_nombre" class="badge bg-light text-secondary border rounded-pill" style="font-size: 0.68rem;">
+                      <i class="bi bi-fire text-danger me-1"></i>{{ element.seccion_nombre }}
+                    </span>
+                    <span *ngIf="!element.seccion_nombre" class="badge bg-light text-muted border rounded-pill" style="font-size: 0.68rem;">
+                      Sin preparación
+                    </span>
+                  </div>
                 </div>
               </div>
             </td>
@@ -233,6 +241,22 @@
               <label class="form-check-label text-dark fw-semibold fs-7 cursor-pointer" for="flexCheckSeCompra">
                 <i class="bi bi-truck text-muted me-2"></i> Se compra (Materia Prima/Insumo)
               </label>
+            </div>
+          </div>
+
+          <!-- Sección de Preparación -->
+          <div class="card border-0 shadow-sm rounded-3 p-3 bg-white mt-3" *ngIf="formProd.get('se_vende')?.value">
+            <label class="form-label fw-semibold text-secondary mb-2">
+              <i class="bi bi-fire text-danger me-1"></i> Sección de Preparación (Comandas)
+            </label>
+            <ng-select formControlName="idSeccion" [clearable]="false" placeholder="Seleccionar sección">
+              <ng-option [value]="0">No requiere preparación (Entrega directa)</ng-option>
+              <ng-option *ngFor="let sec of seccionesPreparacion" [value]="sec.id">
+                {{ sec.labelCompleto }}
+              </ng-option>
+            </ng-select>
+            <div class="form-text small text-muted mt-1">
+              Define a qué monitor de preparación llegará este producto al levantarse una comanda.
             </div>
           </div>
 

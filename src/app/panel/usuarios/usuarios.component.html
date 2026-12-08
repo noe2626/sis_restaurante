@@ -71,16 +71,25 @@
                   [ngClass]="{
                     'bg-danger text-white': usuario.idTipo === 1,
                     'bg-warning text-dark': usuario.idTipo === 2,
-                    'bg-info text-dark': usuario.idTipo === 3
+                    'bg-info text-dark': usuario.idTipo === 3,
+                    'bg-primary text-white': usuario.idTipo === 4,
+                    'bg-success text-white': usuario.idTipo === 5
                   }">
                   <i class="bi"
                     [ngClass]="{
                       'bi-shield-lock-fill me-1': usuario.idTipo === 1,
                       'bi-eye-fill me-1': usuario.idTipo === 2,
-                      'bi-cash-coin me-1': usuario.idTipo === 3
+                      'bi-cash-coin me-1': usuario.idTipo === 3,
+                      'bi-fire me-1': usuario.idTipo === 4,
+                      'bi-journal-check me-1': usuario.idTipo === 5
                     }"></i>
                   {{ usuario.role?.nombre || 'Sin Rol' }}
                 </span>
+                <div *ngIf="usuario.idTipo === 4" class="mt-1">
+                  <span class="badge bg-light text-dark border rounded-pill px-2 py-1" style="font-size: 0.7rem;">
+                    <i class="bi bi-fire text-danger me-1"></i>{{ usuario.seccion?.nombre || 'Cocina' }}
+                  </span>
+                </div>
               </td>
               <td>
                 <span class="badge rounded-pill px-2.5 py-1.5 fw-semibold fs-8"
@@ -189,6 +198,27 @@
             </div>
             <div *ngIf="userForm.get('idTipo')?.touched && userForm.get('idTipo')?.invalid" class="text-danger small mt-1">
               Debe seleccionar un rol para el usuario.
+            </div>
+          </div>
+
+          <!-- Sección de Preparación (solo para rol Preparación / Cocina idTipo = 4) -->
+          <div class="mb-3" *ngIf="userForm.get('idTipo')?.value === 4">
+            <label class="form-label fw-semibold text-secondary">
+              <i class="bi bi-fire text-danger me-1"></i>Sección de Preparación Asignada
+            </label>
+            <div class="input-group shadow-sm rounded-3">
+              <span class="input-group-text bg-white border-0"><i class="bi bi-fire text-danger"></i></span>
+              <ng-select formControlName="idSeccion"
+                         [items]="secciones"
+                         bindLabel="labelCompleto"
+                         bindValue="id"
+                         placeholder="Seleccione una sección (Cocina, Cafetería...)"
+                         [clearable]="false"
+                         class="custom-ng-select border-0">
+              </ng-select>
+            </div>
+            <div class="form-text small text-muted mt-1">
+              Este usuario solo verá las comandas correspondientes a esta sección en el Monitor de Preparación.
             </div>
           </div>
 

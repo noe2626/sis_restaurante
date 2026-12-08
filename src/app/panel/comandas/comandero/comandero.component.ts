@@ -46,14 +46,23 @@ export class ComanderoComponent implements OnInit, OnDestroy {
 
   // Detalle de cuenta seleccionada
   cuentaActiva: any = null;
+  editandoReferencia: boolean = false;
+  referenciaEditInput: string = '';
+  guardandoReferencia: boolean = false;
 
   // Modal de Nueva Comanda (abrir cuenta o agregar ronda)
   modoModal: 'nueva_cuenta' | 'nueva_ronda' = 'nueva_cuenta';
   mesaSeleccionadaParaAbrir: any = null;
   referenciaInput: string = '';
+  referenciaEditable: boolean = true;
   idClienteInput: number | null = null;
   idCanalVentaInput: number | null = 1;
   notasComandaInput: string = '';
+
+  // División de cuentas desde la ronda inicial (en nueva_cuenta)
+  dividirDesdeInicio: boolean = false;
+  subcuentasIniciales: Array<{ nombre: string; idCliente: number | null }> = [];
+  subcuentaActivaIdx: number = 0;
 
   productoBuscadorId: number | null = null;
   carritoComanda: Array<{
@@ -65,9 +74,43 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     subtotal: number;
     promocion: string;
     notas: string;
+    subcuentaIdx: number;
   }> = [];
   enviandoComanda: boolean = false;
   cerrandoCuenta: boolean = false;
+
+  // Modal de Dividir Cuenta existente
+  dividiendoCuenta: boolean = false;
+  dividirSubcuentas: Array<{ referencia: string; idCliente: number | null }> = [];
+  dividirLineas: Array<{
+    idComandaProducto: number;
+    ronda: number;
+    seccion: string;
+    nombre: string;
+    cantidadOriginal: number;
+    precio: number;
+    totalOriginal: number;
+    asignaciones: number[];
+  }> = [];
+
+  // Modal de Transferir / Mover Cuenta o Productos
+  transfiriendoCuenta: boolean = false;
+  transferirModo: 'cuenta_completa' | 'productos' = 'cuenta_completa';
+  transferirTipoDestino: 'cuenta_existente' | 'mesa_libre' | 'nueva_libre' = 'cuenta_existente';
+  transferirIdCuentaDestino: number | null = null;
+  transferirIdMesaDestino: number | null = null;
+  transferirReferenciaDestino: string = '';
+  transferirLineas: Array<{
+    idComandaProducto: number;
+    idComanda: number;
+    ronda: number;
+    seccion: string;
+    nombre: string;
+    cantidadOriginal: number;
+    precio: number;
+    totalOriginal: number;
+    cantidadMover: number;
+  }> = [];
 
   private pollSub: Subscription | null = null;
   private tableroEnVuelo: boolean = false;
@@ -112,6 +155,30 @@ export class ComanderoComponent implements OnInit, OnDestroy {
 
   get totalCarritoComanda(): number {
     return this.carritoComanda.reduce((sum, item) => sum + (Number(item.subtotal) || 0), 0);
+  }
+
+  get cuentasDeMesaActiva(): any[] {
+    if (!this.cuentaActiva || !this.cuentaActiva.idMesa) return [];
+    return this.cuentasAbiertas.filter((c) => c.idMesa === this.cuentaActiva.idMesa);
+  }
+
+  get otrasCuentasAbiertas(): any[] {
+    if (!this.cuentaActiva) return [];
+    return this.cuentasAbiertas.filter((c) => c.id !== this.cuentaActiva.id);
+  }
+
+  get mesasParaTransferir(): any[] {
+    return this.mesas;
+  }
+
+  getSubtotalSubcuentaInicial(idx: number): number {
+    return this.carritoComanda
+      .filter((i) => i.subcuentaIdx === idx)
+      .reduce((sum, i) => sum + (Number(i.subtotal) || 0), 0);
+  }
+
+  getCountSubcuentaInicial(idx: number): number {
+    return this.carritoComanda.filter((i) => i.subcuentaIdx === idx).length;
   }
 
   cargarCatalogo(esManual: boolean = false): void {
@@ -187,6 +254,8 @@ export class ComanderoComponent implements OnInit, OnDestroy {
             const actualizada = this.cuentasAbiertas.find((c) => c.id === this.cuentaActiva.id);
             if (actualizada) {
               this.cuentaActiva = actualizada;
+            } else {
+              this.cuentaActiva = null;
             }
           }
         }
@@ -200,14 +269,16 @@ export class ComanderoComponent implements OnInit, OnDestroy {
   }
 
   onClickMesa(mesa: any): void {
-    if (mesa.ocupada && mesa.cuenta) {
+    if (mesa.ocupada && mesa.cuentas && mesa.cuentas.length > 0) {
+      this.abrirDetalleCuenta(mesa.cuentas[0]);
+    } else if (mesa.ocupada && mesa.cuenta) {
       this.abrirDetalleCuenta(mesa.cuenta);
     } else {
       this.abrirModalNuevaCuenta(mesa);
     }
   }
 
-  abrirModalNuevaCuenta(mesa: any | null): void {
+  abrirModalNuevaCuenta(mesa: any | null, esAdicionalEnMesa: boolean = false): void {
     if (!this.cajaAbierta) {
       Swal.fire(
         'Caja cerrada',
@@ -219,7 +290,20 @@ export class ComanderoComponent implements OnInit, OnDestroy {
 
     this.modoModal = 'nueva_cuenta';
     this.mesaSeleccionadaParaAbrir = mesa;
-    this.referenciaInput = mesa ? mesa.nombre : '';
+    const abiertasEnMesa = mesa
+      ? this.cuentasAbiertas.filter((c) => c.idMesa === mesa.id).length
+      : 0;
+
+    if (mesa) {
+      this.referenciaInput = (esAdicionalEnMesa || abiertasEnMesa > 0)
+        ? `${mesa.nombre} - Cuenta ${abiertasEnMesa + 1}`
+        : mesa.nombre;
+      this.referenciaEditable = true;
+    } else {
+      this.referenciaInput = '';
+      this.referenciaEditable = true;
+    }
+
     this.idClienteInput = null;
     const comedor = this.canalesVenta.find((c) => c.id === 1);
     this.idCanalVentaInput = comedor ? comedor.id : (this.canalesVenta[0]?.id || null);
@@ -227,12 +311,162 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     this.productoBuscadorId = null;
     this.carritoComanda = [];
 
+    this.dividirDesdeInicio = false;
+    this.subcuentasIniciales = [];
+    this.subcuentaActivaIdx = 0;
+
     this.mostrarModal('nuevaComandaModal');
+  }
+
+  abrirOtraCuentaEnMismaMesa(): void {
+    if (!this.cuentaActiva || !this.cuentaActiva.idMesa) return;
+    const mesaObj = this.mesas.find((m) => m.id === this.cuentaActiva.idMesa) || {
+      id: this.cuentaActiva.idMesa,
+      nombre: this.cuentaActiva.mesa_nombre || this.cuentaActiva.referencia
+    };
+    this.ocultarModal('detalleCuentaModal');
+    setTimeout(() => {
+      this.abrirModalNuevaCuenta(mesaObj, true);
+    }, 250);
+  }
+
+  toggleDividirDesdeInicio(): void {
+    if (this.dividirDesdeInicio) {
+      const base = (this.referenciaInput || this.mesaSeleccionadaParaAbrir?.nombre || 'Cuenta').trim();
+      const abiertasEnMesa = this.mesaSeleccionadaParaAbrir
+        ? this.cuentasAbiertas.filter((c) => c.idMesa === this.mesaSeleccionadaParaAbrir.id).length
+        : 0;
+      const inicio = abiertasEnMesa + 1;
+      this.subcuentasIniciales = [
+        { nombre: `${base} - Cuenta ${inicio}`, idCliente: this.idClienteInput },
+        { nombre: `${base} - Cuenta ${inicio + 1}`, idCliente: null }
+      ];
+      this.subcuentaActivaIdx = 0;
+      for (const item of this.carritoComanda) {
+        item.subcuentaIdx = 0;
+      }
+    } else {
+      this.subcuentasIniciales = [];
+      this.subcuentaActivaIdx = 0;
+      for (const item of this.carritoComanda) {
+        item.subcuentaIdx = 0;
+      }
+    }
+  }
+
+  agregarSubcuentaInicial(): void {
+    const base = (this.referenciaInput || this.mesaSeleccionadaParaAbrir?.nombre || 'Cuenta').trim();
+    const abiertasEnMesa = this.mesaSeleccionadaParaAbrir
+      ? this.cuentasAbiertas.filter((c) => c.idMesa === this.mesaSeleccionadaParaAbrir.id).length
+      : 0;
+    const num = abiertasEnMesa + this.subcuentasIniciales.length + 1;
+    this.subcuentasIniciales.push({
+      nombre: `${base} - Cuenta ${num}`,
+      idCliente: null
+    });
+    this.subcuentaActivaIdx = this.subcuentasIniciales.length - 1;
+  }
+
+  eliminarSubcuentaInicial(idx: number): void {
+    if (this.subcuentasIniciales.length <= 2) return;
+    this.subcuentasIniciales.splice(idx, 1);
+    for (const item of this.carritoComanda) {
+      if (item.subcuentaIdx === idx) {
+        item.subcuentaIdx = 0;
+      } else if (item.subcuentaIdx > idx) {
+        item.subcuentaIdx -= 1;
+      }
+    }
+    if (this.subcuentaActivaIdx >= this.subcuentasIniciales.length) {
+      this.subcuentaActivaIdx = this.subcuentasIniciales.length - 1;
+    }
   }
 
   abrirDetalleCuenta(cuenta: any): void {
     this.cuentaActiva = cuenta;
+    this.editandoReferencia = false;
+    this.referenciaEditInput = '';
     this.mostrarModal('detalleCuentaModal');
+  }
+
+  seleccionarCuentaEnDetalle(cuenta: any): void {
+    this.cuentaActiva = cuenta;
+    this.editandoReferencia = false;
+    this.referenciaEditInput = '';
+  }
+
+  iniciarEdicionReferencia(): void {
+    if (!this.cuentaActiva) return;
+    this.referenciaEditInput = this.cuentaActiva.referencia || '';
+    this.editandoReferencia = true;
+  }
+
+  cancelarEdicionReferencia(): void {
+    this.editandoReferencia = false;
+    this.referenciaEditInput = '';
+  }
+
+  guardarReferenciaCuenta(): void {
+    if (!this.cuentaActiva || this.guardandoReferencia) return;
+    const nuevaRef = (this.referenciaEditInput || '').trim();
+    if (!nuevaRef) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Referencia requerida',
+        text: 'Escribe un nombre o referencia para identificar esta cuenta.',
+        target: document.getElementById('detalleCuentaModal') || 'body',
+        heightAuto: false
+      });
+      return;
+    }
+
+    this.guardandoReferencia = true;
+    this.comandasService.actualizarCuenta(this.cuentaActiva.id, { referencia: nuevaRef }).subscribe({
+      next: (res: any) => {
+        this.guardandoReferencia = false;
+        if (res && res.success) {
+          this.cuentaActiva.referencia = nuevaRef;
+          this.editandoReferencia = false;
+          this.cargarTablero(false);
+        } else {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Atención',
+            text: res?.message || 'No se pudo actualizar la referencia.',
+            target: document.getElementById('detalleCuentaModal') || 'body',
+            heightAuto: false
+          });
+        }
+      },
+      error: (err) => {
+        this.guardandoReferencia = false;
+        Swal.fire({
+          icon: 'error',
+          title: 'Error',
+          text: err.error?.message || 'Error al actualizar la referencia de la cuenta.',
+          target: document.getElementById('detalleCuentaModal') || 'body',
+          heightAuto: false
+        });
+      }
+    });
+  }
+
+  getEtiquetaCortaCuenta(cuenta: any, mesaNombre?: string): string {
+    const ref = (cuenta?.referencia || '').trim();
+    if (!ref) return 'Cuenta';
+    if (mesaNombre) {
+      const prefijoGuion = `${mesaNombre} - `;
+      if (ref.toLowerCase().startsWith(prefijoGuion.toLowerCase())) {
+        return ref.substring(prefijoGuion.length).trim() || ref;
+      }
+    }
+    return ref;
+  }
+
+  tieneReferenciaPersonalizada(cuenta: any, mesaNombre?: string): boolean {
+    const ref = (cuenta?.referencia || '').trim().toLowerCase();
+    const mesa = (mesaNombre || '').trim().toLowerCase();
+    return !!ref && ref !== mesa;
   }
 
   abrirModalNuevaRonda(): void {
@@ -293,7 +527,8 @@ export class ComanderoComponent implements OnInit, OnDestroy {
       precio_base: calculo.precioBase,
       subtotal: calculo.subtotal,
       promocion: calculo.promocion,
-      notas: ''
+      notas: '',
+      subcuentaIdx: this.dividirDesdeInicio ? this.subcuentaActivaIdx : 0
     });
   }
 
@@ -336,33 +571,68 @@ export class ComanderoComponent implements OnInit, OnDestroy {
   enviarComandaACocina(): void {
     if (this.enviandoComanda) return;
     if (this.carritoComanda.length === 0) {
-      Swal.fire('Comanda vacía', 'Agrega al menos un producto para enviar a cocina.', 'warning');
+      Swal.fire('Comanda vacía', 'Agrega al menos un producto para enviar a preparación.', 'warning');
       return;
     }
 
     if (this.modoModal === 'nueva_cuenta') {
       const referencia = (this.referenciaInput || '').trim();
-      if (!this.mesaSeleccionadaParaAbrir && !referencia) {
+      if (!this.mesaSeleccionadaParaAbrir && !referencia && !this.dividirDesdeInicio) {
         Swal.fire('Falta referencia', 'Escribe un nombre o referencia para la cuenta (ej. Barra, Para llevar).', 'warning');
         return;
       }
 
-      const payload = {
-        idSucursal: this.idSucursal,
-        idMesa: this.mesaSeleccionadaParaAbrir ? this.mesaSeleccionadaParaAbrir.id : null,
-        referencia: referencia || this.mesaSeleccionadaParaAbrir?.nombre,
-        idCliente: this.idClienteInput || null,
-        idCanalVenta: this.idCanalVentaInput || 1,
-        notas_comanda: this.notasComandaInput || null,
-        productos: this.carritoComanda.map((i) => ({
-          idProducto: i.id,
-          cantidad: i.cantidad,
-          precio: i.precio,
-          total: i.subtotal,
-          promocion: i.promocion || null,
-          notas: i.notas || null
-        }))
-      };
+      let payload: any;
+      if (this.dividirDesdeInicio && this.subcuentasIniciales.length >= 2) {
+        const cuentasConProductos = this.subcuentasIniciales
+          .map((sub, idx) => ({
+            referencia: (sub.nombre || '').trim() || `Cuenta ${idx + 1}`,
+            idCliente: sub.idCliente || this.idClienteInput || null,
+            productos: this.carritoComanda
+              .filter((i) => i.subcuentaIdx === idx)
+              .map((i) => ({
+                idProducto: i.id,
+                cantidad: i.cantidad,
+                precio: i.precio,
+                total: i.subtotal,
+                promocion: i.promocion || null,
+                notas: i.notas || null
+              }))
+          }))
+          .filter((c) => c.productos.length > 0);
+
+        if (cuentasConProductos.length === 0) {
+          Swal.fire('Comanda vacía', 'Asigna al menos un producto a alguna cuenta.', 'warning');
+          return;
+        }
+
+        payload = {
+          idSucursal: this.idSucursal,
+          idMesa: this.mesaSeleccionadaParaAbrir ? this.mesaSeleccionadaParaAbrir.id : null,
+          referencia: referencia || this.mesaSeleccionadaParaAbrir?.nombre || 'Cuenta',
+          idCliente: this.idClienteInput || null,
+          idCanalVenta: this.idCanalVentaInput || 1,
+          notas_comanda: this.notasComandaInput || null,
+          cuentas_divididas: cuentasConProductos
+        };
+      } else {
+        payload = {
+          idSucursal: this.idSucursal,
+          idMesa: this.mesaSeleccionadaParaAbrir ? this.mesaSeleccionadaParaAbrir.id : null,
+          referencia: referencia || this.mesaSeleccionadaParaAbrir?.nombre,
+          idCliente: this.idClienteInput || null,
+          idCanalVenta: this.idCanalVentaInput || 1,
+          notas_comanda: this.notasComandaInput || null,
+          productos: this.carritoComanda.map((i) => ({
+            idProducto: i.id,
+            cantidad: i.cantidad,
+            precio: i.precio,
+            total: i.subtotal,
+            promocion: i.promocion || null,
+            notas: i.notas || null
+          }))
+        };
+      }
 
       this.enviandoComanda = true;
       this.comandasService.abrirCuenta(payload).subscribe({
@@ -373,10 +643,10 @@ export class ComanderoComponent implements OnInit, OnDestroy {
             this.cargarTablero(false);
             Swal.fire({
               icon: 'success',
-              title: 'Comanda enviada a cocina',
+              title: 'Comanda enviada',
               text: res.message || '',
               showConfirmButton: false,
-              timer: 1600
+              timer: 1800
             });
           } else {
             Swal.fire('Atención', res?.message || 'No se pudo enviar la comanda.', 'warning');
@@ -409,10 +679,10 @@ export class ComanderoComponent implements OnInit, OnDestroy {
             this.cargarTablero(false);
             Swal.fire({
               icon: 'success',
-              title: 'Nueva ronda enviada a cocina',
+              title: 'Nueva ronda enviada',
               text: res.message || '',
               showConfirmButton: false,
-              timer: 1600
+              timer: 1800
             });
           } else {
             Swal.fire('Atención', res?.message || 'No se pudo agregar la comanda.', 'warning');
@@ -477,9 +747,17 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     if (!this.cuentaActiva || this.cerrandoCuenta) return;
 
     const enCocina = (this.cuentaActiva.pendientes_count || 0) + (this.cuentaActiva.en_preparacion_count || 0);
+    const listasPorEntregar = this.cuentaActiva.listas_count || 0;
+    const avisos: string[] = [];
+    if (enCocina > 0) {
+      avisos.push(`<strong>${enCocina} comanda(s)</strong> en preparación`);
+    }
+    if (listasPorEntregar > 0) {
+      avisos.push(`<strong>${listasPorEntregar} comanda(s)</strong> pendientes de entregar`);
+    }
     const avisoCocina =
-      enCocina > 0
-        ? `<div class="alert alert-warning py-2 small mt-2 mb-0"><i class="bi bi-exclamation-triangle me-1"></i>Aún hay <strong>${enCocina} comanda(s)</strong> en preparación en cocina.</div>`
+      avisos.length > 0
+        ? `<div class="alert alert-warning py-2 small mt-2 mb-0"><i class="bi bi-exclamation-triangle me-1"></i>Aún hay ${avisos.join(' y ')}.</div>`
         : '';
 
     Swal.fire({
@@ -558,11 +836,364 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     });
   }
 
+  // =========================================================================
+  // DIVIDIR CUENTA EXISTENTE (SEPARAR EN SUBCUENTAS O CERRAR TODAS A CAJA)
+  // =========================================================================
+  abrirModalDividirCuenta(): void {
+    if (!this.cuentaActiva) return;
+
+    const lineas: typeof this.dividirLineas = [];
+    for (const cmd of this.cuentaActiva.comandas || []) {
+      if (cmd.estatus === 'cancelada') continue;
+      for (const prod of cmd.productos || []) {
+        const cant = Number(prod.cantidad) || 0;
+        lineas.push({
+          idComandaProducto: prod.id,
+          ronda: cmd.numero_ronda,
+          seccion: cmd.seccion_nombre || 'Cocina',
+          nombre: prod.nombre,
+          cantidadOriginal: cant,
+          precio: Number(prod.precio) || 0,
+          totalOriginal: Number(prod.total) || 0,
+          asignaciones: [cant, 0]
+        });
+      }
+    }
+
+    if (lineas.length === 0) {
+      Swal.fire('Sin productos', 'Esta cuenta no tiene productos activos para dividir.', 'warning');
+      return;
+    }
+
+    const base = this.cuentaActiva.referencia;
+    this.dividirSubcuentas = [
+      { referencia: `${base} - Cuenta 1`, idCliente: this.cuentaActiva.idCliente || null },
+      { referencia: `${base} - Cuenta 2`, idCliente: null }
+    ];
+    this.dividirLineas = lineas;
+
+    this.ocultarModal('detalleCuentaModal');
+    setTimeout(() => {
+      this.mostrarModal('dividirCuentaModal');
+    }, 250);
+  }
+
+  agregarSubcuentaDivision(): void {
+    const base = this.cuentaActiva ? this.cuentaActiva.referencia : 'Cuenta';
+    const num = this.dividirSubcuentas.length + 1;
+    this.dividirSubcuentas.push({
+      referencia: `${base} - Cuenta ${num}`,
+      idCliente: null
+    });
+    for (const l of this.dividirLineas) {
+      l.asignaciones.push(0);
+    }
+  }
+
+  eliminarSubcuentaDivision(idx: number): void {
+    if (this.dividirSubcuentas.length <= 2) return;
+    this.dividirSubcuentas.splice(idx, 1);
+    for (const l of this.dividirLineas) {
+      const devuelto = Number(l.asignaciones[idx]) || 0;
+      l.asignaciones.splice(idx, 1);
+      l.asignaciones[0] = this.roundQty((Number(l.asignaciones[0]) || 0) + devuelto);
+    }
+  }
+
+  dividirEnPartesIguales(): void {
+    const n = this.dividirSubcuentas.length;
+    if (n < 2) return;
+    for (const l of this.dividirLineas) {
+      const orig = l.cantidadOriginal;
+      const baseParte = Math.floor((orig / n) * 1000) / 1000;
+      let acumulado = 0;
+      for (let i = 0; i < n; i++) {
+        if (i === n - 1) {
+          l.asignaciones[i] = this.roundQty(orig - acumulado);
+        } else {
+          l.asignaciones[i] = this.roundQty(baseParte);
+          acumulado = this.roundQty(acumulado + l.asignaciones[i]);
+        }
+      }
+    }
+  }
+
+  asignarLineaCompletaASubcuenta(linea: any, targetIdx: number): void {
+    for (let i = 0; i < linea.asignaciones.length; i++) {
+      linea.asignaciones[i] = i === targetIdx ? linea.cantidadOriginal : 0;
+    }
+  }
+
+  ajustarCantidadDivision(linea: any, subIdx: number, delta: number): void {
+    const actual = Number(linea.asignaciones[subIdx]) || 0;
+    const restante = this.getRestanteLineaDivision(linea);
+    let nuevo = this.roundQty(actual + delta);
+    if (nuevo < 0) nuevo = 0;
+    if (delta > 0 && nuevo > this.roundQty(actual + restante)) {
+      nuevo = this.roundQty(actual + restante);
+    }
+    linea.asignaciones[subIdx] = nuevo;
+  }
+
+  getAsignadoLineaDivision(linea: any): number {
+    const sum = linea.asignaciones.reduce((acc: number, q: number) => acc + (Number(q) || 0), 0);
+    return this.roundQty(sum);
+  }
+
+  getRestanteLineaDivision(linea: any): number {
+    return this.roundQty(linea.cantidadOriginal - this.getAsignadoLineaDivision(linea));
+  }
+
+  lineaDivisionValida(linea: any): boolean {
+    return Math.abs(this.getRestanteLineaDivision(linea)) <= 0.005;
+  }
+
+  getSubtotalSubcuentaDivision(subIdx: number): number {
+    let total = 0;
+    for (const l of this.dividirLineas) {
+      const q = Number(l.asignaciones[subIdx]) || 0;
+      if (q > 0 && l.cantidadOriginal > 0) {
+        total += (q / l.cantidadOriginal) * l.totalOriginal;
+      }
+    }
+    return Math.round(total * 100) / 100;
+  }
+
+  get divisionListaParaConfirmar(): boolean {
+    if (this.dividirSubcuentas.length < 2 || this.dividirLineas.length === 0) return false;
+    const todasCuadradas = this.dividirLineas.every((l) => this.lineaDivisionValida(l));
+    if (!todasCuadradas) return false;
+    let conItems = 0;
+    for (let i = 0; i < this.dividirSubcuentas.length; i++) {
+      const tiene = this.dividirLineas.some((l) => (Number(l.asignaciones[i]) || 0) > 0.0005);
+      if (tiene) conItems++;
+    }
+    return conItems >= 2;
+  }
+
+  confirmarDivisionCuenta(accion: 'separar' | 'cerrar_todas'): void {
+    if (!this.cuentaActiva || this.dividiendoCuenta || !this.divisionListaParaConfirmar) return;
+
+    const subcuentasPayload = this.dividirSubcuentas
+      .map((sub, idx) => ({
+        referencia: (sub.referencia || '').trim() || `Cuenta ${idx + 1}`,
+        idCliente: sub.idCliente || null,
+        items: this.dividirLineas
+          .filter((l) => (Number(l.asignaciones[idx]) || 0) > 0.0005)
+          .map((l) => ({
+            idComandaProducto: l.idComandaProducto,
+            cantidad: this.roundQty(Number(l.asignaciones[idx]))
+          }))
+      }))
+      .filter((s) => s.items.length > 0);
+
+    if (subcuentasPayload.length < 2) {
+      Swal.fire('Atención', 'Asigna productos al menos a 2 cuentas para poder dividir.', 'warning');
+      return;
+    }
+
+    const ejecutar = () => {
+      this.dividiendoCuenta = true;
+      this.comandasService.dividirCuenta(this.cuentaActiva.id, {
+        accion,
+        subcuentas: subcuentasPayload
+      }).subscribe({
+        next: (res: any) => {
+          this.dividiendoCuenta = false;
+          if (res && res.success) {
+            this.ocultarModal('dividirCuentaModal');
+            if (accion === 'cerrar_todas') {
+              this.cuentaActiva = null;
+            }
+            this.cargarTablero(false);
+            Swal.fire({
+              icon: 'success',
+              title: accion === 'cerrar_todas' ? 'Cuentas divididas y enviadas a caja' : 'Cuenta dividida',
+              text: res.message || '',
+              confirmButtonColor: '#198754'
+            });
+          } else {
+            Swal.fire('Atención', res?.message || 'No se pudo dividir la cuenta.', 'warning');
+          }
+        },
+        error: (err) => {
+          this.dividiendoCuenta = false;
+          Swal.fire('Error', err.error?.message || 'Error al dividir la cuenta.', 'error');
+        }
+      });
+    };
+
+    if (accion === 'cerrar_todas') {
+      Swal.fire({
+        title: `¿Dividir y enviar ${subcuentasPayload.length} órdenes a caja?`,
+        text: 'Se generará 1 Orden de Venta independiente en el POS por cada cuenta y se liberará la mesa.',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#198754',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Sí, dividir y enviar a caja',
+        cancelButtonText: 'Cancelar',
+        target: document.getElementById('dividirCuentaModal') || 'body',
+        heightAuto: false
+      }).then((r) => {
+        if (r.isConfirmed) ejecutar();
+      });
+    } else {
+      ejecutar();
+    }
+  }
+
+  // =========================================================================
+  // TRANSFERIR / MOVER CUENTA COMPLETA O PRODUCTOS A OTRA MESA / BARRA / CUENTA
+  // =========================================================================
+  abrirModalTransferirCuenta(): void {
+    if (!this.cuentaActiva) return;
+
+    const lineas: typeof this.transferirLineas = [];
+    for (const cmd of this.cuentaActiva.comandas || []) {
+      if (cmd.estatus === 'cancelada') continue;
+      for (const prod of cmd.productos || []) {
+        lineas.push({
+          idComandaProducto: prod.id,
+          idComanda: cmd.id,
+          ronda: cmd.numero_ronda,
+          seccion: cmd.seccion_nombre || 'Cocina',
+          nombre: prod.nombre,
+          cantidadOriginal: Number(prod.cantidad) || 0,
+          precio: Number(prod.precio) || 0,
+          totalOriginal: Number(prod.total) || 0,
+          cantidadMover: 0
+        });
+      }
+    }
+
+    if (lineas.length === 0) {
+      Swal.fire('Sin productos', 'Esta cuenta no tiene productos activos para transferir.', 'warning');
+      return;
+    }
+
+    this.transferirLineas = lineas;
+    this.transferirModo = 'cuenta_completa';
+    this.transferirTipoDestino = this.otrasCuentasAbiertas.length > 0 ? 'cuenta_existente' : 'mesa_libre';
+    this.transferirIdCuentaDestino = this.otrasCuentasAbiertas[0]?.id || null;
+    const primeraMesaLibre = this.mesas.find((m) => !m.ocupada && m.id !== this.cuentaActiva?.idMesa)
+      || this.mesas.find((m) => m.id !== this.cuentaActiva?.idMesa);
+    this.transferirIdMesaDestino = primeraMesaLibre ? primeraMesaLibre.id : null;
+    this.transferirReferenciaDestino = '';
+
+    this.ocultarModal('detalleCuentaModal');
+    setTimeout(() => {
+      this.mostrarModal('transferirCuentaModal');
+    }, 250);
+  }
+
+  toggleLineaTransferir(linea: any): void {
+    linea.cantidadMover = linea.cantidadMover > 0 ? 0 : linea.cantidadOriginal;
+  }
+
+  ajustarCantidadTransferir(linea: any, delta: number): void {
+    let nuevo = this.roundQty((Number(linea.cantidadMover) || 0) + delta);
+    if (nuevo < 0) nuevo = 0;
+    if (nuevo > linea.cantidadOriginal) nuevo = linea.cantidadOriginal;
+    linea.cantidadMover = nuevo;
+  }
+
+  seleccionarTodosProductosTransferir(seleccionar: boolean): void {
+    for (const l of this.transferirLineas) {
+      l.cantidadMover = seleccionar ? l.cantidadOriginal : 0;
+    }
+  }
+
+  get totalMontoATransferir(): number {
+    if (this.transferirModo === 'cuenta_completa') {
+      return Number(this.cuentaActiva?.total) || 0;
+    }
+    let sum = 0;
+    for (const l of this.transferirLineas) {
+      const q = Number(l.cantidadMover) || 0;
+      if (q > 0 && l.cantidadOriginal > 0) {
+        sum += (q / l.cantidadOriginal) * l.totalOriginal;
+      }
+    }
+    return Math.round(sum * 100) / 100;
+  }
+
+  get countProductosATransferir(): number {
+    return this.transferirLineas.filter((l) => (Number(l.cantidadMover) || 0) > 0.0005).length;
+  }
+
+  get seTransfiereTodoElConsumo(): boolean {
+    if (this.transferirModo === 'cuenta_completa') return true;
+    return this.transferirLineas.length > 0 &&
+      this.transferirLineas.every((l) => Math.abs((Number(l.cantidadMover) || 0) - l.cantidadOriginal) <= 0.005);
+  }
+
+  get transferenciaValida(): boolean {
+    if (!this.cuentaActiva) return false;
+    if (this.transferirModo === 'productos' && this.countProductosATransferir === 0) return false;
+    if (this.transferirTipoDestino === 'cuenta_existente' && !this.transferirIdCuentaDestino) return false;
+    if (this.transferirTipoDestino === 'mesa_libre' && !this.transferirIdMesaDestino) return false;
+    if (this.transferirTipoDestino === 'nueva_libre' && !(this.transferirReferenciaDestino || '').trim()) return false;
+    return true;
+  }
+
+  confirmarTransferencia(): void {
+    if (!this.cuentaActiva || this.transfiriendoCuenta || !this.transferenciaValida) return;
+
+    const payload: any = {
+      modo: this.transferirModo,
+      tipo_destino: this.transferirTipoDestino,
+      idCuentaDestino: this.transferirTipoDestino === 'cuenta_existente' ? this.transferirIdCuentaDestino : null,
+      idMesaDestino: this.transferirTipoDestino === 'mesa_libre' ? this.transferirIdMesaDestino : null,
+      referenciaDestino: (this.transferirReferenciaDestino || '').trim() || null
+    };
+
+    if (this.transferirModo === 'productos') {
+      payload.items = this.transferirLineas
+        .filter((l) => (Number(l.cantidadMover) || 0) > 0.0005)
+        .map((l) => ({
+          idComandaProducto: l.idComandaProducto,
+          cantidad: this.roundQty(Number(l.cantidadMover))
+        }));
+    }
+
+    this.transfiriendoCuenta = true;
+    this.comandasService.transferirCuenta(this.cuentaActiva.id, payload).subscribe({
+      next: (res: any) => {
+        this.transfiriendoCuenta = false;
+        if (res && res.success) {
+          this.ocultarModal('transferirCuentaModal');
+          if (res.data?.origen_cerrada) {
+            this.cuentaActiva = null;
+          }
+          this.cargarTablero(false);
+          Swal.fire({
+            icon: 'success',
+            title: 'Transferencia completada',
+            text: res.message || '',
+            showConfirmButton: false,
+            timer: 1800
+          });
+        } else {
+          Swal.fire('Atención', res?.message || 'No se pudo completar la transferencia.', 'warning');
+        }
+      },
+      error: (err) => {
+        this.transfiriendoCuenta = false;
+        Swal.fire('Error', err.error?.message || 'Error al transferir pedidos.', 'error');
+      }
+    });
+  }
+
+  private roundQty(n: number): number {
+    return Math.round(n * 1000) / 1000;
+  }
+
   getEstatusLabel(estatus: string): string {
     switch (estatus) {
       case 'pendiente': return 'Pendiente';
       case 'en_preparacion': return 'En preparación';
-      case 'listo': return 'Listo en cocina';
+      case 'listo': return 'Lista para entregar';
       case 'entregado': return 'Entregada';
       case 'cancelada': return 'Cancelada';
       default: return estatus;

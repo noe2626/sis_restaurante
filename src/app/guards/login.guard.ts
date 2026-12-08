@@ -26,7 +26,7 @@ export const loginGuard: CanActivateFn = (route, state) => {
       if (roleId === 3) {
         router.navigate(['/ventas']);
       } else if (roleId === 4) {
-        router.navigate(['/panel/cocina']);
+        router.navigate(['/panel/preparacion']);
       } else if (roleId === 5) {
         router.navigate(['/panel/comandero']);
       } else {

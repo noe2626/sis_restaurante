@@ -17,6 +17,10 @@ export class CocinaComponent implements OnInit, OnDestroy {
   enPreparacion: any[] = [];
   listas: any[] = [];
 
+  seccionesDisponibles: Array<{ id: number; nombre: string; idSucursal: number | null }> = [];
+  seccionBloqueada: { id: number; nombre: string } | null = null;
+  idSeccionSeleccionada: number = 0; // 0 = Todas (solo para roles sin sección bloqueada)
+
   vistaActiva: 'cocina' | 'listas' = 'cocina';
   cargando: boolean = false;
   ultimaActualizacion: Date | null = null;
@@ -51,14 +55,22 @@ export class CocinaComponent implements OnInit, OnDestroy {
     }
   }
 
-  cargarComandas(mostrarSpinner: boolean = false): void {
-    if (!this.idSucursal || this.enVuelo) return;
+  onSeccionChange(): void {
+    this.cargarComandas(true, true);
+  }
+
+  cargarComandas(mostrarSpinner: boolean = false, forzar: boolean = false): void {
+    if (!this.idSucursal || (this.enVuelo && !forzar)) return;
     this.enVuelo = true;
     if (mostrarSpinner) {
       this.cargando = true;
     }
 
-    this.comandasService.monitorCocina(this.idSucursal).subscribe({
+    const filtroSeccion = !this.seccionBloqueada && this.idSeccionSeleccionada > 0
+      ? this.idSeccionSeleccionada
+      : null;
+
+    this.comandasService.monitorCocina(this.idSucursal, filtroSeccion).subscribe({
       next: (res: any) => {
         this.enVuelo = false;
         this.cargando = false;
@@ -66,13 +78,15 @@ export class CocinaComponent implements OnInit, OnDestroy {
           this.pendientes = res.data.pendientes || [];
           this.enPreparacion = res.data.en_preparacion || [];
           this.listas = res.data.listas || [];
+          this.seccionesDisponibles = res.data.secciones_disponibles || [];
+          this.seccionBloqueada = res.data.seccion_bloqueada || null;
           this.ultimaActualizacion = new Date();
         }
       },
       error: (err) => {
         this.enVuelo = false;
         this.cargando = false;
-        console.error('Error al consultar monitor de cocina:', err);
+        console.error('Error al consultar monitor de preparación:', err);
       }
     });
   }

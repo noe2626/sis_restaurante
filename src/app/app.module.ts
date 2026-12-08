@@ -48,6 +48,7 @@ import { ReporteComandasDetalleComponent } from './panel/reportes/components/rep
 import { MermasComponent } from './panel/inventarios/mermas/mermas.component';
 import { FabricacionesComponent } from './panel/inventarios/fabricaciones/fabricaciones.component';
 import { MesasComponent } from './panel/mesas/mesas.component';
+import { SeccionesPreparacionComponent } from './panel/secciones-preparacion/secciones-preparacion.component';
 import { ComanderoComponent } from './panel/comandas/comandero/comandero.component';
 import { CocinaComponent } from './panel/comandas/cocina/cocina.component';
 import { A11yModule } from "@angular/cdk/a11y";
@@ -92,6 +93,7 @@ import { A11yModule } from "@angular/cdk/a11y";
     MermasComponent,
     FabricacionesComponent,
     MesasComponent,
+    SeccionesPreparacionComponent,
     ComanderoComponent,
     CocinaComponent,
   ],

@@ -46,6 +46,11 @@
         <div class="d-flex align-items-center gap-2 flex-wrap">
           <span class="fw-bold text-primary fs-6">{{ r.folio }}</span>
           <span class="badge bg-dark rounded-pill">Ronda #{{ r.numero_ronda }}</span>
+          <span *ngIf="r.seccion_nombre"
+                class="badge rounded-pill"
+                [ngClass]="r.seccion_nombre === 'Sin preparación' ? 'bg-light text-secondary border' : 'bg-danger-subtle text-danger border border-danger-subtle'">
+            <i class="bi me-1" [ngClass]="r.seccion_nombre === 'Sin preparación' ? 'bi-lightning-charge' : 'bi-grid-1x2-fill'"></i>{{ r.seccion_nombre }}
+          </span>
           <span class="badge rounded-pill px-2.5 py-1" [ngClass]="getEstatusClass(r.estatus)">
             {{ getEstatusLabel(r.estatus) }}
           </span>
@@ -58,7 +63,7 @@
           <span><i class="bi bi-geo-alt me-1 text-secondary"></i><strong>{{ r.referencia }}</strong> ({{ r.canal }})</span>
           <span *ngIf="r.sucursal"><i class="bi bi-shop me-1"></i>{{ r.sucursal }}</span>
           <span><i class="bi bi-person-badge me-1 text-primary"></i>Mesero: <strong>{{ r.mesero || 'N/A' }}</strong></span>
-          <span><i class="bi bi-fire me-1 text-danger"></i>Cocina: <strong>{{ r.cocinero || 'Sin asignar' }}</strong></span>
+          <span><i class="bi bi-fire me-1 text-danger"></i>Preparó: <strong>{{ r.cocinero || 'Sin asignar' }}</strong></span>
         </div>
       </div>
 
@@ -72,13 +77,13 @@
     <div class="px-3 py-2 bg-light border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
       <div class="d-flex flex-wrap gap-3">
         <span><strong>Creada:</strong> {{ r.created_at | date:'HH:mm' }}</span>
-        <span *ngIf="r.started_at"><strong>Inicio cocina:</strong> {{ r.started_at | date:'HH:mm' }}</span>
+        <span *ngIf="r.started_at"><strong>Inicio prep.:</strong> {{ r.started_at | date:'HH:mm' }}</span>
         <span *ngIf="r.ready_at"><strong>Lista:</strong> {{ r.ready_at | date:'HH:mm' }}</span>
         <span *ngIf="r.delivered_at"><strong>Entregada:</strong> {{ r.delivered_at | date:'HH:mm' }}</span>
       </div>
       <div class="d-flex gap-2">
         <span *ngIf="r.espera_min !== null" class="badge bg-white text-dark border">Espera: {{ r.espera_min }}m</span>
-        <span *ngIf="r.cocina_min !== null" class="badge bg-white text-primary border">Cocina: {{ r.cocina_min }}m</span>
+        <span *ngIf="r.cocina_min !== null" class="badge bg-white text-primary border">Prep.: {{ r.cocina_min }}m</span>
         <span *ngIf="r.total_min !== null" class="badge bg-white text-success border">Total: {{ r.total_min }}m</span>
       </div>
     </div>
@@ -95,7 +100,7 @@
             <tr>
               <th class="ps-3" style="width: 10%;">Cant.</th>
               <th>Platillo / Producto</th>
-              <th>Nota Cocina</th>
+              <th>Nota Preparación</th>
               <th class="text-end">Precio</th>
               <th class="text-end pe-3">Total</th>
             </tr>

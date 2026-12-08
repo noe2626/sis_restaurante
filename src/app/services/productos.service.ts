@@ -70,6 +70,7 @@ export class ProductosService {
     formData.append('inventariar', producto.inventariar ? '1' : '0');
     formData.append('se_vende', producto.se_vende ? '1' : '0');
     formData.append('se_compra', producto.se_compra ? '1' : '0');
+    formData.append('idSeccion', producto.idSeccion && Number(producto.idSeccion) > 0 ? String(producto.idSeccion) : '');
 
     if (producto.imagen_tipo) {
       formData.append('imagen_tipo', producto.imagen_tipo);

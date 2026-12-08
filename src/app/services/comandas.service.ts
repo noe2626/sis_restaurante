@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { environment } from '../../environments/environment';
 
@@ -45,6 +45,18 @@ export class ComandasService {
     });
   }
 
+  dividirCuenta(idCuenta: number, payload: any) {
+    return this.http.post(`${this.apiUrl}comandas/cuentas/${idCuenta}/dividir`, payload, {
+      headers: this.getHeaders()
+    });
+  }
+
+  transferirCuenta(idCuenta: number, payload: any) {
+    return this.http.post(`${this.apiUrl}comandas/cuentas/${idCuenta}/transferir`, payload, {
+      headers: this.getHeaders()
+    });
+  }
+
   cancelarCuenta(idCuenta: number) {
     return this.http.post(`${this.apiUrl}comandas/cuentas/${idCuenta}/cancelar`, {}, {
       headers: this.getHeaders()
@@ -57,9 +69,14 @@ export class ComandasService {
     });
   }
 
-  monitorCocina(idSucursal: number) {
+  monitorCocina(idSucursal: number, idSeccion?: number | null) {
+    let params = new HttpParams();
+    if (idSeccion && idSeccion > 0) {
+      params = params.set('idSeccion', idSeccion.toString());
+    }
     return this.http.get(`${this.apiUrl}comandas/cocina/${idSucursal}`, {
-      headers: this.getHeaders()
+      headers: this.getHeaders(),
+      params
     });
   }
 
