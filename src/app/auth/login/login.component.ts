@@ -1,7 +1,9 @@
-import { Component } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
+import { ConfiguracionSistemaService } from '../../services/configuracion-sistema.service';
 import CryptoJS from 'crypto-js'
 import { environment } from '../../../environments/environment';
 import Swal from 'sweetalert2';
@@ -11,21 +13,41 @@ import Swal from 'sweetalert2';
   templateUrl: './login.component.html',
   styleUrl: './login.component.css'
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit, OnDestroy {
   loginForm: FormGroup ;
   errorMessage: string = '';
   loading: boolean = false;
+  nombreNegocio: string = 'Mi Restaurante';
+  subtituloLogin: string = 'PUNTO DE VENTA';
+  logoUrl: string | null = null;
+  logoError: boolean = false;
+  private configSub: Subscription | null = null;
 
   constructor(
     private fb: FormBuilder,
     private router: Router,
-    private authService: AuthService
-    
+    private authService: AuthService,
+    private configService: ConfiguracionSistemaService
   ) {
     this.loginForm = this.fb.group({
       user: ['', Validators.required],
       password: ['', Validators.required]
     });
+  }
+
+  ngOnInit(): void {
+    this.configSub = this.configService.config$.subscribe((cfg) => {
+      this.nombreNegocio = cfg.nombre_negocio || 'Mi Restaurante';
+      this.subtituloLogin = cfg.subtitulo_login || 'PUNTO DE VENTA';
+      this.logoUrl = cfg.logo_url_resuelta || null;
+      this.logoError = false;
+    });
+  }
+
+  ngOnDestroy(): void {
+    if (this.configSub) {
+      this.configSub.unsubscribe();
+    }
   }
 
   onSubmit(): void {

@@ -3,6 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { interval, Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
 import { ComandasService } from '../../../services/comandas.service';
+import { ConfiguracionSistemaService } from '../../../services/configuracion-sistema.service';
 
 @Component({
   selector: 'app-cocina',
@@ -23,6 +24,7 @@ export class CocinaComponent implements OnInit, OnDestroy {
 
   vistaActiva: 'cocina' | 'listas' = 'cocina';
   cargando: boolean = false;
+  syncSegundos: number = 30;
   ultimaActualizacion: Date | null = null;
   procesandoIds = new Set<number>();
 
@@ -31,6 +33,7 @@ export class CocinaComponent implements OnInit, OnDestroy {
 
   constructor(
     private comandasService: ComandasService,
+    private configService: ConfiguracionSistemaService,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {}
 
@@ -39,9 +42,10 @@ export class CocinaComponent implements OnInit, OnDestroy {
       this.idSucursal = parseInt(localStorage.getItem('idSucursal') || '0', 10);
       this.sucursalNombre = localStorage.getItem('sucursal') || '';
       if (this.idSucursal) {
+        this.syncSegundos = this.configService.getConfigSync().intervalo_sync_segundos || 30;
         this.cargarComandas(true);
-        // Auto-actualización silenciosa cada 30 segundos
-        this.pollSub = interval(30000).subscribe(() => {
+        // Auto-actualización silenciosa configurable
+        this.pollSub = interval(this.syncSegundos * 1000).subscribe(() => {
           this.cargarComandas(false);
         });
       }

@@ -1,8 +1,10 @@
-import { Component, OnInit, Inject, PLATFORM_ID } from '@angular/core';
+import { Component, OnInit, OnDestroy, Inject, PLATFORM_ID } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { SucursalesService } from '../../services/sucursales.service';
 import { ProductosService } from '../../services/productos.service';
 import { ProveedoresService } from '../../services/proveedores.service';
 import { ClientesService } from '../../services/clientes.service';
+import { ConfiguracionSistemaService } from '../../services/configuracion-sistema.service';
 import { isPlatformBrowser } from '@angular/common';
 import CryptoJS from 'crypto-js';
 import { environment } from '../../../environments/environment';
@@ -12,7 +14,11 @@ import { environment } from '../../../environments/environment';
   templateUrl: './reportes.component.html',
   styleUrl: './reportes.component.css'
 })
-export class ReportesComponent implements OnInit {
+export class ReportesComponent implements OnInit, OnDestroy {
+
+  nombreNegocio: string = 'Mi Restaurante';
+  logoUrl: string | null = null;
+  private configSub: Subscription | null = null;
 
   fechaInicio: string = '';
   fechaFin: string = '';
@@ -50,10 +56,15 @@ export class ReportesComponent implements OnInit {
     private productosService: ProductosService,
     private proveedoresService: ProveedoresService,
     private clientesService: ClientesService,
+    private configService: ConfiguracionSistemaService,
     @Inject(PLATFORM_ID) private platformId: Object
   ) { }
 
   ngOnInit(): void {
+    this.configSub = this.configService.config$.subscribe((cfg) => {
+      this.nombreNegocio = cfg.nombre_negocio || 'Mi Restaurante';
+      this.logoUrl = cfg.logo_url_resuelta || null;
+    });
     // Establecer fechas por defecto (hoy)
     const today = this.formatDate(new Date());
     this.fechaInicio = today;
@@ -307,5 +318,11 @@ export class ReportesComponent implements OnInit {
 
   imprimirReporte(): void {
     window.print();
+  }
+
+  ngOnDestroy(): void {
+    if (this.configSub) {
+      this.configSub.unsubscribe();
+    }
   }
 }

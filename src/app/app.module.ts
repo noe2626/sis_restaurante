@@ -50,6 +50,7 @@ import { FabricacionesComponent } from './panel/inventarios/fabricaciones/fabric
 import { MesasComponent } from './panel/mesas/mesas.component';
 import { SeccionesPreparacionComponent } from './panel/secciones-preparacion/secciones-preparacion.component';
 import { ReservacionesComponent } from './panel/reservaciones/reservaciones.component';
+import { ConfiguracionSistemaComponent } from './panel/configuracion-sistema/configuracion-sistema.component';
 import { ComanderoComponent } from './panel/comandas/comandero/comandero.component';
 import { CocinaComponent } from './panel/comandas/cocina/cocina.component';
 import { A11yModule } from "@angular/cdk/a11y";
@@ -96,6 +97,7 @@ import { A11yModule } from "@angular/cdk/a11y";
     MesasComponent,
     SeccionesPreparacionComponent,
     ReservacionesComponent,
+    ConfiguracionSistemaComponent,
     ComanderoComponent,
     CocinaComponent,
   ],

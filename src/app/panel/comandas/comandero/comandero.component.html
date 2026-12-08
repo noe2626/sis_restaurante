@@ -9,12 +9,20 @@
       </h4>
       <div class="text-muted small mt-1 d-flex align-items-center gap-2 flex-wrap">
         <span class="live-dot"></span>
-        <span>Sincronización silenciosa cada 30s</span>
+        <span>Sincronización silenciosa cada {{ syncSegundos }}s</span>
         <span *ngIf="ultimaActualizacion">• Actualizado: {{ ultimaActualizacion | date:'HH:mm:ss' }}</span>
       </div>
     </div>
 
     <div class="d-flex flex-wrap align-items-center gap-2">
+      <button *ngIf="reservacionesHoy.length > 0"
+              class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-bold shadow-sm"
+              (click)="abrirModalReservacionesHoy()"
+              title="Ver reservaciones pendientes/confirmadas de hoy y abrir su cuenta">
+        <i class="bi bi-calendar2-check-fill me-1"></i>
+        Reservaciones Hoy
+        <span class="badge bg-danger text-white rounded-pill ms-1">{{ reservacionesHoy.length }}</span>
+      </button>
       <button class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold shadow-sm"
               [disabled]="cargandoCatalogo"
               (click)="cargarCatalogo(true)"
@@ -408,6 +416,28 @@
       <div class="modal-body p-3 p-md-4 bg-light">
         <!-- Datos de la cuenta (solo al abrir cuenta nueva) -->
         <div class="card border-0 shadow-sm rounded-4 p-3 mb-3 bg-white" *ngIf="modoModal === 'nueva_cuenta'">
+          <!-- Banner si esta cuenta se está abriendo desde una reservación -->
+          <div *ngIf="reservacionActivaParaAbrir" class="alert alert-success border-success-subtle py-2 px-3 mb-3 rounded-3 d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+            <div>
+              <i class="bi bi-calendar2-check-fill me-1"></i>
+              <strong>Reservación:</strong> {{ reservacionActivaParaAbrir.nombre_cliente }}
+              • <strong>{{ reservacionActivaParaAbrir.hora }}</strong>
+              • {{ reservacionActivaParaAbrir.personas }} persona(s)
+              <span *ngIf="reservacionActivaParaAbrir.telefono"> • Tel: {{ reservacionActivaParaAbrir.telefono }}</span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <label class="fw-bold text-dark mb-0 text-nowrap">Mesa:</label>
+              <select class="form-select form-select-sm bg-white" style="min-width: 170px;"
+                      [(ngModel)]="idMesaReservaSeleccionada"
+                      (ngModelChange)="onMesaReservaChange()">
+                <option [ngValue]="null">Sin mesa (Cuenta libre)</option>
+                <option *ngFor="let m of mesas" [ngValue]="m.id">
+                  {{ m.nombre }} {{ m.ocupada ? '(Ocupada)' : '(Libre)' }}
+                </option>
+              </select>
+            </div>
+          </div>
+
           <div class="row g-2 align-items-end">
             <div class="col-12 col-md-4">
               <label class="form-label small fw-bold text-secondary mb-1">
@@ -965,6 +995,72 @@
           <i class="bi bi-check2-circle me-1"></i>
           {{ transfiriendoCuenta ? 'Transfiriendo...' : 'Confirmar Transferencia' }}
         </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================= -->
+<!-- MODAL 5: RESERVACIONES DE HOY (ABRIR CUENTA DESDE MESERO) -->
+<!-- ========================================================= -->
+<div class="modal fade" id="reservacionesHoyModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <div class="modal-header bg-danger text-white py-3 rounded-top-4">
+        <div>
+          <h5 class="modal-title fw-bold mb-0">
+            <i class="bi bi-calendar2-check-fill me-2"></i>Reservaciones Activas de Hoy ({{ reservacionesHoy.length }})
+          </h5>
+          <div class="small text-white-50">Al abrir la cuenta de una reservación, su estatus cambia automáticamente a "En mesa".</div>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body p-3 p-md-4 bg-light">
+        <div *ngIf="reservacionesHoy.length === 0" class="text-center text-muted py-4">
+          No hay reservaciones pendientes ni confirmadas para hoy.
+        </div>
+
+        <div class="d-flex flex-column gap-2" *ngIf="reservacionesHoy.length > 0">
+          <div *ngFor="let r of reservacionesHoy; trackBy: trackById"
+               class="card border-0 shadow-sm rounded-4 bg-white p-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                  <span class="badge bg-dark rounded-pill px-2.5 py-1 fs-6">{{ r.hora }}</span>
+                  <span class="fw-bold text-dark fs-6">{{ r.nombre_cliente }}</span>
+                  <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill">
+                    <i class="bi bi-people-fill me-1"></i>{{ r.personas }} pers.
+                  </span>
+                  <span class="badge rounded-pill" [ngClass]="r.estatus === 'confirmada' ? 'bg-primary text-white' : 'bg-warning text-dark'">
+                    {{ r.estatus === 'confirmada' ? 'Confirmada' : 'Pendiente' }}
+                  </span>
+                </div>
+                <div class="small text-muted mt-1 d-flex flex-wrap gap-3">
+                  <span>
+                    <i class="bi bi-grid-3x3-gap me-1 text-primary"></i>
+                    <strong>{{ r.mesa_nombre || 'Mesa por asignar' }}</strong>
+                  </span>
+                  <span *ngIf="r.telefono"><i class="bi bi-telephone me-1"></i>{{ r.telefono }}</span>
+                </div>
+                <div *ngIf="r.notas" class="small text-secondary mt-1 fst-italic">
+                  <i class="bi bi-chat-left-text me-1"></i>{{ r.notas }}
+                </div>
+              </div>
+
+              <button type="button"
+                      class="btn btn-success rounded-pill px-3.5 py-2 fw-bold shadow-sm"
+                      [disabled]="!cajaAbierta"
+                      (click)="abrirCuentaDesdeReservacion(r)">
+                <i class="bi bi-plus-circle-fill me-1"></i>Abrir Cuenta
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer bg-white border-top py-2.5 rounded-bottom-4">
+        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Cerrar</button>
       </div>
     </div>
   </div>

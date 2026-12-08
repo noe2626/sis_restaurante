@@ -65,7 +65,7 @@ html, body {
   }
 
   .div-logo{
-    background-image: url('src/assets/images/Al_rojo_vivo.png');
+    background-image: url('src/assets/images/Logo_general.png');
     width: 400px;
     height: 400px;
     background-size: cover;
@@ -74,7 +74,7 @@ html, body {
   }
 
   .div-logo-mobile {
-    background-image: url('src/assets/images/Al_rojo_vivo.png');
+    background-image: url('src/assets/images/Logo_general.png');
     width: 150px;
     height: 150px;
     background-size: cover;

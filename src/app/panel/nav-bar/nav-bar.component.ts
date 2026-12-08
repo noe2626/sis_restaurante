@@ -1,8 +1,10 @@
-import { Component, OnInit, Inject, PLATFORM_ID } from '@angular/core';
+import { Component, OnInit, OnDestroy, Inject, PLATFORM_ID } from '@angular/core';
 import { Router } from '@angular/router';
 import { isPlatformBrowser } from '@angular/common';
+import { Subscription } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { SucursalesService } from '../../services/sucursales.service';
+import { ConfiguracionSistemaService } from '../../services/configuracion-sistema.service';
 import Swal from 'sweetalert2';
 import CryptoJS from 'crypto-js';
 import { environment } from '../../../environments/environment';
@@ -12,19 +14,29 @@ import { environment } from '../../../environments/environment';
   templateUrl: './nav-bar.component.html',
   styleUrl: './nav-bar.component.css'
 })
-export class NavBarComponent implements OnInit {
+export class NavBarComponent implements OnInit, OnDestroy {
   sucursalNombre: string = '';
   userSucursales: any[] = [];
   roleId: number = 0;
+  nombreNegocio: string = 'Mi Restaurante';
+  logoUrl: string | null = null;
+  logoError: boolean = false;
+  private configSub: Subscription | null = null;
 
   constructor(
     private authService: AuthService,
     private router: Router,
     private sucursalesService: SucursalesService,
+    private configService: ConfiguracionSistemaService,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {}
 
   ngOnInit(): void {
+    this.configSub = this.configService.config$.subscribe((cfg) => {
+      this.nombreNegocio = cfg.nombre_negocio || 'Mi Restaurante';
+      this.logoUrl = cfg.logo_url_resuelta || null;
+      this.logoError = false;
+    });
     if (isPlatformBrowser(this.platformId)) {
       this.sucursalNombre = localStorage.getItem('sucursal') || '';
 
@@ -38,6 +50,12 @@ export class NavBarComponent implements OnInit {
       }
 
       this.cargarSucursales();
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.configSub) {
+      this.configSub.unsubscribe();
     }
   }
 

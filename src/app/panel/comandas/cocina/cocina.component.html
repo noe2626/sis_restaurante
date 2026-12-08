@@ -12,7 +12,7 @@
       </h4>
       <div class="text-muted small mt-1 d-flex align-items-center gap-2">
         <span class="kds-live-dot"></span>
-        <span>Actualización automática cada 30s</span>
+        <span>Actualización automática cada {{ syncSegundos }}s</span>
         <span *ngIf="ultimaActualizacion">• Última sync: {{ ultimaActualizacion | date:'HH:mm:ss' }}</span>
       </div>
     </div>

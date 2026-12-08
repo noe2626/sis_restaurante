@@ -26,6 +26,7 @@ import { FabricacionesComponent } from './panel/inventarios/fabricaciones/fabric
 import { MesasComponent } from './panel/mesas/mesas.component';
 import { SeccionesPreparacionComponent } from './panel/secciones-preparacion/secciones-preparacion.component';
 import { ReservacionesComponent } from './panel/reservaciones/reservaciones.component';
+import { ConfiguracionSistemaComponent } from './panel/configuracion-sistema/configuracion-sistema.component';
 import { ComanderoComponent } from './panel/comandas/comandero/comandero.component';
 import { CocinaComponent } from './panel/comandas/cocina/cocina.component';
 
@@ -58,6 +59,7 @@ const routes: Routes = [
       { path: 'promociones', component: PromocionesComponent, canActivate: [roleGuard], data: { roles: [1, 2] } },
       { path: 'precios-cliente', component: PreciosClienteComponent, canActivate: [roleGuard], data: { roles: [1, 2] } },
       { path: 'canales-venta', component: CanalesVentaComponent, canActivate: [roleGuard], data: { roles: [1] } },
+      { path: 'configuracion', component: ConfiguracionSistemaComponent, canActivate: [roleGuard], data: { roles: [1] } },
       { path: 'reportes', component: ReportesComponent, canActivate: [roleGuard], data: { roles: [1, 2] } },
       { path: 'usuarios', component: UsuariosComponent, canActivate: [roleGuard], data: { roles: [1] } },
       { path: 'sucursales', component: SucursalesAdminComponent, canActivate: [roleGuard], data: { roles: [1] } },

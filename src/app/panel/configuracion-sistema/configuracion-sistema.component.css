@@ -1,0 +1,26 @@
+.logo-preview-img {
+  max-width: 140px;
+  max-height: 110px;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+.logo-placeholder {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background-color: #e9ecef;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ticket-preview {
+  max-width: 230px;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.ticket-dashed {
+  border-top: 1px dashed #333;
+  margin: 6px 0;
+}

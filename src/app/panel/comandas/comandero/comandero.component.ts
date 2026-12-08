@@ -8,6 +8,7 @@ import { ComandasService } from '../../../services/comandas.service';
 import { PosCacheService } from '../../../services/pos-cache.service';
 import { ProductosService } from '../../../services/productos.service';
 import { PrintService, TicketData } from '../../../services/print.service';
+import { ConfiguracionSistemaService } from '../../../services/configuracion-sistema.service';
 
 declare var bootstrap: any;
 
@@ -26,9 +27,11 @@ export class ComanderoComponent implements OnInit, OnDestroy {
   mesas: any[] = [];
   cuentasAbiertas: any[] = [];
   cuentasLibres: any[] = [];
+  reservacionesHoy: any[] = [];
   ultimaActualizacion: Date | null = null;
   cargandoTablero: boolean = false;
   cargandoCatalogo: boolean = false;
+  syncSegundos: number = 30;
 
   // Catálogo en RAM (vía PosCacheService)
   productos: any[] = [];
@@ -57,6 +60,8 @@ export class ComanderoComponent implements OnInit, OnDestroy {
   // Modal de Nueva Comanda (abrir cuenta o agregar ronda)
   modoModal: 'nueva_cuenta' | 'nueva_ronda' = 'nueva_cuenta';
   mesaSeleccionadaParaAbrir: any = null;
+  reservacionActivaParaAbrir: any = null;
+  idMesaReservaSeleccionada: number | null = null;
   referenciaInput: string = '';
   referenciaEditable: boolean = true;
   idClienteInput: number | null = null;
@@ -124,6 +129,7 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     private posCache: PosCacheService,
     private productosService: ProductosService,
     private printService: PrintService,
+    private configService: ConfiguracionSistemaService,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {}
 
@@ -140,10 +146,11 @@ export class ComanderoComponent implements OnInit, OnDestroy {
         }
       }
       if (this.idSucursal) {
+        this.syncSegundos = this.configService.getConfigSync().intervalo_sync_segundos || 30;
         this.cargarCatalogo(false);
         this.cargarTablero(true);
-        // Polling silencioso cada 30 segundos para reflejar estados de cocina y mesas
-        this.pollSub = interval(30000).subscribe(() => {
+        // Polling silencioso configurable para reflejar estados de preparación y mesas
+        this.pollSub = interval(this.syncSegundos * 1000).subscribe(() => {
           this.cargarTablero(false);
         });
       }
@@ -260,6 +267,7 @@ export class ComanderoComponent implements OnInit, OnDestroy {
           this.mesas = res.data.mesas || [];
           this.cuentasAbiertas = res.data.cuentas_abiertas || [];
           this.cuentasLibres = res.data.cuentas_libres || [];
+          this.reservacionesHoy = res.data.reservaciones_hoy || [];
           this.ultimaActualizacion = new Date();
 
           // Mantener sincronizado el modal de detalle si está abierto
@@ -320,15 +328,20 @@ export class ComanderoComponent implements OnInit, OnDestroy {
             ${r.telefono ? `<div><strong>Teléfono:</strong> ${r.telefono}</div>` : ''}
             ${notaHtml}
           </div>
-          <p class="small text-muted mt-3 mb-0">¿Deseas abrir una cuenta en esta mesa de todos modos?</p>
+          <p class="small text-muted mt-3 mb-0">¿Llegó el cliente de la reservación o deseas abrir la mesa para otro cliente?</p>
         `,
+        showDenyButton: true,
         showCancelButton: true,
-        confirmButtonColor: '#0d6efd',
+        confirmButtonColor: '#198754',
+        denyButtonColor: '#0d6efd',
         cancelButtonColor: '#6c757d',
-        confirmButtonText: 'Sí, abrir cuenta',
+        confirmButtonText: 'Abrir cuenta de reservación',
+        denyButtonText: 'Otro cliente',
         cancelButtonText: 'Cancelar'
       }).then((result) => {
         if (result.isConfirmed) {
+          this.abrirCuentaDesdeReservacion(r, mesa);
+        } else if (result.isDenied) {
           this.abrirModalNuevaCuenta(mesa, esAdicionalEnMesa, true);
         }
       });
@@ -337,6 +350,8 @@ export class ComanderoComponent implements OnInit, OnDestroy {
 
     this.modoModal = 'nueva_cuenta';
     this.mesaSeleccionadaParaAbrir = mesa;
+    this.reservacionActivaParaAbrir = null;
+    this.idMesaReservaSeleccionada = mesa ? mesa.id : null;
     const abiertasEnMesa = mesa
       ? this.cuentasAbiertas.filter((c) => c.idMesa === mesa.id).length
       : 0;
@@ -363,6 +378,57 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     this.subcuentaActivaIdx = 0;
 
     this.mostrarModal('nuevaComandaModal');
+  }
+
+  abrirModalReservacionesHoy(): void {
+    this.mostrarModal('reservacionesHoyModal');
+  }
+
+  abrirCuentaDesdeReservacion(reserva: any, mesaPrevia: any | null = null): void {
+    if (!this.cajaAbierta) {
+      Swal.fire(
+        'Caja cerrada',
+        'No hay ninguna caja abierta en esta sucursal. Solicita abrir una caja en el POS antes de levantar comandas.',
+        'warning'
+      );
+      return;
+    }
+
+    const mesaObj = mesaPrevia || (reserva.idMesa ? this.mesas.find((m) => m.id === reserva.idMesa) || null : null);
+
+    this.modoModal = 'nueva_cuenta';
+    this.reservacionActivaParaAbrir = reserva;
+    this.mesaSeleccionadaParaAbrir = mesaObj;
+    this.idMesaReservaSeleccionada = mesaObj ? mesaObj.id : null;
+    this.referenciaInput = mesaObj
+      ? `${mesaObj.nombre} - ${reserva.nombre_cliente}`
+      : reserva.nombre_cliente;
+    this.referenciaEditable = true;
+    this.idClienteInput = reserva.idCliente || null;
+    const comedor = this.canalesVenta.find((c) => c.id === 1);
+    this.idCanalVentaInput = comedor ? comedor.id : (this.canalesVenta[0]?.id || null);
+    this.notasComandaInput = reserva.notas || '';
+    this.productoBuscadorId = null;
+    this.carritoComanda = [];
+    this.dividirDesdeInicio = false;
+    this.subcuentasIniciales = [];
+    this.subcuentaActivaIdx = 0;
+
+    this.ocultarModal('reservacionesHoyModal');
+    setTimeout(() => {
+      this.mostrarModal('nuevaComandaModal');
+    }, 200);
+  }
+
+  onMesaReservaChange(): void {
+    if (!this.reservacionActivaParaAbrir) return;
+    const mesaObj = this.idMesaReservaSeleccionada
+      ? this.mesas.find((m) => m.id === this.idMesaReservaSeleccionada) || null
+      : null;
+    this.mesaSeleccionadaParaAbrir = mesaObj;
+    this.referenciaInput = mesaObj
+      ? `${mesaObj.nombre} - ${this.reservacionActivaParaAbrir.nombre_cliente}`
+      : this.reservacionActivaParaAbrir.nombre_cliente;
   }
 
   abrirOtraCuentaEnMismaMesa(): void {
@@ -528,6 +594,8 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     }
     this.modoModal = 'nueva_ronda';
     this.mesaSeleccionadaParaAbrir = null;
+    this.reservacionActivaParaAbrir = null;
+    this.idMesaReservaSeleccionada = null;
     this.referenciaInput = this.cuentaActiva.referencia;
     this.idClienteInput = this.cuentaActiva.idCliente || null;
     this.idCanalVentaInput = this.cuentaActiva.idCanalVenta || 1;
@@ -656,6 +724,7 @@ export class ComanderoComponent implements OnInit, OnDestroy {
         payload = {
           idSucursal: this.idSucursal,
           idMesa: this.mesaSeleccionadaParaAbrir ? this.mesaSeleccionadaParaAbrir.id : null,
+          idReservacion: this.reservacionActivaParaAbrir ? this.reservacionActivaParaAbrir.id : null,
           referencia: referencia || this.mesaSeleccionadaParaAbrir?.nombre || 'Cuenta',
           idCliente: this.idClienteInput || null,
           idCanalVenta: this.idCanalVentaInput || 1,
@@ -666,6 +735,7 @@ export class ComanderoComponent implements OnInit, OnDestroy {
         payload = {
           idSucursal: this.idSucursal,
           idMesa: this.mesaSeleccionadaParaAbrir ? this.mesaSeleccionadaParaAbrir.id : null,
+          idReservacion: this.reservacionActivaParaAbrir ? this.reservacionActivaParaAbrir.id : null,
           referencia: referencia || this.mesaSeleccionadaParaAbrir?.nombre,
           idCliente: this.idClienteInput || null,
           idCanalVenta: this.idCanalVentaInput || 1,

@@ -1,17 +1,40 @@
 <div class="row vh-100 g-0 fondo-login">
     <div class="col-md-7 d-none d-md-block" style="padding: 0; background: transparent;">
-        <div class="d-flex justify-content-center align-items-center h-100">
-            <div class="div-logo"></div>
+        <div class="d-flex flex-column justify-content-center align-items-center h-100 p-4">
+            <ng-container *ngIf="logoUrl && !logoError; else fallbackDesktopLogo">
+                <div class="d-flex justify-content-center align-items-center bg-white rounded-circle shadow-lg p-3"
+                     style="width: 340px; height: 340px; overflow: hidden;">
+                    <img [src]="logoUrl" [alt]="nombreNegocio"
+                         referrerpolicy="no-referrer"
+                         (error)="logoError = true"
+                         style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                </div>
+            </ng-container>
+            <ng-template #fallbackDesktopLogo>
+                <div class="div-logo"></div>
+            </ng-template>
         </div>
     </div>
     <div class="col-12 col-md-5 d-flex justify-content-center align-items-center vh-100" style="background-color: rgba(255, 255, 255, 0.85); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);">
         <div class="p-4 p-md-5 div-login w-100" style="max-width: 450px; background: transparent; border-radius: 0; box-shadow: none;">
             <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
-                <!-- Logo circular visible solo en móviles -->
+                <!-- Logo visible en móviles -->
                 <div class="d-flex justify-content-center mb-4 d-block d-md-none">
-                    <div class="div-logo-mobile"></div>
+                    <ng-container *ngIf="logoUrl && !logoError; else fallbackMobileLogo">
+                        <div class="d-flex justify-content-center align-items-center bg-white rounded-circle shadow p-2"
+                             style="width: 140px; height: 140px; overflow: hidden;">
+                            <img [src]="logoUrl" [alt]="nombreNegocio"
+                                 referrerpolicy="no-referrer"
+                                 (error)="logoError = true"
+                                 style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                        </div>
+                    </ng-container>
+                    <ng-template #fallbackMobileLogo>
+                        <div class="div-logo-mobile"></div>
+                    </ng-template>
                 </div>
-                <h2 style="text-align: center; color: #f28c22; font-weight: bolder;">PUNTO DE VENTA</h2>
+                <h2 style="text-align: center; color: #212529; font-weight: bolder; margin-bottom: 4px;">{{ nombreNegocio }}</h2>
+                <h6 style="text-align: center; color: #f28c22; font-weight: bolder; letter-spacing: 0.06em;">{{ subtituloLogin }}</h6>
                 <br><br>
                 <input id="user" formControlName="user" placeholder="Usuario" class="form-control mb-2" />
                 <input type="password" id="password" formControlName="password" placeholder="Contraseña"
