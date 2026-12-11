@@ -2,5 +2,18 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
   printSilent: (html) => ipcRenderer.send('print-silent', html),
-  isElectron: () => true
+  isElectron: () => true,
+  getApiUrlSync: () => ipcRenderer.sendSync('get-api-url-sync'),
+  getDesktopInfo: () => ipcRenderer.invoke('get-desktop-info'),
+  openSetupWizard: () => ipcRenderer.invoke('open-setup-wizard'),
+  backupDatabase: () => ipcRenderer.invoke('backup-database'),
+
+  // Métodos usados por el asistente visual de configuración (setup.html)
+  setup: {
+    getConfig: () => ipcRenderer.invoke('setup-get-config'),
+    testClientConnection: (payload) => ipcRenderer.invoke('setup-test-client', payload),
+    testCloudDb: (payload) => ipcRenderer.invoke('setup-test-cloud-db', payload),
+    saveConfigAndStart: (payload) => ipcRenderer.invoke('setup-save-and-start', payload),
+    cancel: () => ipcRenderer.send('setup-cancel')
+  }
 });

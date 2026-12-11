@@ -1,6 +1,6 @@
 {
-  "name": "sis-restaurante",
-  "version": "0.0.0",
+  "name": "restopos",
+  "version": "1.0.0",
   "main": "main.js",
   "scripts": {
     "ng": "ng",
@@ -11,22 +11,55 @@
     "test": "ng test",
     "electron": "electron .",
     "electron-build": "ng build --base-href ./ && electron .",
-    "dist": "ng build --base-href ./ && electron-builder"
+    "prepare-runtime": "powershell -ExecutionPolicy Bypass -File ./preparar-runtime.ps1",
+    "dist": "ng build --base-href ./ && electron-builder",
+    "dist-all-in-one": "powershell -ExecutionPolicy Bypass -File ./preparar-runtime.ps1 && ng build --base-href ./ && electron-builder"
   },
   "private": true,
   "build": {
-    "appId": "com.restaurante.sis",
-    "productName": "SistemaRestaurante",
+    "appId": "com.restopos.app",
+    "productName": "RestoPOS",
     "files": [
       "dist/sis_restaurante/**/*",
+      "electron/**/*",
       "main.js",
       "preload.js",
       "package.json"
     ],
+    "extraResources": [
+      {
+        "from": "../api_restaurante",
+        "to": "api",
+        "filter": [
+          "**/*",
+          "!.git/**",
+          "!node_modules/**",
+          "!tests/**",
+          "!.env",
+          "!storage/logs/*",
+          "!storage/framework/cache/data/**",
+          "!storage/framework/sessions/*",
+          "!storage/framework/views/*",
+          "!public/uploads/**"
+        ]
+      },
+      {
+        "from": "desktop-runtime",
+        "to": "runtime",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
     "win": {
       "target": [
-        "nsis",
-        "portable"
+        "nsis"
       ]
     },
     "directories": {

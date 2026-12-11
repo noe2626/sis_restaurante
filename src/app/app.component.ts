@@ -8,7 +8,7 @@ import { ConfiguracionSistemaService } from './services/configuracion-sistema.se
   styleUrl: './app.component.css'
 })
 export class AppComponent implements OnInit {
-  title = 'Sistema de Restaurante';
+  title = 'RestoPOS';
 
   constructor(
     private configService: ConfiguracionSistemaService,

@@ -1,10 +1,157 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const {
+  app,
+  BrowserWindow,
+  ipcMain,
+  Tray,
+  Menu,
+  dialog,
+  nativeImage,
+  globalShortcut
+} = require('electron');
 const path = require('path');
+const fs = require('fs');
 const url = require('url');
+const configStore = require('./electron/config-store');
+const RuntimeManager = require('./electron/runtime-manager');
 
-let mainWindow;
+const runtime = new RuntimeManager();
 
-function createWindow() {
+let mainWindow = null;
+let splashWindow = null;
+let setupWindow = null;
+let tray = null;
+let activeConfig = null;
+let isQuitting = false;
+
+// Evitar doble instancia en la misma PC (protege puertos MariaDB y PHP)
+const gotSingleLock = app.requestSingleInstanceLock();
+if (!gotSingleLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+    } else if (setupWindow) {
+      setupWindow.show();
+      setupWindow.focus();
+    }
+  });
+}
+
+function getAppIcon() {
+  const candidates = [
+    path.join(__dirname, 'dist', 'sis_restaurante', 'assets', 'images', 'Al_rojo_vivo.png'),
+    path.join(__dirname, 'src', 'assets', 'images', 'Al_rojo_vivo.png')
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) {
+      return nativeImage.createFromPath(p);
+    }
+  }
+  return nativeImage.createEmpty();
+}
+
+function createSplashWindow() {
+  if (splashWindow && !splashWindow.isDestroyed()) {
+    splashWindow.show();
+    return splashWindow;
+  }
+
+  splashWindow = new BrowserWindow({
+    width: 480,
+    height: 310,
+    resizable: false,
+    frame: false,
+    center: true,
+    alwaysOnTop: false,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      preload: path.join(__dirname, 'preload.js')
+    }
+  });
+
+  splashWindow.loadFile(path.join(__dirname, 'electron', 'splash.html'));
+  splashWindow.on('closed', () => {
+    splashWindow = null;
+  });
+  return splashWindow;
+}
+
+function updateSplashStatus(message) {
+  if (splashWindow && !splashWindow.isDestroyed()) {
+    splashWindow.webContents.executeJavaScript(
+      `window.setSplashStatus && window.setSplashStatus(${JSON.stringify(String(message))});`
+    ).catch(() => {});
+  }
+}
+
+function showSplashError(errMessage) {
+  if (!splashWindow || splashWindow.isDestroyed()) {
+    createSplashWindow();
+  }
+  const send = () => {
+    if (splashWindow && !splashWindow.isDestroyed()) {
+      splashWindow.webContents.executeJavaScript(
+        `window.setSplashError && window.setSplashError(${JSON.stringify(String(errMessage))});`
+      ).catch(() => {});
+    }
+  };
+  if (splashWindow.webContents.isLoading()) {
+    splashWindow.webContents.once('did-finish-load', send);
+  } else {
+    send();
+  }
+}
+
+function closeSplashWindow() {
+  if (splashWindow && !splashWindow.isDestroyed()) {
+    splashWindow.close();
+    splashWindow = null;
+  }
+}
+
+function openSetupWizardWindow() {
+  if (setupWindow && !setupWindow.isDestroyed()) {
+    setupWindow.show();
+    setupWindow.focus();
+    return;
+  }
+
+  closeSplashWindow();
+
+  setupWindow = new BrowserWindow({
+    width: 900,
+    height: 700,
+    resizable: true,
+    center: true,
+    autoHideMenuBar: true,
+    title: 'Configuración — RestoPOS',
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      preload: path.join(__dirname, 'preload.js')
+    }
+  });
+
+  setupWindow.loadFile(path.join(__dirname, 'electron', 'setup.html'));
+  setupWindow.on('closed', () => {
+    setupWindow = null;
+    if (!mainWindow && !splashWindow && !isQuitting) {
+      app.quit();
+    }
+  });
+}
+
+function createMainWindow() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.show();
+    mainWindow.focus();
+    return;
+  }
+
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 800,
@@ -17,7 +164,6 @@ function createWindow() {
     }
   });
 
-  // Carga el archivo index.html generado por Angular en la carpeta dist
   mainWindow.loadURL(
     url.format({
       pathname: path.join(__dirname, 'dist', 'sis_restaurante', 'index.html'),
@@ -26,32 +172,293 @@ function createWindow() {
     })
   );
 
-  // Opcional: abre las herramientas de desarrollo
-  // mainWindow.webContents.openDevTools();
+  // En Modo Servidor con opción "minimizar a bandeja", oculta la ventana en vez de tirar la red local
+  mainWindow.on('close', (event) => {
+    if (!isQuitting && activeConfig && activeConfig.mode === 'servidor' && activeConfig.server.minimizeToTray) {
+      event.preventDefault();
+      mainWindow.hide();
+      if (tray) {
+        tray.displayBalloon && tray.displayBalloon({
+          title: 'RestoPOS en segundo plano',
+          content: 'El servidor sigue activo para cajas cliente y tablets. Haz clic derecho en el ícono para salir.'
+        });
+      }
+    }
+  });
 
-  mainWindow.on('closed', function () {
+  mainWindow.on('closed', () => {
     mainWindow = null;
   });
 }
 
-// Inicia la ventana cuando Electron esté listo
-app.on('ready', createWindow);
+function setupTray() {
+  if (tray) {
+    refreshTrayMenu();
+    return;
+  }
+  try {
+    tray = new Tray(getAppIcon());
+    tray.setToolTip('RestoPOS');
+    tray.on('double-click', () => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.show();
+        mainWindow.focus();
+      }
+    });
+    refreshTrayMenu();
+  } catch (err) {
+    console.warn('[Electron] No se pudo crear ícono en bandeja del sistema:', err.message);
+  }
+}
 
-// Sale de la aplicación cuando todas las ventanas estén cerradas (excepto en macOS)
-app.on('window-all-closed', function () {
-  if (process.platform !== 'darwin') {
+function refreshTrayMenu() {
+  if (!tray) return;
+  const ips = configStore.getLocalIpv4Addresses();
+  const mode = activeConfig?.mode || 'sin_configurar';
+  const modeLabels = {
+    servidor: `Modo: Servidor (${ips[0] || '127.0.0.1'}:${activeConfig?.server?.apiPort || 8000})`,
+    cliente: `Modo: Cliente (${activeConfig?.client?.serverHost || ''}:${activeConfig?.client?.serverPort || 8000})`,
+    cliente_web: `Modo: Cliente Web (${activeConfig?.cloud?.host || ''})`,
+    sin_configurar: 'Modo: Sin configurar'
+  };
+
+  const menuTemplate = [
+    { label: modeLabels[mode] || mode, enabled: false },
+    { type: 'separator' },
+    {
+      label: 'Abrir ventana',
+      click: () => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.show();
+          mainWindow.focus();
+        } else {
+          openSetupWizardWindow();
+        }
+      }
+    }
+  ];
+
+  if (mode === 'servidor') {
+    menuTemplate.push({
+      label: 'Respaldar Base de Datos (.sql)...',
+      click: () => handleBackupDialog()
+    });
+  }
+
+  menuTemplate.push(
+    {
+      label: 'Cambiar Modo / Configuración...',
+      click: () => openSetupWizardWindow()
+    },
+    { type: 'separator' },
+    {
+      label: 'Salir completamente',
+      click: () => {
+        isQuitting = true;
+        app.quit();
+      }
+    }
+  );
+
+  tray.setContextMenu(Menu.buildFromTemplate(menuTemplate));
+}
+
+async function handleBackupDialog() {
+  try {
+    const fecha = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    const result = await dialog.showSaveDialog(mainWindow || undefined, {
+      title: 'Guardar respaldo de base de datos',
+      defaultPath: path.join(configStore.getDataPaths().backups, `respaldo_${fecha}.sql`),
+      filters: [{ name: 'Archivo SQL', extensions: ['sql'] }]
+    });
+
+    if (result.canceled || !result.filePath) {
+      return { ok: false, canceled: true };
+    }
+
+    await runtime.backupDatabase(result.filePath);
+    dialog.showMessageBox({
+      type: 'info',
+      title: 'Respaldo completado',
+      message: `La base de datos se respaldó correctamente en:\n${result.filePath}`
+    });
+    return { ok: true, filePath: result.filePath };
+  } catch (err) {
+    dialog.showErrorBox('Error al respaldar', err.message || 'No se pudo generar el respaldo SQL.');
+    return { ok: false, message: err.message };
+  }
+}
+
+async function bootWithConfig(cfg) {
+  activeConfig = cfg;
+  createSplashWindow();
+  setupTray();
+
+  try {
+    await runtime.startForConfig(cfg, (msg) => updateSplashStatus(msg));
+    closeSplashWindow();
+    createMainWindow();
+    refreshTrayMenu();
+  } catch (err) {
+    console.error('[Electron] Error al iniciar servicios:', err);
+    showSplashError(err.message || 'Error desconocido al iniciar los servicios.');
+  }
+}
+
+// =========================================================================
+// CICLO DE VIDA DE ELECTRON
+// =========================================================================
+app.on('ready', () => {
+  // Atajo global Ctrl+Shift+C para abrir el asistente de modo/conexión en cualquier momento
+  try {
+    globalShortcut.register('CommandOrControl+Shift+C', () => {
+      openSetupWizardWindow();
+    });
+  } catch {}
+
+  const existing = configStore.loadConfig();
+  if (!existing || !existing.mode) {
+    openSetupWizardWindow();
+  } else {
+    bootWithConfig(existing);
+  }
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin' && isQuitting) {
+    app.quit();
+  } else if (process.platform !== 'darwin' && (!activeConfig || activeConfig.mode !== 'servidor' || !activeConfig.server.minimizeToTray)) {
+    isQuitting = true;
     app.quit();
   }
 });
 
-app.on('activate', function () {
-  if (mainWindow === null) {
-    createWindow();
+let cleanupDone = false;
+app.on('before-quit', async (event) => {
+  isQuitting = true;
+  if (!cleanupDone) {
+    event.preventDefault();
+    cleanupDone = true;
+    try {
+      globalShortcut.unregisterAll();
+      await runtime.stopAll();
+    } catch (err) {
+      console.error('[Electron] Error al detener servicios:', err);
+    } finally {
+      app.quit();
+    }
   }
 });
 
-// Listener de IPC para impresión silenciosa
-ipcMain.on('print-silent', (event, htmlContent) => {
+app.on('activate', () => {
+  if (mainWindow === null && activeConfig) {
+    createMainWindow();
+  }
+});
+
+// =========================================================================
+// IPC: API URL DINÁMICA, INFO ESCRITORIO Y ASISTENTE DE CONFIGURACIÓN
+// =========================================================================
+ipcMain.on('get-api-url-sync', (event) => {
+  const cfg = activeConfig || configStore.loadConfig();
+  event.returnValue = configStore.getApiUrlForConfig(cfg);
+});
+
+ipcMain.handle('get-desktop-info', () => {
+  const cfg = activeConfig || configStore.loadConfig();
+  return {
+    version: app.getVersion(),
+    mode: cfg ? cfg.mode : null,
+    apiUrl: configStore.getApiUrlForConfig(cfg),
+    localIps: configStore.getLocalIpv4Addresses()
+  };
+});
+
+ipcMain.handle('open-setup-wizard', () => {
+  openSetupWizardWindow();
+  return { ok: true };
+});
+
+ipcMain.handle('backup-database', () => handleBackupDialog());
+
+ipcMain.handle('setup-get-config', () => {
+  const cfg = configStore.loadConfig();
+  return {
+    version: app.getVersion(),
+    localIps: configStore.getLocalIpv4Addresses(),
+    config: cfg
+      ? {
+          mode: cfg.mode,
+          server: {
+            apiPort: cfg.server.apiPort,
+            dbPort: cfg.server.dbPort,
+            minimizeToTray: cfg.server.minimizeToTray
+          },
+          client: cfg.client,
+          cloud: {
+            apiPort: cfg.cloud.apiPort,
+            host: cfg.cloud.host,
+            port: cfg.cloud.port,
+            database: cfg.cloud.database,
+            username: cfg.cloud.username,
+            runMigrationsOnStart: cfg.cloud.runMigrationsOnStart,
+            hasSavedPassword: Boolean(cfg.cloud.password)
+          }
+        }
+      : null
+  };
+});
+
+ipcMain.handle('setup-test-client', (_event, payload) => {
+  return runtime.testClientServerConnection(payload?.serverHost, payload?.serverPort);
+});
+
+ipcMain.handle('setup-test-cloud-db', (_event, payload) => {
+  const existing = configStore.loadConfig();
+  const password = payload?.password || existing?.cloud?.password || '';
+  return runtime.testCloudDbConnection({ ...payload, password });
+});
+
+ipcMain.handle('setup-save-and-start', async (_event, payload) => {
+  try {
+    // Detener servicios previos si estaba cambiando de modo
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      const prevQuit = isQuitting;
+      isQuitting = true;
+      mainWindow.destroy();
+      mainWindow = null;
+      isQuitting = prevQuit;
+    }
+    await runtime.stopAll();
+
+    const savedCfg = configStore.saveConfigFromSetup(payload);
+    activeConfig = savedCfg;
+
+    if (setupWindow && !setupWindow.isDestroyed()) {
+      setupWindow.destroy();
+      setupWindow = null;
+    }
+
+    await bootWithConfig(savedCfg);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, message: err.message || 'No se pudo aplicar la configuración.' };
+  }
+});
+
+ipcMain.on('setup-cancel', () => {
+  if (setupWindow && !setupWindow.isDestroyed()) {
+    setupWindow.close();
+  }
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.show();
+  }
+});
+
+// =========================================================================
+// IPC: IMPRESIÓN SILENCIOSA DE TICKETS TÉRMICOS (CONSERVADO INTACTO)
+// =========================================================================
+ipcMain.on('print-silent', (_event, htmlContent) => {
   console.log('[Electron main] print-silent event received. HTML Content length:', htmlContent.length);
 
   let workerWindow = new BrowserWindow({
@@ -62,41 +469,44 @@ ipcMain.on('print-silent', (event, htmlContent) => {
     }
   });
 
-  console.log('[Electron main] Offscreen workerWindow created. Loading about:blank...');
   workerWindow.loadURL('about:blank');
 
   workerWindow.webContents.on('did-finish-load', () => {
-    console.log('[Electron main] workerWindow loaded about:blank. Injecting HTML content...');
-    
-    // Inyectar el HTML de forma segura y ejecutar la impresión
     workerWindow.webContents.executeJavaScript(`
       document.open();
       document.write(${JSON.stringify(htmlContent)});
       document.close();
     `).then(() => {
-      console.log('[Electron main] HTML content successfully written. Triggering print...');
-      
-      workerWindow.webContents.print({
-        silent: true,
-        printBackground: true
-      }, (success, failureReason) => {
-        console.log('[Electron main] Print job completed. Success:', success, 'Reason:', failureReason);
-        if (!success) {
-          console.error('[Electron main] Silent print failure reason:', failureReason);
-        }
-        workerWindow.close();
-        workerWindow = null;
-      });
-    }).catch(err => {
+      // Breve espera para asegurar que cargue el logo remoto/local antes de imprimir
+      setTimeout(() => {
+        if (!workerWindow || workerWindow.isDestroyed()) return;
+        workerWindow.webContents.print({
+          silent: true,
+          printBackground: true
+        }, (success, failureReason) => {
+          if (!success) {
+            console.error('[Electron main] Silent print failure reason:', failureReason);
+          }
+          if (workerWindow && !workerWindow.isDestroyed()) {
+            workerWindow.close();
+          }
+          workerWindow = null;
+        });
+      }, 250);
+    }).catch((err) => {
       console.error('[Electron main] Error writing HTML content to workerWindow:', err);
-      workerWindow.close();
+      if (workerWindow && !workerWindow.isDestroyed()) {
+        workerWindow.close();
+      }
       workerWindow = null;
     });
   });
 
-  workerWindow.webContents.on('did-fail-load', (event, errorCode, errorDescription) => {
+  workerWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription) => {
     console.error('[Electron main] workerWindow failed to load blank page:', errorCode, errorDescription);
-    workerWindow.close();
+    if (workerWindow && !workerWindow.isDestroyed()) {
+      workerWindow.close();
+    }
     workerWindow = null;
   });
 });
