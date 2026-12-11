@@ -1,5 +1,5 @@
 {
-  "name": "restopos",
+  "name": "poscomandex",
   "version": "1.0.0",
   "main": "main.js",
   "scripts": {
@@ -17,8 +17,8 @@
   },
   "private": true,
   "build": {
-    "appId": "com.restopos.app",
-    "productName": "RestoPOS",
+    "appId": "com.poscomandex.app",
+    "productName": "POSComandex",
     "files": [
       "dist/sis_restaurante/**/*",
       "electron/**/*",

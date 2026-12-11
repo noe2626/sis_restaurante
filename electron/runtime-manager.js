@@ -39,7 +39,8 @@ class RuntimeManager {
       ? path.join(phpDir, 'php.ini')
       : null;
 
-    const dbBinDir = path.join(runtimeDir, 'mariadb', 'bin');
+    const dbDir = path.join(runtimeDir, 'mariadb');
+    const dbBinDir = path.join(dbDir, 'bin');
     const mysqldExe = fs.existsSync(path.join(dbBinDir, 'mariadbd.exe'))
       ? path.join(dbBinDir, 'mariadbd.exe')
       : path.join(dbBinDir, 'mysqld.exe');
@@ -64,6 +65,7 @@ class RuntimeManager {
       phpExe,
       phpCgiExe,
       phpIni,
+      dbDir,
       dbBinDir,
       mysqldExe,
       installDbExe,
@@ -91,7 +93,7 @@ class RuntimeManager {
 
     return {
       ...process.env,
-      APP_NAME: 'RestoPOS',
+      APP_NAME: 'POSComandex',
       APP_ENV: 'production',
       APP_KEY: cfg.appKey,
       APP_DEBUG: 'false',
@@ -222,21 +224,34 @@ class RuntimeManager {
 
   isDbDataEmpty(dbDataDir) {
     if (!fs.existsSync(dbDataDir)) return true;
-    const mysqlSysDir = path.join(dbDataDir, 'mysql');
-    return !fs.existsSync(mysqlSysDir);
+    const hasMysqlDir = fs.existsSync(path.join(dbDataDir, 'mysql'));
+    const hasMysqlIbd = fs.existsSync(path.join(dbDataDir, 'mysql.ibd'));
+    return !hasMysqlDir && !hasMysqlIbd;
   }
 
   async initializeLocalDatabaseDir(rt, dataPaths) {
+    // Limpiar cualquier residuo parcial de un intento fallido previo (MySQL 8 exige datadir 100% vacío)
+    if (fs.existsSync(dataPaths.dbData)) {
+      for (const entry of fs.readdirSync(dataPaths.dbData)) {
+        fs.rmSync(path.join(dataPaths.dbData, entry), { recursive: true, force: true });
+      }
+    } else {
+      fs.mkdirSync(dataPaths.dbData, { recursive: true });
+    }
+
     if (rt.installDbExe && fs.existsSync(rt.installDbExe)) {
       // MariaDB portable oficial
       await this.execFilePromise(rt.installDbExe, [
         `--datadir=${dataPaths.dbData}`
       ], { cwd: rt.dbBinDir });
     } else {
-      // MySQL portable fallback
+      // MySQL 8 portable (--no-defaults y --basedir son obligatorios en Windows)
       await this.execFilePromise(rt.mysqldExe, [
+        '--no-defaults',
         '--initialize-insecure',
-        `--datadir=${dataPaths.dbData}`
+        `--basedir=${rt.dbDir}`,
+        `--datadir=${dataPaths.dbData}`,
+        '--console'
       ], { cwd: rt.dbBinDir });
     }
   }
@@ -252,6 +267,8 @@ class RuntimeManager {
     }
 
     const args = [
+      '--no-defaults',
+      `--basedir=${rt.dbDir}`,
       `--datadir=${dataPaths.dbData}`,
       '--bind-address=127.0.0.1',
       `--port=${dbPort}`,
@@ -537,7 +554,7 @@ http {
           if (res.statusCode >= 200 && res.statusCode < 300) {
             try {
               const json = JSON.parse(body);
-              const name = json?.data?.nombre_negocio || 'Servidor RestoPOS';
+              const name = json?.data?.nombre_negocio || 'Servidor POSComandex';
               resolve({ ok: true, businessName: name, message: `Conexión exitosa con "${name}".` });
             } catch {
               resolve({ ok: true, businessName: 'Servidor', message: 'Conexión exitosa con el servidor.' });

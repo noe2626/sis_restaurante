@@ -128,7 +128,7 @@ function openSetupWizardWindow() {
     resizable: true,
     center: true,
     autoHideMenuBar: true,
-    title: 'Configuración — RestoPOS',
+    title: 'Configuración — POSComandex',
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -179,7 +179,7 @@ function createMainWindow() {
       mainWindow.hide();
       if (tray) {
         tray.displayBalloon && tray.displayBalloon({
-          title: 'RestoPOS en segundo plano',
+          title: 'POSComandex en segundo plano',
           content: 'El servidor sigue activo para cajas cliente y tablets. Haz clic derecho en el ícono para salir.'
         });
       }
@@ -198,7 +198,7 @@ function setupTray() {
   }
   try {
     tray = new Tray(getAppIcon());
-    tray.setToolTip('RestoPOS');
+    tray.setToolTip('POSComandex');
     tray.on('double-click', () => {
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.show();
