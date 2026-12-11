@@ -127,7 +127,8 @@ function loadConfig() {
       dbPassword: decryptSecret(raw.server?.dbPasswordEnc),
       rootPassword: decryptSecret(raw.server?.rootPasswordEnc),
       dbInitialized: Boolean(raw.server?.dbInitialized),
-      minimizeToTray: raw.server?.minimizeToTray !== false
+      minimizeToTray: raw.server?.minimizeToTray !== false,
+      openAtLogin: Boolean(raw.server?.openAtLogin)
     },
     client: {
       serverHost: raw.client?.serverHost || '192.168.1.100',
@@ -178,7 +179,8 @@ function saveConfigFromSetup(input) {
       dbPasswordEnc,
       rootPasswordEnc,
       dbInitialized: Boolean(existingServer.dbInitialized),
-      minimizeToTray: input.server?.minimizeToTray !== undefined ? Boolean(input.server.minimizeToTray) : true
+      minimizeToTray: input.server?.minimizeToTray !== undefined ? Boolean(input.server.minimizeToTray) : true,
+      openAtLogin: input.server?.openAtLogin !== undefined ? Boolean(input.server.openAtLogin) : Boolean(existingServer.openAtLogin)
     },
     client: {
       serverHost: (input.client?.serverHost || existingRaw.client?.serverHost || '').trim(),

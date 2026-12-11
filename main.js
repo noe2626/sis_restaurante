@@ -289,8 +289,19 @@ async function handleBackupDialog() {
   }
 }
 
+function applyLoginItemSetting(cfg) {
+  if (!app.isPackaged) return;
+  try {
+    const shouldOpen = Boolean(cfg && cfg.mode === 'servidor' && cfg.server && cfg.server.openAtLogin);
+    app.setLoginItemSettings({ openAtLogin: shouldOpen });
+  } catch (err) {
+    console.warn('[Electron] No se pudo configurar inicio automático con Windows:', err.message);
+  }
+}
+
 async function bootWithConfig(cfg) {
   activeConfig = cfg;
+  applyLoginItemSetting(cfg);
   createSplashWindow();
   setupTray();
 
@@ -392,7 +403,8 @@ ipcMain.handle('setup-get-config', () => {
           server: {
             apiPort: cfg.server.apiPort,
             dbPort: cfg.server.dbPort,
-            minimizeToTray: cfg.server.minimizeToTray
+            minimizeToTray: cfg.server.minimizeToTray,
+            openAtLogin: cfg.server.openAtLogin
           },
           client: cfg.client,
           cloud: {

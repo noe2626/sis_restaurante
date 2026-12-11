@@ -57,10 +57,16 @@ class RuntimeManager {
     const nginxDir = path.join(runtimeDir, 'nginx');
     const nginxExe = path.join(nginxDir, 'nginx.exe');
 
+    const webDistDir = isPackaged
+      ? path.join(baseResources, 'app.asar.unpacked', 'dist', 'sis_restaurante')
+      : path.join(baseResources, 'dist', 'sis_restaurante');
+
     return {
       isPackaged,
       runtimeDir,
       apiDir,
+      webDistDir,
+      hasWebDist: fs.existsSync(path.join(webDistDir, 'index.html')),
       phpDir,
       phpExe,
       phpCgiExe,
@@ -363,9 +369,29 @@ class RuntimeManager {
     });
   }
 
+  /**
+   * Genera una copia de index.html con <base href="/"> para navegadores de tablets/celulares en LAN,
+   * sin alterar el index.html con <base href="./"> que usa Electron vía file://.
+   */
+  prepareLanWebIndex(rt, dataPaths) {
+    if (!rt.hasWebDist) return null;
+    try {
+      const srcIndex = path.join(rt.webDistDir, 'index.html');
+      const rawHtml = fs.readFileSync(srcIndex, 'utf8');
+      const lanHtml = rawHtml.replace(/<base\s+href="[^"]*"\s*\/?>/i, '<base href="/">');
+      const lanIndexPath = path.join(dataPaths.nginxTemp, 'index-lan.html');
+      fs.writeFileSync(lanIndexPath, lanHtml, 'utf8');
+      return lanIndexPath;
+    } catch (err) {
+      console.warn('[runtime] No se pudo preparar index-lan.html:', err.message);
+      return null;
+    }
+  }
+
   async startPhpBuiltInServer(rt, dataPaths, laravelEnv, listenHost, apiPort) {
     const routerFile = path.join(rt.apiDir, 'desktop-router.php');
     const publicDir = path.join(rt.apiDir, 'public');
+    const lanIndexPath = listenHost === '0.0.0.0' ? this.prepareLanWebIndex(rt, dataPaths) : null;
     const args = [];
     if (rt.phpIni) args.push('-c', rt.phpIni);
     args.push('-S', `${listenHost}:${apiPort}`, '-t', publicDir);
@@ -373,10 +399,16 @@ class RuntimeManager {
       args.push(routerFile);
     }
 
+    const serverEnv = { ...laravelEnv };
+    if (lanIndexPath && rt.hasWebDist) {
+      serverEnv.DESKTOP_WEB_ROOT = rt.webDistDir;
+      serverEnv.DESKTOP_LAN_INDEX = lanIndexPath;
+    }
+
     const logStream = fs.createWriteStream(path.join(dataPaths.logs, 'php-api.log'), { flags: 'a' });
     const proc = spawn(rt.phpExe, args, {
       cwd: rt.apiDir,
-      env: laravelEnv,
+      env: serverEnv,
       windowsHide: true
     });
 
@@ -414,6 +446,51 @@ class RuntimeManager {
     const mimeLine = fs.existsSync(mimeSrc)
       ? `include "${mimeSrc.replace(/\\/g, '/')}";`
       : '';
+
+    const serveLanWeb = listenHost === '0.0.0.0' && rt.hasWebDist;
+    const lanIndexPath = serveLanWeb ? this.prepareLanWebIndex(rt, dataPaths) : null;
+    const webDistSlash = rt.webDistDir.replace(/\\/g, '/');
+    const nginxTempSlash = dataPaths.nginxTemp.replace(/\\/g, '/');
+
+    const rootAndSpaLocations = (serveLanWeb && lanIndexPath)
+      ? `
+        location ^~ /api/ {
+            root "${apiPublicSlash}";
+            try_files $uri /index.php?$query_string;
+        }
+
+        location = /up {
+            root "${apiPublicSlash}";
+            try_files $uri /index.php?$query_string;
+        }
+
+        location ^~ /sanctum/ {
+            root "${apiPublicSlash}";
+            try_files $uri /index.php?$query_string;
+        }
+
+        location = /__lan_index {
+            internal;
+            root "${nginxTempSlash}";
+            default_type text/html;
+            add_header Cache-Control "no-cache";
+            try_files /index-lan.html =404;
+        }
+
+        location = /index.html {
+            try_files /__nonexistent__ /__lan_index;
+        }
+
+        location / {
+            root "${webDistSlash}";
+            try_files $uri /__lan_index;
+        }
+      `
+      : `
+        location / {
+            try_files $uri $uri/ /index.php?$query_string;
+        }
+      `;
 
     const nginxConf = `
 worker_processes 1;
@@ -456,22 +533,19 @@ http {
             add_header Access-Control-Allow-Origin *;
             try_files $uri =404;
         }
-
-        location / {
-            try_files $uri $uri/ /index.php?$query_string;
-        }
-
+${rootAndSpaLocations}
         location ~ \\.php$ {
+            root "${apiPublicSlash}";
             fastcgi_pass php_backend;
             fastcgi_index index.php;
-            fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+            fastcgi_param SCRIPT_FILENAME "${apiPublicSlash}$fastcgi_script_name";
             fastcgi_param QUERY_STRING $query_string;
             fastcgi_param REQUEST_METHOD $request_method;
             fastcgi_param CONTENT_TYPE $content_type;
             fastcgi_param CONTENT_LENGTH $content_length;
             fastcgi_param REQUEST_URI $request_uri;
             fastcgi_param DOCUMENT_URI $document_uri;
-            fastcgi_param DOCUMENT_ROOT $document_root;
+            fastcgi_param DOCUMENT_ROOT "${apiPublicSlash}";
             fastcgi_param SERVER_PROTOCOL $server_protocol;
             fastcgi_param REMOTE_ADDR $remote_addr;
             fastcgi_param SERVER_PORT $server_port;

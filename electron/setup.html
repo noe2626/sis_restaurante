@@ -313,6 +313,10 @@
           <input id="srvMinimizeTray" type="checkbox" checked />
           <span>Minimizar a la bandeja del sistema al cerrar la ventana (recomendado si hay cajas cliente o tablets conectadas).</span>
         </label>
+        <label class="checkbox-row">
+          <input id="srvOpenAtLogin" type="checkbox" />
+          <span>Iniciar POSComandex automáticamente al encender Windows.</span>
+        </label>
         <div class="hint" style="margin-top: 8px;">
           El usuario, contraseña segura y migraciones de la BD local se crean y cifran automáticamente en <code>%APPDATA%</code>.
         </div>
@@ -438,9 +442,11 @@
 
         const ips = info.localIps || [];
         const ipBox = document.getElementById('localIpsBox');
+        const puerto = (info.config?.server?.apiPort) || 8000;
         if (ips.length > 0) {
           ipBox.innerHTML = '<strong>IP local de esta PC:</strong> ' + ips.join(' / ') +
-            '<br/>Las cajas Cliente y tablets en tu Wi-Fi se conectarán a esta IP.';
+            '<br/><strong>Tablets / Celulares (Chrome en Wi-Fi):</strong> <code>http://' + ips[0] + ':' + puerto + '</code>' +
+            '<br/>Las cajas Cliente (PC) usan esta misma IP y puerto.';
         } else {
           ipBox.textContent = 'Sin red LAN detectada actualmente (funcionará en 127.0.0.1 localmente).';
         }
@@ -453,6 +459,7 @@
           document.getElementById('srvApiPort').value = c.server?.apiPort || 8000;
           document.getElementById('srvDbPort').value = c.server?.dbPort || 3307;
           document.getElementById('srvMinimizeTray').checked = c.server?.minimizeToTray !== false;
+          document.getElementById('srvOpenAtLogin').checked = Boolean(c.server?.openAtLogin);
           document.getElementById('cliHost').value = c.client?.serverHost || '';
           document.getElementById('cliPort').value = c.client?.serverPort || 8000;
           document.getElementById('cloudHost').value = c.cloud?.host || '';
@@ -502,7 +509,8 @@
         server: {
           apiPort: parseInt(document.getElementById('srvApiPort').value, 10) || 8000,
           dbPort: parseInt(document.getElementById('srvDbPort').value, 10) || 3307,
-          minimizeToTray: document.getElementById('srvMinimizeTray').checked
+          minimizeToTray: document.getElementById('srvMinimizeTray').checked,
+          openAtLogin: document.getElementById('srvOpenAtLogin').checked
         },
         client: {
           serverHost: document.getElementById('cliHost').value.trim(),

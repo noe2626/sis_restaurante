@@ -12,6 +12,7 @@
     "electron": "electron .",
     "electron-build": "ng build --base-href ./ && electron .",
     "prepare-runtime": "powershell -ExecutionPolicy Bypass -File ./preparar-runtime.ps1",
+    "prepare-runtime:download": "powershell -ExecutionPolicy Bypass -File ./preparar-runtime.ps1 -ForceDownload",
     "dist": "ng build --base-href ./ && electron-builder",
     "dist-all-in-one": "powershell -ExecutionPolicy Bypass -File ./preparar-runtime.ps1 && ng build --base-href ./ && electron-builder"
   },
@@ -25,6 +26,9 @@
       "main.js",
       "preload.js",
       "package.json"
+    ],
+    "asarUnpack": [
+      "dist/sis_restaurante/**/*"
     ],
     "extraResources": [
       {
