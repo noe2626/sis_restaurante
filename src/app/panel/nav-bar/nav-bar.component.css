@@ -26,3 +26,26 @@
   vertical-align: middle;
   margin-left: 0.5rem;
 }
+
+@media (max-width: 991.98px) {
+  .navbar-nav .nav-link {
+    padding: 0.55rem 0.25rem;
+  }
+
+  .navbar-nav .dropdown-menu {
+    border: 1px solid #e9ecef;
+    box-shadow: none !important;
+    margin-bottom: 0.5rem;
+  }
+
+  .navbar-nav .dropdown-item {
+    padding-top: 0.55rem;
+    padding-bottom: 0.55rem;
+  }
+}
+
+@media (min-width: 992px) {
+  .border-lg-0 {
+    border-top: 0 !important;
+  }
+}

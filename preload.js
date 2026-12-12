@@ -15,5 +15,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
     testCloudDb: (payload) => ipcRenderer.invoke('setup-test-cloud-db', payload),
     saveConfigAndStart: (payload) => ipcRenderer.invoke('setup-save-and-start', payload),
     cancel: () => ipcRenderer.send('setup-cancel')
+  },
+
+  // Métodos usados por la pantalla de activación de licencia (license.html)
+  license: {
+    getStatus: () => ipcRenderer.invoke('license-get-status'),
+    activate: (key) => ipcRenderer.invoke('license-activate', key),
+    openSetup: () => ipcRenderer.send('license-open-setup'),
+    close: () => ipcRenderer.send('license-close')
   }
 });

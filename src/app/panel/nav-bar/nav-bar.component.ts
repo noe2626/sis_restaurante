@@ -1,7 +1,8 @@
 import { Component, OnInit, OnDestroy, Inject, PLATFORM_ID } from '@angular/core';
-import { Router } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
 import { isPlatformBrowser } from '@angular/common';
 import { Subscription } from 'rxjs';
+import { filter } from 'rxjs/operators';
 import { AuthService } from '../../services/auth.service';
 import { SucursalesService } from '../../services/sucursales.service';
 import { ConfiguracionSistemaService } from '../../services/configuracion-sistema.service';
@@ -21,7 +22,9 @@ export class NavBarComponent implements OnInit, OnDestroy {
   nombreNegocio: string = 'Mi Restaurante';
   logoUrl: string | null = null;
   logoError: boolean = false;
+  menuAbierto: boolean = false;
   private configSub: Subscription | null = null;
+  private routerSub: Subscription | null = null;
 
   constructor(
     private authService: AuthService,
@@ -37,6 +40,11 @@ export class NavBarComponent implements OnInit, OnDestroy {
       this.logoUrl = cfg.logo_url_resuelta || null;
       this.logoError = false;
     });
+    this.routerSub = this.router.events
+      .pipe(filter((event) => event instanceof NavigationEnd))
+      .subscribe(() => {
+        this.menuAbierto = false;
+      });
     if (isPlatformBrowser(this.platformId)) {
       this.sucursalNombre = localStorage.getItem('sucursal') || '';
 
@@ -57,6 +65,23 @@ export class NavBarComponent implements OnInit, OnDestroy {
     if (this.configSub) {
       this.configSub.unsubscribe();
     }
+    if (this.routerSub) {
+      this.routerSub.unsubscribe();
+    }
+  }
+
+  toggleMenu(): void {
+    this.menuAbierto = !this.menuAbierto;
+  }
+
+  cerrarMenu(): void {
+    this.menuAbierto = false;
+  }
+
+  getHomeRoute(): string {
+    if (this.roleId === 4) return '/panel/preparacion';
+    if (this.roleId === 5) return '/panel/comandero';
+    return '/panel/dashboard';
   }
 
   cargarSucursales(): void {

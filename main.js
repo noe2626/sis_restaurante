@@ -13,12 +13,14 @@ const fs = require('fs');
 const url = require('url');
 const configStore = require('./electron/config-store');
 const RuntimeManager = require('./electron/runtime-manager');
+const licenseManager = require('./electron/license-manager');
 
 const runtime = new RuntimeManager();
 
 let mainWindow = null;
 let splashWindow = null;
 let setupWindow = null;
+let licenseWindow = null;
 let tray = null;
 let activeConfig = null;
 let isQuitting = false;
@@ -29,11 +31,16 @@ if (!gotSingleLock) {
   app.quit();
 } else {
   app.on('second-instance', () => {
-    if (mainWindow) {
+    if (mainWindow && !mainWindow.isDestroyed()) {
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.show();
       mainWindow.focus();
-    } else if (setupWindow) {
+    } else if (licenseWindow && !licenseWindow.isDestroyed()) {
+      if (licenseWindow.isMinimized()) licenseWindow.restore();
+      licenseWindow.show();
+      licenseWindow.focus();
+    } else if (setupWindow && !setupWindow.isDestroyed()) {
+      if (setupWindow.isMinimized()) setupWindow.restore();
       setupWindow.show();
       setupWindow.focus();
     }
@@ -42,8 +49,10 @@ if (!gotSingleLock) {
 
 function getAppIcon() {
   const candidates = [
-    path.join(__dirname, 'dist', 'sis_restaurante', 'assets', 'images', 'Al_rojo_vivo.png'),
-    path.join(__dirname, 'src', 'assets', 'images', 'Al_rojo_vivo.png')
+    path.join(__dirname, 'dist', 'sis_restaurante', 'assets', 'images', 'IconoPC.ico'),
+    path.join(__dirname, 'src', 'assets', 'images', 'IconoPC.ico'),
+    path.join(__dirname, 'dist', 'sis_restaurante', 'assets', 'images', 'Logo_general.png'),
+    path.join(__dirname, 'src', 'assets', 'images', 'Logo_general.png')
   ];
   for (const p of candidates) {
     if (fs.existsSync(p)) {
@@ -66,6 +75,7 @@ function createSplashWindow() {
     frame: false,
     center: true,
     alwaysOnTop: false,
+    icon: getAppIcon(),
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -128,6 +138,7 @@ function openSetupWizardWindow() {
     resizable: true,
     center: true,
     autoHideMenuBar: true,
+    icon: getAppIcon(),
     title: 'Configuración — POSComandex',
     webPreferences: {
       nodeIntegration: false,
@@ -139,7 +150,40 @@ function openSetupWizardWindow() {
   setupWindow.loadFile(path.join(__dirname, 'electron', 'setup.html'));
   setupWindow.on('closed', () => {
     setupWindow = null;
-    if (!mainWindow && !splashWindow && !isQuitting) {
+    if (!mainWindow && !splashWindow && !licenseWindow && !isQuitting) {
+      app.quit();
+    }
+  });
+}
+
+function openLicenseWindow() {
+  if (licenseWindow && !licenseWindow.isDestroyed()) {
+    licenseWindow.show();
+    licenseWindow.focus();
+    return;
+  }
+
+  closeSplashWindow();
+
+  licenseWindow = new BrowserWindow({
+    width: 640,
+    height: 600,
+    resizable: true,
+    center: true,
+    autoHideMenuBar: true,
+    icon: getAppIcon(),
+    title: 'Activación de Licencia — POSComandex',
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      preload: path.join(__dirname, 'preload.js')
+    }
+  });
+
+  licenseWindow.loadFile(path.join(__dirname, 'electron', 'license.html'));
+  licenseWindow.on('closed', () => {
+    licenseWindow = null;
+    if (!mainWindow && !splashWindow && !setupWindow && !isQuitting) {
       app.quit();
     }
   });
@@ -157,6 +201,7 @@ function createMainWindow() {
     height: 800,
     fullscreen: true,
     autoHideMenuBar: true,
+    icon: getAppIcon(),
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -223,7 +268,18 @@ function refreshTrayMenu() {
   };
 
   const menuTemplate = [
-    { label: modeLabels[mode] || mode, enabled: false },
+    { label: modeLabels[mode] || mode, enabled: false }
+  ];
+
+  if (licenseManager.requiresLicenseForMode(mode)) {
+    const licInfo = licenseManager.validateStoredLicense();
+    const licLabel = licInfo.valid && licInfo.payload
+      ? `Licencia: ${licInfo.payload.cli} (${licInfo.payload.exp ? 'Vence ' + licInfo.payload.exp : 'Perpetua'})`
+      : 'Licencia: Sin activar';
+    menuTemplate.push({ label: licLabel, enabled: false });
+  }
+
+  menuTemplate.push(
     { type: 'separator' },
     {
       label: 'Abrir ventana',
@@ -231,17 +287,27 @@ function refreshTrayMenu() {
         if (mainWindow && !mainWindow.isDestroyed()) {
           mainWindow.show();
           mainWindow.focus();
+        } else if (licenseWindow && !licenseWindow.isDestroyed()) {
+          licenseWindow.show();
+          licenseWindow.focus();
         } else {
           openSetupWizardWindow();
         }
       }
     }
-  ];
+  );
 
   if (mode === 'servidor') {
     menuTemplate.push({
       label: 'Respaldar Base de Datos (.sql)...',
       click: () => handleBackupDialog()
+    });
+  }
+
+  if (licenseManager.requiresLicenseForMode(mode)) {
+    menuTemplate.push({
+      label: 'Licencia de POSComandex...',
+      click: () => openLicenseWindow()
     });
   }
 
@@ -301,6 +367,26 @@ function applyLoginItemSetting(cfg) {
 
 async function bootWithConfig(cfg) {
   activeConfig = cfg;
+
+  // Validar licencia obligatoria en Modo Servidor y Modo Cliente Web (100% offline)
+  try {
+    if (licenseManager.requiresLicenseForMode(cfg.mode)) {
+      const lic = licenseManager.validateStoredLicense();
+      if (!lic.valid) {
+        closeSplashWindow();
+        setupTray();
+        refreshTrayMenu();
+        openLicenseWindow();
+        return;
+      }
+    }
+  } catch (err) {
+    console.error('[Electron] Error al validar licencia:', err);
+    dialog.showErrorBox('Error de licencia', err.message || 'No se pudo verificar la licencia del equipo.');
+    openLicenseWindow();
+    return;
+  }
+
   applyLoginItemSetting(cfg);
   createSplashWindow();
   setupTray();
@@ -464,6 +550,45 @@ ipcMain.on('setup-cancel', () => {
   }
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.show();
+  }
+});
+
+ipcMain.handle('license-get-status', () => {
+  return licenseManager.validateStoredLicense();
+});
+
+ipcMain.handle('license-activate', async (_event, keyStr) => {
+  const result = licenseManager.activateLicense(keyStr);
+  if (!result.valid) {
+    return result;
+  }
+
+  const shouldBoot = !mainWindow || mainWindow.isDestroyed();
+  setTimeout(async () => {
+    if (licenseWindow && !licenseWindow.isDestroyed()) {
+      licenseWindow.destroy();
+      licenseWindow = null;
+    }
+    refreshTrayMenu();
+    if (shouldBoot && activeConfig) {
+      await bootWithConfig(activeConfig);
+    }
+  }, 900);
+
+  return result;
+});
+
+ipcMain.on('license-open-setup', () => {
+  openSetupWizardWindow();
+  if (licenseWindow && !licenseWindow.isDestroyed()) {
+    licenseWindow.destroy();
+    licenseWindow = null;
+  }
+});
+
+ipcMain.on('license-close', () => {
+  if (licenseWindow && !licenseWindow.isDestroyed()) {
+    licenseWindow.close();
   }
 });
 

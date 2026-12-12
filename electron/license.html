@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Activación de Licencia — POSComandex</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .lock-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+    h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    .subtitle { margin: 4px 0 0; font-size: 13px; color: #94a3b8; }
+
+    .status-active {
+      display: none;
+      background: rgba(22, 163, 74, 0.16);
+      border: 1px solid #16a34a;
+      color: #bbf7d0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      font-size: 13px;
+    }
+    .status-warning {
+      display: none;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid #d97706;
+      color: #fde68a;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 13px;
+    }
+
+    .box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 18px;
+    }
+    .box-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #94a3b8;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .mid-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .mid-value {
+      font-family: Consolas, Monaco, monospace;
+      font-size: 18px;
+      font-weight: 700;
+      color: #38bdf8;
+      letter-spacing: 1px;
+      user-select: all;
+    }
+    .hint {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 8px;
+      line-height: 1.45;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #e2e8f0;
+      margin-bottom: 8px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 92px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 12px;
+      resize: vertical;
+    }
+    textarea:focus {
+      outline: none;
+      border-color: #38bdf8;
+    }
+
+    .msg-error {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(220, 38, 38, 0.18);
+      border: 1px solid #dc2626;
+      color: #fecaca;
+      font-size: 13px;
+    }
+    .msg-ok {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(22, 163, 74, 0.2);
+      border: 1px solid #16a34a;
+      color: #dcfce7;
+      font-size: 13px;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 0;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-secondary { background: #334155; color: #e2e8f0; }
+    .btn-secondary:hover { background: #475569; }
+    .btn-copy {
+      padding: 7px 12px;
+      font-size: 12px;
+      background: #1e3a8a;
+      color: #dbeafe;
+      border: 1px solid #3b82f6;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .btn-copy:hover { background: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <div class="lock-badge">&#128274;</div>
+      <div>
+        <h1>Activación de POSComandex</h1>
+        <p class="subtitle">Licencia oficial vinculada a este equipo</p>
+      </div>
+    </div>
+
+    <div id="statusActive" class="status-active"></div>
+    <div id="statusWarning" class="status-warning"></div>
+
+    <div class="box">
+      <div class="box-label">Código de Equipo (Machine ID)</div>
+      <div class="mid-row">
+        <span id="machineIdText" class="mid-value">Cargando...</span>
+        <button id="btnCopy" class="btn-copy" type="button" onclick="copiarCodigo()">Copiar código</button>
+      </div>
+      <div class="hint">
+        Envía este código a tu proveedor para recibir tu clave de activación.
+        Las computadoras en <strong>Modo Cliente</strong> y tablets conectadas a este servidor no requieren licencia adicional.
+      </div>
+    </div>
+
+    <div>
+      <label for="licenseInput">Clave de Activación</label>
+      <textarea id="licenseInput" placeholder="Pega aquí tu clave completa (inicia con POSC1....)"></textarea>
+    </div>
+
+    <div id="msgError" class="msg-error"></div>
+    <div id="msgOk" class="msg-ok"></div>
+
+    <div class="actions">
+      <button id="btnSwitchMode" class="btn btn-secondary" type="button" onclick="cambiarModo()">
+        Cambiar modo de instalación
+      </button>
+      <div style="display:flex; gap:8px;">
+        <button id="btnClose" class="btn btn-secondary" type="button" style="display:none;" onclick="cerrarVentana()">
+          Cerrar
+        </button>
+        <button id="btnActivate" class="btn btn-primary" type="button" onclick="activar()">
+          Activar POSComandex
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentMachineId = '';
+
+    async function cargarEstado() {
+      try {
+        const info = await window.electronAPI.license.getStatus();
+        currentMachineId = info.machineId || '';
+        document.getElementById('machineIdText').textContent = currentMachineId || 'No disponible';
+
+        const activeBox = document.getElementById('statusActive');
+        const warnBox = document.getElementById('statusWarning');
+        const btnClose = document.getElementById('btnClose');
+        const btnSwitch = document.getElementById('btnSwitchMode');
+
+        if (info.valid && info.payload) {
+          const vigencia = info.payload.exp ? ('Vence: ' + info.payload.exp) : 'Licencia perpetua (Pago único)';
+          activeBox.innerHTML =
+            '<strong>Licencia activa:</strong> ' + esc(info.payload.cli) +
+            '<br><span>' + esc(vigencia) + '</span>';
+          activeBox.style.display = 'block';
+          warnBox.style.display = 'none';
+          btnClose.style.display = 'inline-block';
+          btnSwitch.style.display = 'none';
+        } else {
+          activeBox.style.display = 'none';
+          if (info.reason) {
+            warnBox.textContent = info.reason;
+            warnBox.style.display = 'block';
+          }
+          btnClose.style.display = 'none';
+          btnSwitch.style.display = 'inline-block';
+        }
+      } catch (err) {
+        mostrarError('Error al consultar estado de licencia: ' + (err.message || err));
+      }
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function mostrarError(msg) {
+      const e = document.getElementById('msgError');
+      const o = document.getElementById('msgOk');
+      o.style.display = 'none';
+      e.textContent = msg;
+      e.style.display = 'block';
+    }
+
+    function mostrarOk(msg) {
+      const e = document.getElementById('msgError');
+      const o = document.getElementById('msgOk');
+      e.style.display = 'none';
+      o.textContent = msg;
+      o.style.display = 'block';
+    }
+
+    function copiarCodigo() {
+      if (!currentMachineId) return;
+      navigator.clipboard.writeText(currentMachineId).then(() => {
+        const btn = document.getElementById('btnCopy');
+        btn.textContent = '¡Copiado!';
+        setTimeout(() => { btn.textContent = 'Copiar código'; }, 1800);
+      });
+    }
+
+    async function activar() {
+      const key = document.getElementById('licenseInput').value.trim();
+      if (!key) {
+        mostrarError('Pega tu clave de activación antes de continuar.');
+        return;
+      }
+
+      const btn = document.getElementById('btnActivate');
+      btn.disabled = true;
+      btn.textContent = 'Verificando...';
+
+      try {
+        const res = await window.electronAPI.license.activate(key);
+        if (!res || !res.valid) {
+          mostrarError((res && res.reason) || 'La clave de activación no es válida.');
+          btn.disabled = false;
+          btn.textContent = 'Activar POSComandex';
+          return;
+        }
+
+        mostrarOk('¡Licencia activada correctamente para "' + (res.payload?.cli || 'tu negocio') + '"! Iniciando sistema...');
+      } catch (err) {
+        mostrarError('No se pudo activar la licencia: ' + (err.message || err));
+        btn.disabled = false;
+        btn.textContent = 'Activar POSComandex';
+      }
+    }
+
+    function cambiarModo() {
+      window.electronAPI.license.openSetup();
+    }
+
+    function cerrarVentana() {
+      window.electronAPI.license.close();
+    }
+
+    cargarEstado();
+  </script>
+</body>
+</html>

@@ -5,6 +5,7 @@
 /dist-desktop
 /desktop-runtime
 /.runtime-cache
+/licencias-privado
 /tmp
 /out-tsc
 /bazel-out

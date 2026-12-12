@@ -1,12 +1,25 @@
 <nav class="navbar navbar-expand-lg navbar-light bg-light border-bottom px-3 py-2 shadow-sm">
   <div class="container-fluid p-0">
-    <div class="collapse navbar-collapse" id="navbarSupportedContent">
-      <ul class="navbar-nav me-auto mb-2 mb-lg-0 align-items-center">
+    <!-- Marca / Logo siempre visible (escritorio y móvil) -->
+    <a class="navbar-brand fw-semibold d-flex align-items-center gap-2 me-3 py-0"
+      [routerLink]="getHomeRoute()" (click)="cerrarMenu()" title="Inicio">
+      <img *ngIf="logoUrl && !logoError" [src]="logoUrl" [alt]="nombreNegocio" referrerpolicy="no-referrer"
+        (error)="logoError = true" style="height: 30px; width: 30px; object-fit: contain; border-radius: 6px;">
+      <span class="text-truncate" style="max-width: 170px;">{{ nombreNegocio }}</span>
+    </a>
+
+    <!-- Botón hamburguesa para celulares y tablets verticales -->
+    <button class="navbar-toggler border-0 shadow-none" type="button"
+      (click)="toggleMenu()" [attr.aria-expanded]="menuAbierto"
+      aria-controls="navbarSupportedContent" aria-label="Abrir menú de navegación">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" [class.show]="menuAbierto" id="navbarSupportedContent">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0 align-items-lg-center mt-2 mt-lg-0">
         <li class="nav-item" *ngIf="roleId === 1 || roleId === 2 || roleId === 3">
-          <a class="nav-link fw-semibold" routerLink="/panel/dashboard" title="Dashboard / Inicio">
-            <img *ngIf="logoUrl && !logoError" [src]="logoUrl" [alt]="nombreNegocio" referrerpolicy="no-referrer"
-              (error)="logoError = true" style="height: 30px; width: 30px; object-fit: contain; border-radius: 6px;">
-            <span class="text-truncate" style="max-width: 170px;">{{ nombreNegocio }}</span>
+          <a class="nav-link fw-semibold" routerLink="/panel/dashboard" (click)="cerrarMenu()">
+            <i class="bi bi-speedometer2 me-1 d-lg-none text-primary"></i>Inicio
           </a>
         </li>
         <li class="nav-item dropdown" *ngIf="roleId === 1 || roleId === 2 || roleId === 3">
@@ -15,11 +28,11 @@
             Ventas
           </a>
           <ul class="dropdown-menu shadow" aria-labelledby="navbarDropdownVentas">
-            <li><a class="dropdown-item" routerLink="/ventas"><i class="bi bi-cpu me-2 text-primary"></i>Punto de
+            <li><a class="dropdown-item" routerLink="/ventas" (click)="cerrarMenu()"><i class="bi bi-cpu me-2 text-primary"></i>Punto de
                 venta</a></li>
-            <li *ngIf="roleId === 1 || roleId === 2"><a class="dropdown-item" routerLink="/panel/ventas"><i
+            <li *ngIf="roleId === 1 || roleId === 2"><a class="dropdown-item" routerLink="/panel/ventas" (click)="cerrarMenu()"><i
                   class="bi bi-list-stars me-2 text-success"></i>Historial de Ventas</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/clientes"><i
+            <li><a class="dropdown-item" routerLink="/panel/clientes" (click)="cerrarMenu()"><i
                   class="bi bi-people me-2 text-info"></i>Clientes</a></li>
           </ul>
         </li>
@@ -29,17 +42,17 @@
             Comandas
           </a>
           <ul class="dropdown-menu shadow" aria-labelledby="navbarDropdownComandas">
-            <li><a class="dropdown-item" routerLink="/panel/comandero"><i
+            <li><a class="dropdown-item" routerLink="/panel/comandero" (click)="cerrarMenu()"><i
                   class="bi bi-journal-check me-2 text-primary"></i>Comandero / Mesas</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/preparacion"><i
+            <li><a class="dropdown-item" routerLink="/panel/preparacion" (click)="cerrarMenu()"><i
                   class="bi bi-fire me-2 text-danger"></i>Monitor de Preparación</a></li>
             <li *ngIf="roleId === 1 || roleId === 2 || roleId === 3"><a class="dropdown-item"
-                routerLink="/panel/reservaciones"><i
+                routerLink="/panel/reservaciones" (click)="cerrarMenu()"><i
                   class="bi bi-calendar2-check me-2 text-success"></i>Reservaciones</a></li>
           </ul>
         </li>
         <li class="nav-item" *ngIf="roleId === 4">
-          <a class="nav-link fw-semibold" routerLink="/panel/preparacion">
+          <a class="nav-link fw-semibold" routerLink="/panel/preparacion" (click)="cerrarMenu()">
             <i class="bi bi-fire text-danger me-1"></i>Monitor de Preparación
           </a>
         </li>
@@ -49,9 +62,9 @@
             Compras
           </a>
           <ul class="dropdown-menu shadow" aria-labelledby="navbarDropdownCompras">
-            <li><a class="dropdown-item" routerLink="/panel/compras"><i
+            <li><a class="dropdown-item" routerLink="/panel/compras" (click)="cerrarMenu()"><i
                   class="bi bi-bag me-2 text-primary"></i>Historial de Compras</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/proveedores"><i
+            <li><a class="dropdown-item" routerLink="/panel/proveedores" (click)="cerrarMenu()"><i
                   class="bi bi-truck me-2 text-warning"></i>Proveedores</a></li>
           </ul>
         </li>
@@ -61,13 +74,13 @@
             Inventario
           </a>
           <ul class="dropdown-menu shadow" aria-labelledby="navbarDropdownInventario">
-            <li><a class="dropdown-item" routerLink="/panel/productos"><i
+            <li><a class="dropdown-item" routerLink="/panel/productos" (click)="cerrarMenu()"><i
                   class="bi bi-box me-2 text-primary"></i>Productos</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/inventarios"><i
+            <li><a class="dropdown-item" routerLink="/panel/inventarios" (click)="cerrarMenu()"><i
                   class="bi bi-journal-text me-2 text-info"></i>Inventarios</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/mermas"><i
+            <li><a class="dropdown-item" routerLink="/panel/mermas" (click)="cerrarMenu()"><i
                   class="bi bi-trash3 me-2 text-danger"></i>Mermas</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/fabricaciones"><i
+            <li><a class="dropdown-item" routerLink="/panel/fabricaciones" (click)="cerrarMenu()"><i
                   class="bi bi-hammer me-2 text-warning"></i>Fabricación</a></li>
           </ul>
         </li>
@@ -77,15 +90,15 @@
             Administración
           </a>
           <ul class="dropdown-menu shadow" aria-labelledby="navbarDropdownAdmin">
-            <li><a class="dropdown-item" routerLink="/panel/promociones"><i
+            <li><a class="dropdown-item" routerLink="/panel/promociones" (click)="cerrarMenu()"><i
                   class="bi bi-tags me-2 text-danger"></i>Promociones</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/precios-cliente"><i
+            <li><a class="dropdown-item" routerLink="/panel/precios-cliente" (click)="cerrarMenu()"><i
                   class="bi bi-person-badge me-2 text-warning"></i>Precios Especiales</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/sesiones-caja"><i
+            <li><a class="dropdown-item" routerLink="/panel/sesiones-caja" (click)="cerrarMenu()"><i
                   class="bi bi-clock-history me-2 text-primary"></i>Sesiones de Caja</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/mesas"><i
+            <li><a class="dropdown-item" routerLink="/panel/mesas" (click)="cerrarMenu()"><i
                   class="bi bi-grid-3x3-gap me-2 text-success"></i>Mesas</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/secciones-preparacion"><i
+            <li><a class="dropdown-item" routerLink="/panel/secciones-preparacion" (click)="cerrarMenu()"><i
                   class="bi bi-grid-1x2 me-2 text-danger"></i>Secciones de Preparación</a></li>
           </ul>
         </li>
@@ -95,38 +108,38 @@
             Configuración
           </a>
           <ul class="dropdown-menu shadow" aria-labelledby="navbarDropdownConfig">
-            <li><a class="dropdown-item" routerLink="/panel/usuarios"><i
+            <li><a class="dropdown-item" routerLink="/panel/usuarios" (click)="cerrarMenu()"><i
                   class="bi bi-person-gear me-2 text-secondary"></i>Usuarios</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/sucursales"><i
+            <li><a class="dropdown-item" routerLink="/panel/sucursales" (click)="cerrarMenu()"><i
                   class="bi bi-shop me-2 text-primary"></i>Sucursales</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/cajas"><i class="bi bi-cash me-2 text-success"></i>Cajas</a>
+            <li><a class="dropdown-item" routerLink="/panel/cajas" (click)="cerrarMenu()"><i class="bi bi-cash me-2 text-success"></i>Cajas</a>
             </li>
-            <li><a class="dropdown-item" routerLink="/panel/canales-venta"><i
+            <li><a class="dropdown-item" routerLink="/panel/canales-venta" (click)="cerrarMenu()"><i
                   class="bi bi-sliders me-2 text-warning"></i>Canales de Venta</a></li>
             <li>
               <hr class="dropdown-divider">
             </li>
-            <li><a class="dropdown-item" routerLink="/panel/configuracion"><i
+            <li><a class="dropdown-item" routerLink="/panel/configuracion" (click)="cerrarMenu()"><i
                   class="bi bi-gear-wide-connected me-2 text-primary"></i>Configuración del Sistema</a></li>
           </ul>
         </li>
         <li class="nav-item" *ngIf="roleId === 1 || roleId === 2">
-          <a class="nav-link fw-semibold" routerLink="/panel/reportes">Reportes</a>
+          <a class="nav-link fw-semibold" routerLink="/panel/reportes" (click)="cerrarMenu()">Reportes</a>
         </li>
       </ul>
 
       <!-- Lado derecho: Sucursal y Cerrar Sesión -->
-      <ul class="navbar-nav ms-auto align-items-center">
-        <li class="nav-item dropdown me-3" *ngIf="sucursalNombre">
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-2 pt-2 pt-lg-0 border-top border-lg-0 mt-2 mt-lg-0">
+        <li class="nav-item dropdown me-lg-2" *ngIf="sucursalNombre">
           <!-- Si tiene más de una sucursal, mostramos el dropdown interactivo -->
           <ng-container *ngIf="userSucursales.length > 1; else unicaSucursal">
-            <a class="nav-link dropdown-toggle btn btn-light border d-flex align-items-center px-3 py-2 rounded-pill shadow-sm fw-semibold text-dark"
+            <a class="nav-link dropdown-toggle btn btn-light border d-inline-flex align-items-center px-3 py-2 rounded-pill shadow-sm fw-semibold text-dark"
               id="navbarDropdownSucursal" role="button" data-bs-toggle="dropdown" aria-expanded="false"
               style="cursor: pointer;" title="Cambiar de sucursal">
               <i class="fa-solid fa-store text-primary me-2"></i>
               <span>{{ sucursalNombre }}</span>
             </a>
-            <ul class="dropdown-menu dropdown-menu-end shadow border-0" aria-labelledby="navbarDropdownSucursal"
+            <ul class="dropdown-menu dropdown-menu-lg-end shadow border-0" aria-labelledby="navbarDropdownSucursal"
               style="min-width: 200px; border-radius: 12px; margin-top: 8px;">
               <li>
                 <h6 class="dropdown-header text-uppercase fs-7 fw-bold text-secondary">Mis Sucursales</h6>
@@ -136,7 +149,7 @@
               </li>
               <li *ngFor="let suc of userSucursales">
                 <a class="dropdown-item d-flex align-items-center justify-content-between py-2 px-3"
-                  (click)="cambiarSucursal(suc)" [class.active]="suc.sucursal === sucursalNombre"
+                  (click)="cambiarSucursal(suc); cerrarMenu()" [class.active]="suc.sucursal === sucursalNombre"
                   style="cursor: pointer; border-radius: 8px;">
                   <span>
                     <i class="fa-solid fa-store me-2" [class.text-white]="suc.sucursal === sucursalNombre"></i>
@@ -151,14 +164,14 @@
           </ng-container>
           <!-- Si solo tiene una sucursal, mostramos un badge estático y limpio -->
           <ng-template #unicaSucursal>
-            <span class="badge bg-secondary py-2 px-3 fw-semibold rounded-pill d-flex align-items-center shadow-sm">
+            <span class="badge bg-secondary py-2 px-3 fw-semibold rounded-pill d-inline-flex align-items-center shadow-sm">
               <i class="fa-solid fa-store me-2"></i> {{ sucursalNombre }}
             </span>
           </ng-template>
         </li>
         <li class="nav-item">
-          <button class="btn btn-outline-danger btn-sm d-flex align-items-center px-3 py-2 rounded-pill shadow-sm"
-            (click)="logout()" title="Cerrar sesión de usuario">
+          <button class="btn btn-outline-danger btn-sm d-inline-flex align-items-center px-3 py-2 rounded-pill shadow-sm"
+            (click)="cerrarMenu(); logout()" title="Cerrar sesión de usuario">
             <i class="fa-solid fa-right-from-bracket me-2"></i>
             <span class="fw-semibold">Cerrar Sesión</span>
           </button>

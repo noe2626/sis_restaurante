@@ -955,7 +955,9 @@ export class VentasComponent implements OnInit, OnDestroy{
         cantidad: item.cantidad,
         precio: item.precio,
         promocion: item.promocion,
-        total: item.subtotal
+        total: item.subtotal,
+        idAutorizadorPrecio: item.idAutorizadorPrecio || null,
+        precioAnterior: item.precioAnteriorAutorizado ?? null
       }))
     };
 
@@ -1221,11 +1223,16 @@ export class VentasComponent implements OnInit, OnDestroy{
     }).then((result) => {
       if (result.isConfirmed && result.value) {
         const { user, password, price } = result.value;
+        const precioAntes = Number(item.precio) || 0;
         this.authService.autorizarPrecio({ user, password }).subscribe({
           next: (res: any) => {
             if (res.success) {
+              if (item.precioAnteriorAutorizado === undefined || item.precioAnteriorAutorizado === null) {
+                item.precioAnteriorAutorizado = precioAntes;
+              }
               item.precio = price;
               item.precioAutorizado = true;
+              item.idAutorizadorPrecio = res.autorizador_id || null;
               item.promocion = '';
               item.subtotal = item.cantidad * price;
               this.calcularTotal();

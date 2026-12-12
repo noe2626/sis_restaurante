@@ -14,7 +14,9 @@
     "prepare-runtime": "powershell -ExecutionPolicy Bypass -File ./preparar-runtime.ps1",
     "prepare-runtime:download": "powershell -ExecutionPolicy Bypass -File ./preparar-runtime.ps1 -ForceDownload",
     "dist": "ng build --base-href ./ && electron-builder",
-    "dist-all-in-one": "powershell -ExecutionPolicy Bypass -File ./preparar-runtime.ps1 && ng build --base-href ./ && electron-builder"
+    "dist-all-in-one": "powershell -ExecutionPolicy Bypass -File ./preparar-runtime.ps1 && ng build --base-href ./ && electron-builder",
+    "licencia:ui": "node tools/generar-licencia.js --ui",
+    "licencia:cli": "node tools/generar-licencia.js"
   },
   "private": true,
   "build": {
@@ -59,9 +61,13 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "installerIcon": "src/assets/images/IconoPC.ico",
+      "uninstallerIcon": "src/assets/images/IconoPC.ico",
+      "installerHeaderIcon": "src/assets/images/IconoPC.ico"
     },
     "win": {
+      "icon": "src/assets/images/IconoPC.ico",
       "target": [
         "nsis"
       ]
