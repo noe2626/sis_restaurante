@@ -1,31 +1,31 @@
-<nav class="navbar navbar-dark bg-primary navbar-expand-lg px-3">
-    <div class="container-fluid">
-        <div class="d-flex align-items-center">
-            <button class="btn btn-outline-light me-2" style="width: 42px; height: 42px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;" routerLink="/panel/dashboard">
-                <i class="fa-solid fa-house" style="font-size: 1.1rem;"></i>
+<div class="dropdown d-inline-block">
+    <button class="btn btn-sm dropdown-toggle fw-semibold rounded-pill px-3"
+            type="button"
+            id="posCajaDropdown"
+            data-bs-toggle="dropdown"
+            aria-expanded="false"
+            style="background: #0B1E3D; color: #ffffff; border: none;">
+        <i class="bi bi-cash-stack me-1 text-warning"></i>Caja
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-1" aria-labelledby="posCajaDropdown" style="min-width: 190px; border-radius: 10px; padding: 6px;">
+        <li>
+            <button class="dropdown-item rounded-2 py-2 d-flex align-items-center gap-2 fw-semibold" type="button" (click)="depositarAlert()">
+                <i class="bi bi-arrow-down-circle-fill text-success"></i> Depositar
             </button>
-            <a class="navbar-brand fw-bold" style="margin-left: 10px;">Punto de venta</a>
-        </div>
-        
-        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navCajaContent" aria-controls="navCajaContent" aria-expanded="false" aria-label="Toggle navigation">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-
-        <div class="collapse navbar-collapse justify-content-end" id="navCajaContent">
-            <div class="d-flex flex-column flex-lg-row gap-2 mt-2 mt-lg-0">
-                <button class="btn btn-primary my-2 my-sm-0 btn-outline-success"
-            style="margin-right: 20px; width: 150px; color: white; border-color: white;" type="button"
-            (click)="depositarAlert()">Depositar</button>
-        <button class="btn btn-primary my-2 my-sm-0 btn-outline-success"
-            style="margin-right: 20px; width: 150px; color: white; border-color: white;" type="button"
-            (click)="retirarAlert()">Retirar</button>
-        <button class="btn btn-primary my-2 my-sm-0 btn-outline-secondary"
-            style="margin-right: 20px; width: 150px; color: white; border-color: white;" type="button"
-            (click)="alertCerrarSesion()">Cerrar Caja</button>
-            </div>
-        </div>
-    </div>
-</nav>
+        </li>
+        <li>
+            <button class="dropdown-item rounded-2 py-2 d-flex align-items-center gap-2 fw-semibold" type="button" (click)="retirarAlert()">
+                <i class="bi bi-arrow-up-circle-fill text-warning"></i> Retirar
+            </button>
+        </li>
+        <li><hr class="dropdown-divider my-1"></li>
+        <li>
+            <button class="dropdown-item rounded-2 py-2 d-flex align-items-center gap-2 fw-semibold text-danger" type="button" (click)="alertCerrarSesion()">
+                <i class="bi bi-lock-fill"></i> Cerrar Caja
+            </button>
+        </li>
+    </ul>
+</div>
 
 <!-- Modal de Arqueo y Cierre de Caja -->
 <div class="modal fade" id="arqueoModal" tabindex="-1" role="dialog" aria-labelledby="arqueoModalLabel"

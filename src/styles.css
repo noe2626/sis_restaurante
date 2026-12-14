@@ -58,30 +58,97 @@ body{
 
 
 :root {
-  /* Marca (Inspirada en el Logo) */
-  --color-primary: #D92525;       /* Rojo Fuego */
-  --color-secondary: #E65F00;     /* Naranja Brasa */
-  --color-accent: #C47D1A;        /* Oro Ahumado */
-  
+  /* Marca POSComandex (Azul Marino + Naranja Vibrante) */
+  --pcx-navy: #0B1E3D;
+  --pcx-navy-dark: #071429;
+  --pcx-navy-mid: #132D58;
+  --pcx-navy-hover: #183666;
+  --pcx-orange: #F97316;
+  --pcx-orange-bright: #FF9500;
+  --pcx-orange-dark: #EA580C;
+
+  /* Compatibilidad variables previas */
+  --color-primary: #0B1E3D;
+  --color-secondary: #F97316;
+  --color-accent: #FF9500;
+
   /* Fondos y Superficies */
-  --color-bg: #FAF9F6;            /* Humo Claro */
-  --color-surface: #FFFFFF;       /* Blanco */
-  --color-border: #E4E4E7;        /* Ceniza Suave */
-  
+  --color-bg: #F3F6FA;
+  --color-surface: #FFFFFF;
+  --color-border: #E2E8F0;
+
   /* Textos */
-  --color-text-main: #1C1917;     /* Carbón */
-  --color-text-muted: #71717A;    /* Ceniza Oscuro */
-  
+  --color-text-main: #0F172A;
+  --color-text-muted: #64748B;
+
   /* Acciones del Sistema */
-  --color-success: #10B981;       /* Verde Éxito */
-  --color-danger: #EF4444;        /* Rojo Alerta */
-  --color-warning: #F59E0B;       /* Amarillo Advertencia */
+  --color-success: #16A34A;
+  --color-danger: #DC2626;
+  --color-warning: #F59E0B;
 }
+
 /* Aplicación base */
 body {
   background-color: var(--color-bg);
   color: var(--color-text-main);
-  font-family: 'Outfit', 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* Botones y controles armonizados con la paleta POSComandex */
+.btn-pcx-navy {
+  background-color: var(--pcx-navy) !important;
+  border-color: var(--pcx-navy) !important;
+  color: #ffffff !important;
+}
+.btn-pcx-navy:hover:not(:disabled) {
+  background-color: var(--pcx-navy-mid) !important;
+  border-color: var(--pcx-navy-mid) !important;
+}
+
+.btn-pcx-orange {
+  background: linear-gradient(135deg, var(--pcx-orange-bright), var(--pcx-orange)) !important;
+  border: none !important;
+  color: #ffffff !important;
+}
+.btn-pcx-orange:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--pcx-orange), var(--pcx-orange-dark)) !important;
+  color: #ffffff !important;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 0.2rem rgba(11, 30, 61, 0.14);
+}
+
+.ng-select-bootstrap.ng-select-opened {
+  border-color: #2563eb;
+  outline: 0;
+  box-shadow: 0 0 0 0.2rem rgba(11, 30, 61, 0.14);
+}
+
+/* Scrollbars modernos y uniformes en reportes, tablas, modales y contenedores internos */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
 }
 
 /* ==========================================================================
@@ -123,7 +190,11 @@ body {
   /* Ocultar elementos innecesarios de navegación, filtros y botones */
   .hide-on-print,
   nav,
-  app-nav-bar,
+  .pcx-topbar,
+  .pcx-sidebar,
+  .pcx-drawer-backdrop,
+  .pcx-bottom-wave,
+  .pcx-submenu-popover,
   .nav-pills,
   .sidebar-wrapper,
   .collapse-toggle-btn,
@@ -134,9 +205,25 @@ body {
   .filter-header-row,
   .spinner-border,
   .text-center.py-5,
-  .toggle-header,
-  app-nav-bar {
+  .toggle-header {
     display: none !important;
+  }
+
+  /* Asegurar que el contenido dentro de app-nav-bar (ng-content) SÍ imprima a ancho completo */
+  app-nav-bar,
+  .pcx-shell,
+  .pcx-body-wrap,
+  .pcx-main-stage {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
   }
 
   /* Ocultar títulos de cabecera redundantes y botones dentro de los reportes hijos */

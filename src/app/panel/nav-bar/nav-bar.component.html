@@ -1,182 +1,192 @@
-<nav class="navbar navbar-expand-lg navbar-light bg-light border-bottom px-3 py-2 shadow-sm">
-  <div class="container-fluid p-0">
-    <!-- Marca / Logo siempre visible (escritorio y móvil) -->
-    <a class="navbar-brand fw-semibold d-flex align-items-center gap-2 me-3 py-0"
-      [routerLink]="getHomeRoute()" (click)="cerrarMenu()" title="Inicio">
-      <img *ngIf="logoUrl && !logoError" [src]="logoUrl" [alt]="nombreNegocio" referrerpolicy="no-referrer"
-        (error)="logoError = true" style="height: 30px; width: 30px; object-fit: contain; border-radius: 6px;">
-      <span class="text-truncate" style="max-width: 170px;">{{ nombreNegocio }}</span>
-    </a>
+<div class="pcx-shell">
+  <!-- CABECERA SUPERIOR AZUL MARINO CON ONDA NARANJA -->
+  <header class="pcx-topbar">
+    <div class="pcx-topbar-left">
+      <button class="pcx-mobile-toggle d-lg-none" type="button" (click)="toggleMenu()" aria-label="Abrir menú">
+        <i class="bi" [ngClass]="menuAbierto ? 'bi-x-lg' : 'bi-list'"></i>
+      </button>
 
-    <!-- Botón hamburguesa para celulares y tablets verticales -->
-    <button class="navbar-toggler border-0 shadow-none" type="button"
-      (click)="toggleMenu()" [attr.aria-expanded]="menuAbierto"
-      aria-controls="navbarSupportedContent" aria-label="Abrir menú de navegación">
-      <span class="navbar-toggler-icon"></span>
-    </button>
+      <a class="pcx-brand" [routerLink]="getHomeRoute()" (click)="cerrarMenu()" [title]="nombreNegocio">
+        <img *ngIf="logoUrl && !logoError" [src]="logoUrl" [alt]="nombreNegocio" referrerpolicy="no-referrer"
+          (error)="logoError = true" class="pcx-brand-logo">
+        <span *ngIf="!logoUrl || logoError" class="pcx-brand-badge">
+          <i class="bi bi-shop-window"></i>
+        </span>
+        <span class="pcx-brand-name" *ngIf="esMarcaPosComandex">
+          <span class="pcx-brand-white">POS</span><span class="pcx-brand-orange">Comandex</span>
+        </span>
+        <span class="pcx-brand-name text-truncate" *ngIf="!esMarcaPosComandex">
+          <span class="pcx-brand-white">{{ nombreNegocio }}</span>
+        </span>
+      </a>
 
-    <div class="collapse navbar-collapse" [class.show]="menuAbierto" id="navbarSupportedContent">
-      <ul class="navbar-nav me-auto mb-2 mb-lg-0 align-items-lg-center mt-2 mt-lg-0">
-        <li class="nav-item" *ngIf="roleId === 1 || roleId === 2 || roleId === 3">
-          <a class="nav-link fw-semibold" routerLink="/panel/dashboard" (click)="cerrarMenu()">
-            <i class="bi bi-speedometer2 me-1 d-lg-none text-primary"></i>Inicio
-          </a>
-        </li>
-        <li class="nav-item dropdown" *ngIf="roleId === 1 || roleId === 2 || roleId === 3">
-          <a class="nav-link dropdown-toggle fw-semibold" id="navbarDropdownVentas" role="button"
-            data-bs-toggle="dropdown" aria-expanded="false">
-            Ventas
-          </a>
-          <ul class="dropdown-menu shadow" aria-labelledby="navbarDropdownVentas">
-            <li><a class="dropdown-item" routerLink="/ventas" (click)="cerrarMenu()"><i class="bi bi-cpu me-2 text-primary"></i>Punto de
-                venta</a></li>
-            <li *ngIf="roleId === 1 || roleId === 2"><a class="dropdown-item" routerLink="/panel/ventas" (click)="cerrarMenu()"><i
-                  class="bi bi-list-stars me-2 text-success"></i>Historial de Ventas</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/clientes" (click)="cerrarMenu()"><i
-                  class="bi bi-people me-2 text-info"></i>Clientes</a></li>
-          </ul>
-        </li>
-        <li class="nav-item dropdown" *ngIf="roleId === 1 || roleId === 2 || roleId === 3 || roleId === 5">
-          <a class="nav-link dropdown-toggle fw-semibold" id="navbarDropdownComandas" role="button"
-            data-bs-toggle="dropdown" aria-expanded="false">
-            Comandas
-          </a>
-          <ul class="dropdown-menu shadow" aria-labelledby="navbarDropdownComandas">
-            <li><a class="dropdown-item" routerLink="/panel/comandero" (click)="cerrarMenu()"><i
-                  class="bi bi-journal-check me-2 text-primary"></i>Comandero / Mesas</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/preparacion" (click)="cerrarMenu()"><i
-                  class="bi bi-fire me-2 text-danger"></i>Monitor de Preparación</a></li>
-            <li *ngIf="roleId === 1 || roleId === 2 || roleId === 3"><a class="dropdown-item"
-                routerLink="/panel/reservaciones" (click)="cerrarMenu()"><i
-                  class="bi bi-calendar2-check me-2 text-success"></i>Reservaciones</a></li>
-          </ul>
-        </li>
-        <li class="nav-item" *ngIf="roleId === 4">
-          <a class="nav-link fw-semibold" routerLink="/panel/preparacion" (click)="cerrarMenu()">
-            <i class="bi bi-fire text-danger me-1"></i>Monitor de Preparación
-          </a>
-        </li>
-        <li class="nav-item dropdown" *ngIf="roleId === 1 || roleId === 2">
-          <a class="nav-link dropdown-toggle fw-semibold" id="navbarDropdownCompras" role="button"
-            data-bs-toggle="dropdown" aria-expanded="false">
-            Compras
-          </a>
-          <ul class="dropdown-menu shadow" aria-labelledby="navbarDropdownCompras">
-            <li><a class="dropdown-item" routerLink="/panel/compras" (click)="cerrarMenu()"><i
-                  class="bi bi-bag me-2 text-primary"></i>Historial de Compras</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/proveedores" (click)="cerrarMenu()"><i
-                  class="bi bi-truck me-2 text-warning"></i>Proveedores</a></li>
-          </ul>
-        </li>
-        <li class="nav-item dropdown" *ngIf="roleId === 1 || roleId === 2">
-          <a class="nav-link dropdown-toggle fw-semibold" id="navbarDropdownInventario" role="button"
-            data-bs-toggle="dropdown" aria-expanded="false">
-            Inventario
-          </a>
-          <ul class="dropdown-menu shadow" aria-labelledby="navbarDropdownInventario">
-            <li><a class="dropdown-item" routerLink="/panel/productos" (click)="cerrarMenu()"><i
-                  class="bi bi-box me-2 text-primary"></i>Productos</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/inventarios" (click)="cerrarMenu()"><i
-                  class="bi bi-journal-text me-2 text-info"></i>Inventarios</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/mermas" (click)="cerrarMenu()"><i
-                  class="bi bi-trash3 me-2 text-danger"></i>Mermas</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/fabricaciones" (click)="cerrarMenu()"><i
-                  class="bi bi-hammer me-2 text-warning"></i>Fabricación</a></li>
-          </ul>
-        </li>
-        <li class="nav-item dropdown" *ngIf="roleId === 1 || roleId === 2">
-          <a class="nav-link dropdown-toggle fw-semibold" id="navbarDropdownAdmin" role="button"
-            data-bs-toggle="dropdown" aria-expanded="false">
-            Administración
-          </a>
-          <ul class="dropdown-menu shadow" aria-labelledby="navbarDropdownAdmin">
-            <li><a class="dropdown-item" routerLink="/panel/promociones" (click)="cerrarMenu()"><i
-                  class="bi bi-tags me-2 text-danger"></i>Promociones</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/precios-cliente" (click)="cerrarMenu()"><i
-                  class="bi bi-person-badge me-2 text-warning"></i>Precios Especiales</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/sesiones-caja" (click)="cerrarMenu()"><i
-                  class="bi bi-clock-history me-2 text-primary"></i>Sesiones de Caja</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/mesas" (click)="cerrarMenu()"><i
-                  class="bi bi-grid-3x3-gap me-2 text-success"></i>Mesas</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/secciones-preparacion" (click)="cerrarMenu()"><i
-                  class="bi bi-grid-1x2 me-2 text-danger"></i>Secciones de Preparación</a></li>
-          </ul>
-        </li>
-        <li class="nav-item dropdown" *ngIf="roleId === 1">
-          <a class="nav-link dropdown-toggle fw-semibold" id="navbarDropdownConfig" role="button"
-            data-bs-toggle="dropdown" aria-expanded="false">
-            Configuración
-          </a>
-          <ul class="dropdown-menu shadow" aria-labelledby="navbarDropdownConfig">
-            <li><a class="dropdown-item" routerLink="/panel/usuarios" (click)="cerrarMenu()"><i
-                  class="bi bi-person-gear me-2 text-secondary"></i>Usuarios</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/sucursales" (click)="cerrarMenu()"><i
-                  class="bi bi-shop me-2 text-primary"></i>Sucursales</a></li>
-            <li><a class="dropdown-item" routerLink="/panel/cajas" (click)="cerrarMenu()"><i class="bi bi-cash me-2 text-success"></i>Cajas</a>
+      <span class="pcx-divider d-none d-xl-inline-block"></span>
+      <span class="pcx-subtitle d-none d-xl-inline-block text-truncate">{{ subtituloSistema }}</span>
+    </div>
+
+    <div class="pcx-topbar-right">
+      <!-- Sucursal -->
+      <div class="dropdown" *ngIf="sucursalNombre">
+        <ng-container *ngIf="userSucursales.length > 1; else unicaSucursalTop">
+          <button class="pcx-top-chip dropdown-toggle" id="pcxSucursalMenu" type="button" data-bs-toggle="dropdown"
+            aria-expanded="false" title="Cambiar de sucursal">
+            <i class="bi bi-shop text-warning"></i>
+            <span class="d-none d-sm-inline text-truncate" style="max-width: 165px;">{{ sucursalNombre }}</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 pcx-top-dropdown"
+            aria-labelledby="pcxSucursalMenu">
+            <li>
+              <h6 class="dropdown-header text-uppercase small fw-bold text-secondary">Mis Sucursales</h6>
             </li>
-            <li><a class="dropdown-item" routerLink="/panel/canales-venta" (click)="cerrarMenu()"><i
-                  class="bi bi-sliders me-2 text-warning"></i>Canales de Venta</a></li>
             <li>
               <hr class="dropdown-divider">
             </li>
-            <li><a class="dropdown-item" routerLink="/panel/configuracion" (click)="cerrarMenu()"><i
-                  class="bi bi-gear-wide-connected me-2 text-primary"></i>Configuración del Sistema</a></li>
+            <li *ngFor="let suc of userSucursales">
+              <a class="dropdown-item d-flex align-items-center justify-content-between py-2 px-3"
+                (click)="cambiarSucursal(suc)" [class.active]="suc.sucursal === sucursalNombre"
+                style="cursor: pointer;">
+                <span><i class="bi bi-shop me-2"></i>{{ suc.sucursal }}</span>
+                <i *ngIf="suc.sucursal === sucursalNombre" class="bi bi-check-lg ms-2"></i>
+              </a>
+            </li>
           </ul>
-        </li>
-        <li class="nav-item" *ngIf="roleId === 1 || roleId === 2">
-          <a class="nav-link fw-semibold" routerLink="/panel/reportes" (click)="cerrarMenu()">Reportes</a>
-        </li>
-      </ul>
+        </ng-container>
+        <ng-template #unicaSucursalTop>
+          <span class="pcx-top-chip pcx-top-chip-static">
+            <i class="bi bi-shop text-warning"></i>
+            <span class="d-none d-sm-inline text-truncate" style="max-width: 165px;">{{ sucursalNombre }}</span>
+          </span>
+        </ng-template>
+      </div>
 
-      <!-- Lado derecho: Sucursal y Cerrar Sesión -->
-      <ul class="navbar-nav ms-auto align-items-lg-center gap-2 pt-2 pt-lg-0 border-top border-lg-0 mt-2 mt-lg-0">
-        <li class="nav-item dropdown me-lg-2" *ngIf="sucursalNombre">
-          <!-- Si tiene más de una sucursal, mostramos el dropdown interactivo -->
-          <ng-container *ngIf="userSucursales.length > 1; else unicaSucursal">
-            <a class="nav-link dropdown-toggle btn btn-light border d-inline-flex align-items-center px-3 py-2 rounded-pill shadow-sm fw-semibold text-dark"
-              id="navbarDropdownSucursal" role="button" data-bs-toggle="dropdown" aria-expanded="false"
-              style="cursor: pointer;" title="Cambiar de sucursal">
-              <i class="fa-solid fa-store text-primary me-2"></i>
-              <span>{{ sucursalNombre }}</span>
-            </a>
-            <ul class="dropdown-menu dropdown-menu-lg-end shadow border-0" aria-labelledby="navbarDropdownSucursal"
-              style="min-width: 200px; border-radius: 12px; margin-top: 8px;">
-              <li>
-                <h6 class="dropdown-header text-uppercase fs-7 fw-bold text-secondary">Mis Sucursales</h6>
-              </li>
-              <li>
-                <hr class="dropdown-divider">
-              </li>
-              <li *ngFor="let suc of userSucursales">
-                <a class="dropdown-item d-flex align-items-center justify-content-between py-2 px-3"
-                  (click)="cambiarSucursal(suc); cerrarMenu()" [class.active]="suc.sucursal === sucursalNombre"
-                  style="cursor: pointer; border-radius: 8px;">
-                  <span>
-                    <i class="fa-solid fa-store me-2" [class.text-white]="suc.sucursal === sucursalNombre"></i>
-                    {{ suc.sucursal }}
-                  </span>
-                  <i *ngIf="suc.sucursal === sucursalNombre" class="fa-solid fa-check ms-2"
-                    [class.text-white]="suc.sucursal === sucursalNombre"
-                    [class.text-success]="suc.sucursal !== sucursalNombre"></i>
-                </a>
-              </li>
-            </ul>
-          </ng-container>
-          <!-- Si solo tiene una sucursal, mostramos un badge estático y limpio -->
-          <ng-template #unicaSucursal>
-            <span class="badge bg-secondary py-2 px-3 fw-semibold rounded-pill d-inline-flex align-items-center shadow-sm">
-              <i class="fa-solid fa-store me-2"></i> {{ sucursalNombre }}
-            </span>
-          </ng-template>
-        </li>
-        <li class="nav-item">
-          <button class="btn btn-outline-danger btn-sm d-inline-flex align-items-center px-3 py-2 rounded-pill shadow-sm"
-            (click)="cerrarMenu(); logout()" title="Cerrar sesión de usuario">
-            <i class="fa-solid fa-right-from-bracket me-2"></i>
-            <span class="fw-semibold">Cerrar Sesión</span>
-          </button>
-        </li>
-      </ul>
+      <span class="pcx-divider d-none d-sm-inline-block" *ngIf="sucursalNombre"></span>
+
+      <!-- Usuario / Rol + Cerrar sesión -->
+      <div class="dropdown">
+        <button class="pcx-top-chip dropdown-toggle" id="pcxUserMenu" type="button" data-bs-toggle="dropdown"
+          aria-expanded="false" title="Cuenta de usuario">
+          <i class="bi bi-person-circle"></i>
+          <span class="d-none d-md-inline text-truncate" style="max-width: 145px;">{{ userName || roleLabel }}</span>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 pcx-top-dropdown" aria-labelledby="pcxUserMenu">
+          <li class="px-3 py-2">
+            <div class="fw-bold text-dark small">{{ userName || roleLabel }}</div>
+            <div class="text-muted" style="font-size: 0.75rem;">{{ roleLabel }}</div>
+          </li>
+          <li>
+            <hr class="dropdown-divider my-1">
+          </li>
+          <li>
+            <button class="dropdown-item text-danger fw-semibold py-2 px-3 d-flex align-items-center gap-2"
+              type="button" (click)="logout()">
+              <i class="bi bi-power"></i> Cerrar Sesión
+            </button>
+          </li>
+        </ul>
+      </div>
     </div>
+
+    <!-- Curva decorativa naranja inferior derecha (firma visual POSComandex) -->
+    <svg class="pcx-topbar-wave" viewBox="0 0 600 22" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,22 C240,22 420,2 600,0 L600,22 Z" fill="url(#pcxOrangeWave)"></path>
+      <defs>
+        <linearGradient id="pcxOrangeWave" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#EA580C" />
+          <stop offset="55%" stop-color="#F97316" />
+          <stop offset="100%" stop-color="#FF9F0A" />
+        </linearGradient>
+      </defs>
+    </svg>
+  </header>
+
+  <!-- CUERPO: SIDEBAR IZQUIERDO + LIENZO BLANCO REDONDEADO -->
+  <div class="pcx-body-wrap">
+    <!-- Fondo oscuro táctil para menú móvil -->
+    <div class="pcx-drawer-backdrop d-lg-none" *ngIf="menuAbierto" (click)="cerrarMenu()"></div>
+
+    <!-- Menú lateral vertical azul marino -->
+    <aside class="pcx-sidebar" [class.mobile-open]="menuAbierto">
+      <div class="pcx-sidebar-items">
+        <ng-container *ngFor="let item of navItems">
+          <button *ngIf="item.key !== 'config'" type="button" class="pcx-nav-btn" [class.active]="isGroupActive(item) || openSubmenuKey === item.key"
+            (click)="onNavGroupClick(item, $event)" [title]="item.label">
+            <i class="bi {{ item.icon }} pcx-nav-icon"></i>
+            <span class="pcx-nav-label">{{ item.label }}</span>
+            <i *ngIf="item.children?.length" class="bi bi-chevron-right pcx-nav-caret d-lg-none"
+              [class.rotated]="openSubmenuKey === item.key"></i>
+          </button>
+
+          <!-- Submenú inline solo en móvil (dentro del drawer) -->
+          <div class="pcx-mobile-submenu d-lg-none" *ngIf="item.children?.length && openSubmenuKey === item.key">
+            <button type="button" *ngFor="let sub of item.children" class="pcx-mobile-subitem"
+              [class.active]="isSubRouteActive(sub.route)" (click)="navigateSubItem(sub.route)">
+              <i class="bi {{ sub.icon }} me-2"></i>
+              <span>{{ sub.label }}</span>
+            </button>
+          </div>
+        </ng-container>
+      </div>
+
+      <div class="pcx-sidebar-footer">
+        <button type="button" class="pcx-nav-btn" [class.active]="" (click)="onNavGroupClick({
+        key: 'config',
+        label: 'Config.',
+        icon: 'bi-gear-fill',
+        matchPrefixes: ['/panel/usuarios', '/panel/sucursales', '/panel/cajas', '/panel/canales-venta', '/panel/configuracion'],
+        children: [
+          { label: 'Usuarios', route: '/panel/usuarios', icon: 'bi-person-gear', iconColor: '#475569' },
+          { label: 'Sucursales', route: '/panel/sucursales', icon: 'bi-shop', iconColor: '#2563eb' },
+          { label: 'Cajas', route: '/panel/cajas', icon: 'bi-cash-stack', iconColor: '#16a34a' },
+          { label: 'Canales de Venta', route: '/panel/canales-venta', icon: 'bi-sliders', iconColor: '#d97706' },
+          { label: 'Configuración del Sistema', route: '/panel/configuracion', icon: 'bi-gear-wide-connected', iconColor: '#0b1e3d' }
+        ]
+      }, $event)" [title]="'Config.'">
+          <i class="bi bi-gear-fill pcx-nav-icon"></i>
+          <span class="pcx-nav-label">Config.</span>
+          <i class="bi bi-chevron-right pcx-nav-caret d-lg-none" [class.rotated]="openSubmenuKey === 'config'"></i>
+        </button>
+
+        <!-- Submenú inline solo en móvil (dentro del drawer) -->
+        <!--<div class="pcx-mobile-submenu d-lg-none" *ngIf="item.children?.length && openSubmenuKey === 'config'">
+            <button type="button" *ngFor="let sub of item.children"
+              class="pcx-mobile-subitem"
+              [class.active]="isSubRouteActive(sub.route)"
+              (click)="navigateSubItem(sub.route)">
+              <i class="bi {{ sub.icon }} me-2"></i>
+              <span>{{ sub.label }}</span>
+            </button>
+          </div>-->
+        <button type="button" class="pcx-nav-btn pcx-nav-logout" (click)="logout()" title="Cerrar Sesión">
+          <i class="bi bi-power pcx-nav-icon"></i>
+          <span class="pcx-nav-label">Salir</span>
+        </button>
+        <div class="pcx-sidebar-watermark d-none d-lg-flex" aria-hidden="true">P</div>
+      </div>
+    </aside>
+
+    <!-- Submenú flotante elegante en escritorio (al hacer clic en un grupo) -->
+    <div class="pcx-submenu-popover d-none d-lg-block" *ngIf="activeSubmenuGroup && activeSubmenuGroup.children?.length"
+      [style.top.px]="submenuTop">
+      <div class="pcx-popover-header">
+        <i class="bi {{ activeSubmenuGroup.icon }} me-2"></i>
+        <span>{{ activeSubmenuGroup.label }}</span>
+      </div>
+      <div class="pcx-popover-list">
+        <button type="button" *ngFor="let sub of activeSubmenuGroup.children" class="pcx-popover-item"
+          [class.active]="isSubRouteActive(sub.route)" (click)="navigateSubItem(sub.route)">
+          <i class="bi {{ sub.icon }}"
+            [style.color]="isSubRouteActive(sub.route) ? '#FF9F0A' : 'rgba(226,232,240,0.82)'"></i>
+          <span>{{ sub.label }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Área principal con lienzo claro redondeado -->
+    <main class="pcx-main-stage">
+      <ng-content></ng-content>
+    </main>
   </div>
-</nav>
+
+  <!-- Cintillo curvo naranja decorativo en el borde inferior -->
+  <div class="pcx-bottom-wave" aria-hidden="true"></div>
+</div>
