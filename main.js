@@ -471,6 +471,91 @@ ipcMain.handle('get-desktop-info', () => {
   };
 });
 
+function getDirectorySizeBytesSafe(dirPath) {
+  let total = 0;
+  if (!dirPath || !fs.existsSync(dirPath)) return 0;
+  try {
+    const stack = [dirPath];
+    while (stack.length > 0) {
+      const current = stack.pop();
+      let entries;
+      try {
+        entries = fs.readdirSync(current, { withFileTypes: true });
+      } catch {
+        continue;
+      }
+      for (const entry of entries) {
+        const full = path.join(current, entry.name);
+        if (entry.isDirectory()) {
+          stack.push(full);
+        } else if (entry.isFile()) {
+          try {
+            total += fs.statSync(full).size;
+          } catch {}
+        }
+      }
+    }
+  } catch {
+    return total;
+  }
+  return total;
+}
+
+ipcMain.handle('get-about-info', () => {
+  const os = require('os');
+  const cfg = activeConfig || configStore.loadConfig();
+  const mode = cfg ? cfg.mode : null;
+  const dataPaths = configStore.getDataPaths();
+  const lic = licenseManager.validateStoredLicense();
+  const requiereLicencia = licenseManager.requiresLicenseForMode(mode);
+
+  let diasRestantes = null;
+  const esPerpetua = Boolean(lic.valid && lic.payload && !lic.payload.exp);
+  if (lic.valid && lic.payload && lic.payload.exp) {
+    const expDate = new Date(`${lic.payload.exp}T23:59:59`);
+    if (!Number.isNaN(expDate.getTime())) {
+      diasRestantes = Math.ceil((expDate.getTime() - Date.now()) / (24 * 3600 * 1000));
+    }
+  }
+
+  const datosBytes = getDirectorySizeBytesSafe(dataPaths.root);
+  const instalacionBytes = app.isPackaged
+    ? getDirectorySizeBytesSafe(path.dirname(process.execPath))
+    : 0;
+  const totalBytes = datosBytes + instalacionBytes;
+
+  return {
+    appVersion: app.getVersion(),
+    electronVersion: process.versions.electron || '',
+    nodeVersion: process.versions.node || '',
+    platform: `${process.platform === 'win32' ? 'Windows' : process.platform} ${os.release()} (${process.arch})`,
+    mode,
+    apiUrl: configStore.getApiUrlForConfig(cfg),
+    apiPort: cfg?.server?.apiPort || 8000,
+    localIps: configStore.getLocalIpv4Addresses(),
+    dataPath: dataPaths.root,
+    isPackaged: app.isPackaged,
+    storage: {
+      datosBytes,
+      datosMb: Number((datosBytes / 1048576).toFixed(2)),
+      instalacionBytes,
+      instalacionMb: Number((instalacionBytes / 1048576).toFixed(2)),
+      totalBytes,
+      totalMb: Number((totalBytes / 1048576).toFixed(2))
+    },
+    licencia: {
+      requiereLicencia,
+      valid: Boolean(lic.valid),
+      machineId: lic.machineId || licenseManager.getMachineId(),
+      reason: lic.reason || null,
+      payload: lic.payload || null,
+      activatedAt: lic.activatedAt || null,
+      esPerpetua,
+      diasRestantes
+    }
+  };
+});
+
 ipcMain.handle('open-setup-wizard', () => {
   openSetupWizardWindow();
   return { ok: true };

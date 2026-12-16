@@ -85,6 +85,13 @@
           <li>
             <hr class="dropdown-divider my-1">
           </li>
+          <li *ngIf="canAccessConfig">
+            <a class="dropdown-item py-2 px-3 d-flex align-items-center gap-2 text-dark fw-semibold"
+               [routerLink]="['/panel/configuracion']"
+               [queryParams]="{ tab: 'acerca' }">
+              <i class="bi bi-info-circle-fill text-primary"></i> Acerca de POSComandex
+            </a>
+          </li>
           <li>
             <button class="dropdown-item text-danger fw-semibold py-2 px-3 d-flex align-items-center gap-2"
               type="button" (click)="logout()">

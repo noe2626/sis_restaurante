@@ -24,6 +24,12 @@
               (click)="cambiarTab('respaldos')">
         <i class="bi bi-database-fill-gear me-1"></i>Respaldos y BD
       </button>
+      <button type="button"
+              class="cfg-tab-btn"
+              [class.active]="tabActiva === 'acerca'"
+              (click)="cambiarTab('acerca')">
+        <i class="bi bi-info-circle-fill me-1"></i>Acerca de
+      </button>
     </div>
   </div>
 
@@ -589,6 +595,305 @@
                   </tr>
                 </tbody>
               </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- ====================================================================== -->
+  <!-- PESTAÑA 3: ACERCA DE (SISTEMA, PESO TOTAL Y LICENCIA)                  -->
+  <!-- ====================================================================== -->
+  <ng-container *ngIf="tabActiva === 'acerca'">
+    <div *ngIf="cargandoAcercaDe && !acercaDeBackend && !acercaDeDesktop" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <div class="small text-muted mt-2">Consultando información del sistema y almacenamiento...</div>
+    </div>
+
+    <div *ngIf="acercaDeBackend || acercaDeDesktop">
+      <!-- Banner principal POSComandex -->
+      <div class="about-hero-card mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 position-relative" style="z-index: 2;">
+          <div class="d-flex align-items-center gap-3">
+            <div class="about-brand-icon">
+              <i class="bi bi-shop-window fs-2"></i>
+            </div>
+            <div>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fw-bold text-white mb-0">
+                  POS<span style="color: #FF9F0A;">Comandex</span>
+                </h4>
+                <span class="badge rounded-pill px-2.5 py-1 fw-bold" style="background: rgba(255,255,255,0.16); color: #f8fafc;">
+                  v{{ acercaDeDesktop?.appVersion || '1.0.0' }}
+                </span>
+                <span class="badge rounded-pill px-2.5 py-1 fw-semibold" style="background: rgba(249,115,22,0.22); border: 1px solid rgba(251,146,60,0.45); color: #ffedd5;">
+                  {{ modoOperacionLabel }}
+                </span>
+              </div>
+              <div class="text-white-50 small mt-1">
+                Sistema Integral de Punto de Venta, Comandero y Gestión para Restaurantes
+              </div>
+              <div *ngIf="acercaDeDesktop?.mode === 'servidor' && acercaDeDesktop?.localIps?.length" class="mt-2 d-flex flex-wrap align-items-center gap-2">
+                <span class="small text-white-50"><i class="bi bi-wifi text-warning me-1"></i>Acceso LAN (tablets/clientes):</span>
+                <code *ngFor="let ip of acercaDeDesktop?.localIps" class="px-2 py-0.5 rounded" style="background: rgba(255,255,255,0.14); color: #fde68a; font-size: 0.78rem;">
+                  http://{{ ip }}:{{ acercaDeDesktop?.apiPort || 8000 }}
+                </code>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap gap-2">
+            <button *ngIf="esElectron"
+                    type="button"
+                    class="btn btn-sm rounded-pill px-3 fw-semibold"
+                    style="background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.24); color: #ffffff;"
+                    (click)="abrirAsistenteConfiguracionElectron()">
+              <i class="bi bi-sliders me-1"></i>Asistente de Conexión
+            </button>
+            <button type="button"
+                    class="btn btn-sm rounded-pill px-3 fw-semibold"
+                    style="background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.24); color: #ffffff;"
+                    (click)="cargarAcercaDe()"
+                    [disabled]="cargandoAcercaDe">
+              <i class="bi bi-arrow-clockwise me-1" [class.spin-icon]="cargandoAcercaDe"></i>Actualizar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4 mb-4">
+        <!-- Tarjeta Licencia y Vigencia -->
+        <div class="col-12 col-lg-6">
+          <div class="card border-0 shadow-sm rounded-4 bg-white p-4 h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+              <h6 class="fw-bold text-dark text-uppercase small mb-0 d-flex align-items-center gap-2">
+                <i class="bi bi-patch-check-fill text-primary fs-5"></i>
+                <span>Licencia y Vigencia</span>
+              </h6>
+
+              <ng-container *ngIf="esElectron && acercaDeDesktop?.licencia as lic; else webLicBadge">
+                <span *ngIf="!lic.requiereLicencia" class="badge rounded-pill bg-info-subtle text-info-emphasis px-3 py-1">
+                  Modo Cliente LAN
+                </span>
+                <span *ngIf="lic.requiereLicencia && lic.valid && lic.esPerpetua" class="badge rounded-pill bg-success-subtle text-success px-3 py-1">
+                  <i class="bi bi-check-circle-fill me-1"></i>Activa · Permanente
+                </span>
+                <span *ngIf="lic.requiereLicencia && lic.valid && !lic.esPerpetua"
+                      class="badge rounded-pill px-3 py-1"
+                      [ngClass]="(lic.diasRestantes !== null && lic.diasRestantes <= 15) ? 'bg-warning-subtle text-warning-emphasis' : 'bg-success-subtle text-success'">
+                  <i class="bi bi-clock-fill me-1"></i>{{ lic.diasRestantes }} días restantes
+                </span>
+                <span *ngIf="lic.requiereLicencia && !lic.valid" class="badge rounded-pill bg-danger-subtle text-danger px-3 py-1">
+                  Sin activar / Vencida
+                </span>
+              </ng-container>
+              <ng-template #webLicBadge>
+                <span class="badge rounded-pill bg-secondary-subtle text-secondary px-3 py-1">Navegador Web</span>
+              </ng-template>
+            </div>
+
+            <!-- Contenido Escritorio (Electron) -->
+            <ng-container *ngIf="esElectron && acercaDeDesktop?.licencia as lic; else licenciaSoloWeb">
+              <div class="about-kv-list mb-3">
+                <div class="about-kv-row">
+                  <span class="text-muted">Titular / Negocio</span>
+                  <span class="fw-bold text-dark">{{ lic.payload?.cli || (lic.requiereLicencia ? 'No activada' : 'Gestionada por el Servidor LAN') }}</span>
+                </div>
+                <div class="about-kv-row">
+                  <span class="text-muted">Vigencia</span>
+                  <span class="fw-bold"
+                        [ngClass]="lic.valid ? ((lic.diasRestantes !== null && lic.diasRestantes <= 15) ? 'text-warning-emphasis' : 'text-success') : 'text-secondary'">
+                    <ng-container *ngIf="!lic.requiereLicencia">No requiere licencia propia en este equipo</ng-container>
+                    <ng-container *ngIf="lic.requiereLicencia && lic.valid && lic.esPerpetua">Permanente (Pago único · Sin vencimiento)</ng-container>
+                    <ng-container *ngIf="lic.requiereLicencia && lic.valid && !lic.esPerpetua">
+                      Válida hasta {{ lic.payload?.exp }} ({{ lic.diasRestantes }} días)
+                    </ng-container>
+                    <ng-container *ngIf="lic.requiereLicencia && !lic.valid">{{ lic.reason || 'Sin licencia activa' }}</ng-container>
+                  </span>
+                </div>
+                <div class="about-kv-row" *ngIf="lic.activatedAt">
+                  <span class="text-muted">Fecha de activación</span>
+                  <span class="fw-semibold text-dark">{{ lic.activatedAt | date:'dd/MM/yyyy HH:mm' }}</span>
+                </div>
+                <div class="about-kv-row">
+                  <span class="text-muted">Código de Equipo</span>
+                  <div class="d-flex align-items-center gap-2">
+                    <code class="px-2 py-1 rounded bg-light border text-dark fw-bold" style="font-size: 0.78rem;">{{ lic.machineId }}</code>
+                    <button type="button" class="btn btn-outline-secondary btn-xs rounded-pill" (click)="copiarMachineId()" title="Copiar Código de Equipo">
+                      <i class="bi" [ngClass]="copiadoMachineId ? 'bi-check-lg text-success' : 'bi-clipboard'"></i>
+                      {{ copiadoMachineId ? 'Copiado' : 'Copiar' }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Botón y formulario para cambiar/renovar licencia -->
+              <div class="mt-auto">
+                <button *ngIf="!mostrarFormCambioLicencia"
+                        type="button"
+                        class="btn btn-pcx-navy btn-sm rounded-pill px-4 py-2 fw-semibold w-100"
+                        (click)="mostrarFormCambioLicencia = true">
+                  <i class="bi bi-key-fill me-2 text-warning"></i>Cambiar o Actualizar Licencia
+                </button>
+
+                <div *ngIf="mostrarFormCambioLicencia" class="p-3 rounded-3 bg-light border">
+                  <label class="form-label small fw-bold text-dark mb-1">
+                    Nueva clave de activación (<code>POSC1...</code>)
+                  </label>
+                  <textarea class="form-control form-control-sm font-monospace mb-2"
+                            rows="3"
+                            [(ngModel)]="nuevaClaveLicencia"
+                            [ngModelOptions]="{standalone: true}"
+                            placeholder="Pega aquí la nueva clave generada para tu Código de Equipo..."></textarea>
+                  <div class="form-text small mb-2">
+                    Si la clave no es válida o corresponde a otro equipo, tu licencia actual no se verá afectada.
+                  </div>
+                  <div class="d-flex justify-content-end gap-2">
+                    <button type="button"
+                            class="btn btn-light btn-sm rounded-pill px-3"
+                            (click)="mostrarFormCambioLicencia = false; nuevaClaveLicencia = ''"
+                            [disabled]="aplicandoLicencia">
+                      Cancelar
+                    </button>
+                    <button type="button"
+                            class="btn btn-pcx-orange btn-sm rounded-pill px-4 fw-bold"
+                            (click)="aplicarNuevaLicencia()"
+                            [disabled]="aplicandoLicencia || !nuevaClaveLicencia.trim()">
+                      <span *ngIf="aplicandoLicencia" class="spinner-border spinner-border-sm me-1"></span>
+                      <i *ngIf="!aplicandoLicencia" class="bi bi-check2-circle me-1"></i>
+                      {{ aplicandoLicencia ? 'Validando...' : 'Aplicar Nueva Licencia' }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </ng-container>
+
+            <ng-template #licenciaSoloWeb>
+              <div class="alert alert-light border small text-muted mb-0">
+                <i class="bi bi-globe2 text-primary me-2"></i>
+                Estás accediendo desde un navegador web. La gestión y cambio de licencia local se administra directamente desde la aplicación de escritorio (<code>.exe</code>) instalada en la PC Servidor o Cliente Web.
+              </div>
+            </ng-template>
+          </div>
+        </div>
+
+        <!-- Tarjeta Peso Total y Almacenamiento -->
+        <div class="col-12 col-lg-6">
+          <div class="card border-0 shadow-sm rounded-4 bg-white p-4 h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+              <h6 class="fw-bold text-dark text-uppercase small mb-0 d-flex align-items-center gap-2">
+                <i class="bi bi-hdd-fill text-warning fs-5"></i>
+                <span>Peso Total y Almacenamiento</span>
+              </h6>
+              <span class="badge rounded-pill bg-primary-subtle text-primary px-3 py-1 fw-bold fs-6">
+                {{ pesoTotalTexto }}
+              </span>
+            </div>
+
+            <div class="about-kv-list mb-3" *ngIf="acercaDeBackend?.almacenamiento as alm">
+              <div class="about-kv-row">
+                <span class="text-muted"><i class="bi bi-database-fill text-primary me-2"></i>Base de Datos ({{ acercaDeBackend?.estadisticas?.tablas_count }} tablas)</span>
+                <span class="fw-bold text-dark">{{ formatearMb(alm.bd_mb) }}</span>
+              </div>
+              <div class="about-kv-row">
+                <span class="text-muted"><i class="bi bi-images text-warning me-2"></i>Imágenes y Logos ({{ alm.uploads_count }} archivos)</span>
+                <span class="fw-bold text-dark">{{ formatearMb(alm.uploads_mb) }}</span>
+              </div>
+              <div class="about-kv-row">
+                <span class="text-muted"><i class="bi bi-shield-check text-success me-2"></i>Respaldos Preventivos ({{ alm.respaldos_count }} archivos)</span>
+                <span class="fw-bold text-dark">{{ formatearMb(alm.respaldos_mb) }}</span>
+              </div>
+              <div class="about-kv-row">
+                <span class="text-muted"><i class="bi bi-file-text text-secondary me-2"></i>Registros y Logs del servidor</span>
+                <span class="fw-bold text-dark">{{ formatearMb(alm.logs_mb) }}</span>
+              </div>
+              <div class="about-kv-row bg-light rounded-2 px-2 mt-1">
+                <span class="fw-bold text-dark">Total de datos del negocio</span>
+                <span class="fw-bold text-primary">{{ formatearMb(alm.total_datos_mb) }}</span>
+              </div>
+            </div>
+
+            <div *ngIf="acercaDeDesktop?.storage as st" class="p-3 rounded-3 bg-light border mt-auto small">
+              <div class="fw-bold text-dark mb-1">
+                <i class="bi bi-pc-display me-1 text-primary"></i>Espacio en disco de este equipo (Escritorio)
+              </div>
+              <div class="d-flex justify-content-between text-muted">
+                <span>Carpeta de datos locales:</span>
+                <strong class="text-dark">{{ formatearMb(st.datosMb) }}</strong>
+              </div>
+              <div class="d-flex justify-content-between text-muted" *ngIf="st.instalacionBytes > 0">
+                <span>Programa y runtime instalado:</span>
+                <strong class="text-dark">{{ formatearMb(st.instalacionMb) }}</strong>
+              </div>
+              <div class="text-muted text-truncate mt-1" style="font-size: 0.72rem;" [title]="acercaDeDesktop?.dataPath || ''">
+                <i class="bi bi-folder2 me-1"></i>{{ acercaDeDesktop?.dataPath }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fila inferior: Resumen del catálogo + Entorno Técnico -->
+      <div class="row g-4" *ngIf="acercaDeBackend">
+        <div class="col-12 col-lg-6">
+          <div class="card border-0 shadow-sm rounded-4 bg-white p-4 h-100">
+            <h6 class="fw-bold text-dark text-uppercase small mb-3 pb-2 border-bottom d-flex align-items-center gap-2">
+              <i class="bi bi-bar-chart-line-fill text-success"></i>
+              <span>Volumen de Información Registrada</span>
+            </h6>
+            <div class="row g-2 text-center">
+              <div class="col-6 col-sm-3">
+                <div class="p-3 rounded-3 bg-light border">
+                  <div class="fs-4 fw-bold text-dark">{{ acercaDeBackend.estadisticas.sucursales_count }}</div>
+                  <div class="small text-muted">Sucursales</div>
+                </div>
+              </div>
+              <div class="col-6 col-sm-3">
+                <div class="p-3 rounded-3 bg-light border">
+                  <div class="fs-4 fw-bold text-dark">{{ acercaDeBackend.estadisticas.usuarios_activos }}</div>
+                  <div class="small text-muted">Usuarios</div>
+                </div>
+              </div>
+              <div class="col-6 col-sm-3">
+                <div class="p-3 rounded-3 bg-light border">
+                  <div class="fs-4 fw-bold text-primary">{{ acercaDeBackend.estadisticas.productos_count }}</div>
+                  <div class="small text-muted">Productos</div>
+                </div>
+              </div>
+              <div class="col-6 col-sm-3">
+                <div class="p-3 rounded-3 bg-light border">
+                  <div class="fs-4 fw-bold text-success">{{ acercaDeBackend.estadisticas.ventas_count }}</div>
+                  <div class="small text-muted">Ventas</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <div class="card border-0 shadow-sm rounded-4 bg-white p-4 h-100">
+            <h6 class="fw-bold text-dark text-uppercase small mb-3 pb-2 border-bottom d-flex align-items-center gap-2">
+              <i class="bi bi-cpu-fill text-primary"></i>
+              <span>Entorno Técnico</span>
+            </h6>
+            <div class="about-kv-list">
+              <div class="about-kv-row">
+                <span class="text-muted">Motor de Base de Datos</span>
+                <span class="fw-semibold text-dark">{{ acercaDeBackend.sistema.db_engine }}</span>
+              </div>
+              <div class="about-kv-row">
+                <span class="text-muted">Backend API</span>
+                <span class="fw-semibold text-dark">PHP {{ acercaDeBackend.sistema.php_version }} · Laravel {{ acercaDeBackend.sistema.laravel_version }}</span>
+              </div>
+              <div class="about-kv-row" *ngIf="acercaDeDesktop">
+                <span class="text-muted">Entorno Escritorio</span>
+                <span class="fw-semibold text-dark">Electron {{ acercaDeDesktop.electronVersion }} · Node {{ acercaDeDesktop.nodeVersion }}</span>
+              </div>
+              <div class="about-kv-row">
+                <span class="text-muted">Sistema Operativo</span>
+                <span class="fw-semibold text-dark">{{ acercaDeDesktop?.platform || acercaDeBackend.sistema.so_servidor }}</span>
+              </div>
             </div>
           </div>
         </div>

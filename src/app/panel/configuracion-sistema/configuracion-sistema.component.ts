@@ -1,10 +1,10 @@
 import { Component, Inject, OnInit, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import Swal from 'sweetalert2';
 import { ConfiguracionSistema, ConfiguracionSistemaService } from '../../services/configuracion-sistema.service';
-import { RespaldoInfo, RespaldosService } from '../../services/respaldos.service';
+import { AcercaDeBackendInfo, AcercaDeDesktopInfo, RespaldoInfo, RespaldosService } from '../../services/respaldos.service';
 import { LocalPrinterConfig, LocalPrinterDevice, PrintService } from '../../services/print.service';
 
 @Component({
@@ -13,7 +13,7 @@ import { LocalPrinterConfig, LocalPrinterDevice, PrintService } from '../../serv
   styleUrl: './configuracion-sistema.component.css'
 })
 export class ConfiguracionSistemaComponent implements OnInit {
-  tabActiva: 'general' | 'respaldos' = 'general';
+  tabActiva: 'general' | 'respaldos' | 'acerca' = 'general';
 
   formConfig: FormGroup;
   cargando: boolean = false;
@@ -26,6 +26,15 @@ export class ConfiguracionSistemaComponent implements OnInit {
   importando: boolean = false;
   respaldoInfo: RespaldoInfo | null = null;
   archivoRespaldoSeleccionado: File | null = null;
+
+  // Estado de pestaña "Acerca de" y Cambio de Licencia
+  cargandoAcercaDe: boolean = false;
+  acercaDeBackend: AcercaDeBackendInfo | null = null;
+  acercaDeDesktop: AcercaDeDesktopInfo | null = null;
+  mostrarFormCambioLicencia: boolean = false;
+  nuevaClaveLicencia: string = '';
+  aplicandoLicencia: boolean = false;
+  copiadoMachineId: boolean = false;
 
   // Impresora y Cajón físico (configuración local de este equipo en Electron)
   esElectron: boolean = false;
@@ -51,6 +60,7 @@ export class ConfiguracionSistemaComponent implements OnInit {
     private respaldosService: RespaldosService,
     private printService: PrintService,
     private router: Router,
+    private route: ActivatedRoute,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {
     this.formConfig = this.fb.group({
@@ -73,6 +83,12 @@ export class ConfiguracionSistemaComponent implements OnInit {
       if (this.esElectron) {
         this.cargarImpresorasLocales();
       }
+      this.route.queryParamMap.subscribe((params) => {
+        const tab = params.get('tab');
+        if (tab === 'acerca' || tab === 'respaldos' || tab === 'general') {
+          this.cambiarTab(tab);
+        }
+      });
     }
   }
 
@@ -320,11 +336,137 @@ export class ConfiguracionSistemaComponent implements OnInit {
   // Pestaña de Respaldos (Exportación e Importación de Base de Datos)
   // ---------------------------------------------------------------------------
 
-  cambiarTab(tab: 'general' | 'respaldos'): void {
+  cambiarTab(tab: 'general' | 'respaldos' | 'acerca'): void {
     this.tabActiva = tab;
     if (tab === 'respaldos' && !this.respaldoInfo && !this.cargandoRespaldos) {
       this.cargarInfoRespaldos();
+    } else if (tab === 'acerca' && !this.acercaDeBackend && !this.cargandoAcercaDe) {
+      this.cargarAcercaDe();
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Pestaña "Acerca de" (Información del sistema, peso total y cambio de licencia)
+  // ---------------------------------------------------------------------------
+
+  cargarAcercaDe(): void {
+    this.cargandoAcercaDe = true;
+
+    const win = isPlatformBrowser(this.platformId) ? (window as any) : null;
+    if (this.esElectron && win?.electronAPI?.getAboutInfo) {
+      win.electronAPI.getAboutInfo().then((deskInfo: AcercaDeDesktopInfo) => {
+        this.acercaDeDesktop = deskInfo;
+      }).catch((err: any) => {
+        console.error('Error al consultar getAboutInfo de Electron:', err);
+      });
+    }
+
+    this.respaldosService.obtenerAcercaDe().subscribe({
+      next: (res) => {
+        this.cargandoAcercaDe = false;
+        if (res && res.success) {
+          this.acercaDeBackend = res.data;
+        }
+      },
+      error: (err) => {
+        this.cargandoAcercaDe = false;
+        console.error('Error al consultar Acerca de:', err);
+        Swal.fire('Error', err?.error?.message || 'No se pudo cargar la información del sistema.', 'error');
+      }
+    });
+  }
+
+  get modoOperacionLabel(): string {
+    if (!this.esElectron) return 'Navegador Web / Red Local';
+    switch (this.acercaDeDesktop?.mode) {
+      case 'servidor': return 'Escritorio · Modo Servidor Local';
+      case 'cliente': return 'Escritorio · Modo Cliente LAN';
+      case 'cliente_web': return 'Escritorio · Modo Cliente Web (Nube)';
+      default: return 'Aplicación de Escritorio';
+    }
+  }
+
+  get pesoTotalTexto(): string {
+    if (this.acercaDeDesktop?.storage?.totalBytes) {
+      return this.formatearMb(this.acercaDeDesktop.storage.totalMb);
+    }
+    if (this.acercaDeBackend?.almacenamiento) {
+      return this.formatearMb(this.acercaDeBackend.almacenamiento.total_datos_mb);
+    }
+    return '0 MB';
+  }
+
+  formatearMb(mb: number | undefined | null): string {
+    const val = Number(mb || 0);
+    if (val >= 1024) {
+      return `${(val / 1024).toFixed(2)} GB`;
+    }
+    return `${val.toFixed(2)} MB`;
+  }
+
+  copiarMachineId(): void {
+    const code = this.acercaDeDesktop?.licencia?.machineId;
+    if (!code || !isPlatformBrowser(this.platformId)) return;
+    navigator.clipboard?.writeText(code).then(() => {
+      this.copiadoMachineId = true;
+      setTimeout(() => { this.copiadoMachineId = false; }, 1800);
+    }).catch(() => {});
+  }
+
+  abrirAsistenteConfiguracionElectron(): void {
+    const win = isPlatformBrowser(this.platformId) ? (window as any) : null;
+    if (win?.electronAPI?.openSetupWizard) {
+      win.electronAPI.openSetupWizard();
+    }
+  }
+
+  aplicarNuevaLicencia(): void {
+    const clave = (this.nuevaClaveLicencia || '').trim();
+    if (!clave) {
+      Swal.fire('Clave requerida', 'Pega la nueva clave de activación (POSC1....) antes de aplicar.', 'warning');
+      return;
+    }
+
+    const win = isPlatformBrowser(this.platformId) ? (window as any) : null;
+    if (!win?.electronAPI?.license?.activate) {
+      Swal.fire('No disponible', 'El cambio de licencia solo está disponible desde la aplicación de escritorio.', 'info');
+      return;
+    }
+
+    this.aplicandoLicencia = true;
+    win.electronAPI.license.activate(clave).then((res: any) => {
+      this.aplicandoLicencia = false;
+      if (res && res.valid) {
+        this.nuevaClaveLicencia = '';
+        this.mostrarFormCambioLicencia = false;
+        this.cargarAcercaDe();
+
+        const expText = res.payload?.exp
+          ? `Vigente hasta ${res.payload.exp}`
+          : 'Licencia Permanente (Pago único)';
+
+        Swal.fire({
+          icon: 'success',
+          title: 'Licencia actualizada',
+          html: `
+            <div class="small">
+              Se activó correctamente la nueva licencia para <strong>${this.escaparHtml(res.payload?.cli || 'este equipo')}</strong>.<br>
+              <span class="text-success fw-semibold">${this.escaparHtml(expText)}</span>
+            </div>
+          `,
+          confirmButtonColor: '#0b1e3d'
+        });
+      } else {
+        Swal.fire(
+          'Clave inválida',
+          res?.reason || 'La clave ingresada no es válida para este Código de Equipo. Tu licencia anterior permanece intacta.',
+          'error'
+        );
+      }
+    }).catch((err: any) => {
+      this.aplicandoLicencia = false;
+      Swal.fire('Error', err?.message || 'Ocurrió un error al validar la nueva clave.', 'error');
+    });
   }
 
   cargarInfoRespaldos(): void {

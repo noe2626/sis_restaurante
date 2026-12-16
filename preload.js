@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   isElectron: () => true,
   getApiUrlSync: () => ipcRenderer.sendSync('get-api-url-sync'),
   getDesktopInfo: () => ipcRenderer.invoke('get-desktop-info'),
+  getAboutInfo: () => ipcRenderer.invoke('get-about-info'),
   openSetupWizard: () => ipcRenderer.invoke('open-setup-wizard'),
   backupDatabase: () => ipcRenderer.invoke('backup-database'),
 

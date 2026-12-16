@@ -34,6 +34,74 @@ export interface RespaldoInfo {
   ultimos_movimientos: RespaldoMovimientoItem[];
 }
 
+export interface AcercaDeBackendInfo {
+  sistema: {
+    nombre: string;
+    php_version: string;
+    laravel_version: string;
+    db_engine: string;
+    db_name: string;
+    so_servidor: string;
+  };
+  estadisticas: {
+    tablas_count: number;
+    sucursales_count: number;
+    usuarios_activos: number;
+    productos_count: number;
+    ventas_count: number;
+  };
+  almacenamiento: {
+    bd_bytes: number;
+    bd_mb: number;
+    uploads_count: number;
+    uploads_bytes: number;
+    uploads_mb: number;
+    respaldos_count: number;
+    respaldos_bytes: number;
+    respaldos_mb: number;
+    logs_bytes: number;
+    logs_mb: number;
+    total_datos_bytes: number;
+    total_datos_mb: number;
+  };
+}
+
+export interface AcercaDeDesktopInfo {
+  appVersion: string;
+  electronVersion: string;
+  nodeVersion: string;
+  platform: string;
+  mode: 'servidor' | 'cliente' | 'cliente_web' | null;
+  apiUrl: string;
+  apiPort: number;
+  localIps: string[];
+  dataPath: string;
+  isPackaged: boolean;
+  storage: {
+    datosBytes: number;
+    datosMb: number;
+    instalacionBytes: number;
+    instalacionMb: number;
+    totalBytes: number;
+    totalMb: number;
+  };
+  licencia: {
+    requiereLicencia: boolean;
+    valid: boolean;
+    machineId: string;
+    reason: string | null;
+    payload: {
+      cli?: string;
+      exp?: string | null;
+      iat?: string;
+      plan?: string;
+    } | null;
+    activatedAt: string | null;
+    esPerpetua: boolean;
+    diasRestantes: number | null;
+  };
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -58,6 +126,13 @@ export class RespaldosService {
   obtenerInfo(): Observable<{ success: boolean; data: RespaldoInfo; message?: string }> {
     return this.http.get<{ success: boolean; data: RespaldoInfo; message?: string }>(
       `${this.apiUrl}respaldos/info`,
+      { headers: this.getAuthHeaders() }
+    );
+  }
+
+  obtenerAcercaDe(): Observable<{ success: boolean; data: AcercaDeBackendInfo; message?: string }> {
+    return this.http.get<{ success: boolean; data: AcercaDeBackendInfo; message?: string }>(
+      `${this.apiUrl}sistema/acerca-de`,
       { headers: this.getAuthHeaders() }
     );
   }

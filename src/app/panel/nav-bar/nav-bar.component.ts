@@ -68,6 +68,10 @@ export class NavBarComponent implements OnInit, OnDestroy {
     this.manualAyudaService.abrirManualContextual();
   }
 
+  get canAccessConfig(): boolean {
+    return this.permisosService.canAccess('configuracion', [1]);
+  }
+
   ngOnInit(): void {
     this.currentUrl = this.router.url || '';
 
