@@ -347,6 +347,9 @@
       <!-- PANEL 3: CLIENTE WEB (BD NUBE) -->
       <div class="panel" id="panel-cliente_web">
         <h3>Conexión a Base de Datos en la Nube</h3>
+        <div class="ip-box" id="cloudLocalIpsBox">
+          Detectando IP local de esta computadora...
+        </div>
         <div class="form-grid">
           <div class="form-group">
             <label for="cloudHost">Host / IP del servidor MySQL *</label>
@@ -377,6 +380,14 @@
         <label class="checkbox-row">
           <input id="cloudRunMigrations" type="checkbox" checked />
           <span>Ejecutar migraciones pendientes al detectar una nueva versión del sistema.</span>
+        </label>
+        <label class="checkbox-row">
+          <input id="cloudMinimizeTray" type="checkbox" checked />
+          <span>Minimizar a la bandeja del sistema al cerrar la ventana (recomendado si hay cajas cliente o tablets conectadas).</span>
+        </label>
+        <label class="checkbox-row">
+          <input id="cloudOpenAtLogin" type="checkbox" />
+          <span>Iniciar POSComandex automáticamente al encender Windows.</span>
         </label>
         <div class="test-row">
           <button type="button" class="btn btn-test" id="btnTestCloud" onclick="testCloud()">
@@ -442,13 +453,23 @@
 
         const ips = info.localIps || [];
         const ipBox = document.getElementById('localIpsBox');
+        const cloudIpBox = document.getElementById('cloudLocalIpsBox');
         const puerto = (info.config?.server?.apiPort) || 8000;
+        const puertoCloud = (info.config?.cloud?.apiPort) || 8000;
         if (ips.length > 0) {
           ipBox.innerHTML = '<strong>IP local de esta PC:</strong> ' + ips.join(' / ') +
             '<br/><strong>Tablets / Celulares (Chrome en Wi-Fi):</strong> <code>http://' + ips[0] + ':' + puerto + '</code>' +
             '<br/>Las cajas Cliente (PC) usan esta misma IP y puerto.';
+          if (cloudIpBox) {
+            cloudIpBox.innerHTML = '<strong>IP local de esta PC:</strong> ' + ips.join(' / ') +
+              '<br/><strong>Tablets / Celulares (Chrome en Wi-Fi):</strong> <code>http://' + ips[0] + ':' + puertoCloud + '</code>' +
+              '<br/>Conserva todas las funciones de servidor local usando tu BD externa.';
+          }
         } else {
           ipBox.textContent = 'Sin red LAN detectada actualmente (funcionará en 127.0.0.1 localmente).';
+          if (cloudIpBox) {
+            cloudIpBox.textContent = 'Sin red LAN detectada actualmente (funcionará en 127.0.0.1 localmente).';
+          }
         }
 
         if (info.config) {
@@ -468,6 +489,8 @@
           document.getElementById('cloudUser').value = c.cloud?.username || '';
           document.getElementById('cloudApiPort').value = c.cloud?.apiPort || 8000;
           document.getElementById('cloudRunMigrations').checked = c.cloud?.runMigrationsOnStart !== false;
+          document.getElementById('cloudMinimizeTray').checked = c.cloud?.minimizeToTray !== false;
+          document.getElementById('cloudOpenAtLogin').checked = Boolean(c.cloud?.openAtLogin);
           if (c.cloud?.hasSavedPassword) {
             document.getElementById('cloudPassHint').textContent = 'Ya existe una contraseña guardada; déjala vacía para conservarla.';
           }
@@ -523,7 +546,9 @@
           database: document.getElementById('cloudDb').value.trim(),
           username: document.getElementById('cloudUser').value.trim(),
           password: document.getElementById('cloudPass').value,
-          runMigrationsOnStart: document.getElementById('cloudRunMigrations').checked
+          runMigrationsOnStart: document.getElementById('cloudRunMigrations').checked,
+          minimizeToTray: document.getElementById('cloudMinimizeTray').checked,
+          openAtLogin: document.getElementById('cloudOpenAtLogin').checked
         }
       };
 

@@ -217,9 +217,12 @@ function createMainWindow() {
     })
   );
 
-  // En Modo Servidor con opción "minimizar a bandeja", oculta la ventana en vez de tirar la red local
+  // En Modo Servidor o Cliente Web con "minimizar a bandeja", oculta la ventana en vez de tirar la red local
   mainWindow.on('close', (event) => {
-    if (!isQuitting && activeConfig && activeConfig.mode === 'servidor' && activeConfig.server.minimizeToTray) {
+    const shouldMinimize =
+      (activeConfig?.mode === 'servidor' && activeConfig.server?.minimizeToTray) ||
+      (activeConfig?.mode === 'cliente_web' && activeConfig.cloud?.minimizeToTray !== false);
+    if (!isQuitting && shouldMinimize) {
       event.preventDefault();
       mainWindow.hide();
       if (tray) {
@@ -263,7 +266,7 @@ function refreshTrayMenu() {
   const modeLabels = {
     servidor: `Modo: Servidor (${ips[0] || '127.0.0.1'}:${activeConfig?.server?.apiPort || 8000})`,
     cliente: `Modo: Cliente (${activeConfig?.client?.serverHost || ''}:${activeConfig?.client?.serverPort || 8000})`,
-    cliente_web: `Modo: Cliente Web (${activeConfig?.cloud?.host || ''})`,
+    cliente_web: `Modo: Cliente Web (${ips[0] || '127.0.0.1'}:${activeConfig?.cloud?.apiPort || 8000})`,
     sin_configurar: 'Modo: Sin configurar'
   };
 
@@ -297,7 +300,7 @@ function refreshTrayMenu() {
     }
   );
 
-  if (mode === 'servidor') {
+  if (mode === 'servidor' || mode === 'cliente_web') {
     menuTemplate.push({
       label: 'Respaldar Base de Datos (.sql)...',
       click: () => handleBackupDialog()
@@ -358,7 +361,10 @@ async function handleBackupDialog() {
 function applyLoginItemSetting(cfg) {
   if (!app.isPackaged) return;
   try {
-    const shouldOpen = Boolean(cfg && cfg.mode === 'servidor' && cfg.server && cfg.server.openAtLogin);
+    const shouldOpen = Boolean(
+      (cfg && cfg.mode === 'servidor' && cfg.server && cfg.server.openAtLogin) ||
+      (cfg && cfg.mode === 'cliente_web' && cfg.cloud && cfg.cloud.openAtLogin)
+    );
     app.setLoginItemSettings({ openAtLogin: shouldOpen });
   } catch (err) {
     console.warn('[Electron] No se pudo configurar inicio automático con Windows:', err.message);
@@ -531,7 +537,7 @@ ipcMain.handle('get-about-info', () => {
     platform: `${process.platform === 'win32' ? 'Windows' : process.platform} ${os.release()} (${process.arch})`,
     mode,
     apiUrl: configStore.getApiUrlForConfig(cfg),
-    apiPort: cfg?.server?.apiPort || 8000,
+    apiPort: mode === 'cliente_web' ? (cfg?.cloud?.apiPort || 8000) : (cfg?.server?.apiPort || 8000),
     localIps: configStore.getLocalIpv4Addresses(),
     dataPath: dataPaths.root,
     isPackaged: app.isPackaged,
@@ -585,6 +591,8 @@ ipcMain.handle('setup-get-config', () => {
             database: cfg.cloud.database,
             username: cfg.cloud.username,
             runMigrationsOnStart: cfg.cloud.runMigrationsOnStart,
+            minimizeToTray: cfg.cloud.minimizeToTray !== false,
+            openAtLogin: Boolean(cfg.cloud.openAtLogin),
             hasSavedPassword: Boolean(cfg.cloud.password)
           }
         }

@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const net = require('net');
@@ -180,22 +181,24 @@ class RuntimeManager {
       }
     }
 
-    // 2. Migraciones automáticas (en primer arranque o cambio de versión del .exe)
+    // 2. Migraciones automáticas (detecta nueva versión, nuevas migraciones .php o cambio de BD destino)
     const laravelEnv = this.buildLaravelEnv(cfg);
     const currentAppVersion = app.getVersion();
-    const lastVersion = configStore.getLastAppliedVersion();
+    const currentMigrationStamp = this.computeMigrationsFingerprint(rt, cfg, currentAppVersion);
+    const lastAppliedStamp = configStore.getLastAppliedVersion();
+    const hasPendingSchemaCheck = lastAppliedStamp !== currentMigrationStamp;
     const shouldRunCloudMigrations = !isServer && cfg.cloud.runMigrationsOnStart;
 
     if (needsInitialSeed) {
       onStatus('Creando tablas y datos iniciales...');
       await this.runArtisan(rt, laravelEnv, ['migrate', '--seed', '--force']);
-      configStore.setLastAppliedVersion(currentAppVersion);
-    } else if (isServer && lastVersion !== currentAppVersion) {
-      onStatus(`Actualizando base de datos a versión ${currentAppVersion}...`);
+      configStore.setLastAppliedVersion(currentMigrationStamp);
+    } else if (isServer && hasPendingSchemaCheck) {
+      onStatus(`Actualizando base de datos (v${currentAppVersion})...`);
       try {
         const autoBackup = path.join(
           dataPaths.backups,
-          `pre_update_${(lastVersion || 'init').replace(/[^a-zA-Z0-9._-]/g, '_')}_${Date.now()}.sql`
+          `pre_update_${currentAppVersion.replace(/[^a-zA-Z0-9._-]/g, '_')}_${Date.now()}.sql`
         );
         await this.backupDatabase(autoBackup);
       } catch (bkErr) {
@@ -203,16 +206,21 @@ class RuntimeManager {
       }
       await this.runArtisan(rt, laravelEnv, ['optimize:clear']).catch(() => {});
       await this.runArtisan(rt, laravelEnv, ['migrate', '--force']);
-      configStore.setLastAppliedVersion(currentAppVersion);
-    } else if (shouldRunCloudMigrations && lastVersion !== currentAppVersion) {
-      onStatus('Verificando migraciones en base de datos remota...');
+      configStore.setLastAppliedVersion(currentMigrationStamp);
+    } else if (shouldRunCloudMigrations && hasPendingSchemaCheck) {
+      onStatus('Aplicando migraciones pendientes en base de datos externa...');
       await this.runArtisan(rt, laravelEnv, ['optimize:clear']).catch(() => {});
       await this.runArtisan(rt, laravelEnv, ['migrate', '--force']);
-      configStore.setLastAppliedVersion(currentAppVersion);
+      const cloudEmpty = await this.isCloudUsersTableEmpty(rt, cfg).catch(() => false);
+      if (cloudEmpty) {
+        onStatus('Inicializando datos base en base de datos externa...');
+        await this.runArtisan(rt, laravelEnv, ['db:seed', '--force']);
+      }
+      configStore.setLastAppliedVersion(currentMigrationStamp);
     }
 
-    // 3. Levantar API Laravel (Nginx + php-cgi si está disponible; fallback a php -S)
-    const listenHost = isServer ? '0.0.0.0' : '127.0.0.1';
+    // 3. Levantar API Laravel + Frontend LAN en 0.0.0.0 (tanto en Servidor Local como en Cliente Web)
+    const listenHost = '0.0.0.0';
     const apiPort = isServer ? (cfg.server.apiPort || 8000) : (cfg.cloud.apiPort || 8000);
 
     onStatus('Iniciando servidor API del restaurante...');
@@ -226,6 +234,69 @@ class RuntimeManager {
     onStatus('Esperando respuesta del servidor...');
     await this.waitForHttpReady(`http://127.0.0.1:${apiPort}/api/configuracion-sistema`, 25000);
     onStatus('Sistema listo.');
+  }
+
+  /**
+   * Calcula una huella única a partir de la versión de la app, la lista de archivos
+   * de migración en api/database/migrations y la BD destino.
+   * Así detecta automáticamente migraciones nuevas incluso si no se cambió package.json version.
+   */
+  computeMigrationsFingerprint(rt, cfg, appVersion) {
+    const migDir = path.join(rt.apiDir, 'database', 'migrations');
+    let files = [];
+    try {
+      if (fs.existsSync(migDir)) {
+        files = fs.readdirSync(migDir)
+          .filter((f) => f.endsWith('.php'))
+          .sort();
+      }
+    } catch (err) {
+      console.warn('[runtime] No se pudo listar database/migrations:', err.message);
+    }
+
+    const dbTarget = cfg.mode === 'cliente_web'
+      ? `cloud:${cfg.cloud?.host || ''}:${cfg.cloud?.port || 3306}:${cfg.cloud?.database || ''}`
+      : `local:${cfg.server?.dbPort || 3307}:${cfg.server?.dbName || 'restaurante'}`;
+
+    const hash = crypto
+      .createHash('sha256')
+      .update(`${appVersion}|${dbTarget}|${files.join(',')}`)
+      .digest('hex')
+      .slice(0, 16);
+
+    return `${appVersion}|${hash}`;
+  }
+
+  async isCloudUsersTableEmpty(rt, cfg) {
+    const script = `
+      try {
+        $pdo = new PDO(
+          'mysql:host=' . getenv('CHK_HOST') . ';port=' . getenv('CHK_PORT') . ';dbname=' . getenv('CHK_DB') . ';charset=utf8mb4',
+          getenv('CHK_USER'),
+          getenv('CHK_PASS'),
+          [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 6]
+        );
+        $count = (int)$pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
+        echo $count === 0 ? 'EMPTY' : 'HAS_DATA';
+      } catch (Throwable $e) {
+        echo 'ERROR';
+      }
+    `;
+    const args = [];
+    if (rt.phpIni) args.push('-c', rt.phpIni);
+    args.push('-r', script);
+    const res = await this.execFilePromise(rt.phpExe, args, {
+      cwd: rt.apiDir,
+      env: {
+        ...process.env,
+        CHK_HOST: String(cfg.cloud?.host || ''),
+        CHK_PORT: String(cfg.cloud?.port || 3306),
+        CHK_DB: String(cfg.cloud?.database || ''),
+        CHK_USER: String(cfg.cloud?.username || ''),
+        CHK_PASS: String(cfg.cloud?.password || '')
+      }
+    });
+    return String(res.stdout || '').trim() === 'EMPTY';
   }
 
   isDbDataEmpty(dbDataDir) {
@@ -567,31 +638,38 @@ ${rootAndSpaLocations}
   }
 
   /**
-   * Genera un respaldo .sql usando mysqldump/mariadb-dump (solo en modo servidor).
+   * Genera un respaldo .sql usando mysqldump/mariadb-dump (en Modo Servidor o Cliente Web).
    */
   async backupDatabase(targetFilePath) {
     const cfg = this.activeConfig || configStore.loadConfig();
-    if (!cfg || cfg.mode !== 'servidor') {
-      throw new Error('El respaldo local solo está disponible en Modo Servidor.');
+    if (!cfg || (cfg.mode !== 'servidor' && cfg.mode !== 'cliente_web')) {
+      throw new Error('El respaldo desde la bandeja solo está disponible en Modo Servidor o Cliente Web.');
     }
     const rt = this.getRuntimePaths();
     if (!fs.existsSync(rt.mysqlDumpExe)) {
       throw new Error('No se encontró mysqldump.exe/mariadb-dump.exe en el runtime.');
     }
 
+    const isServer = cfg.mode === 'servidor';
+    const dbHost = isServer ? '127.0.0.1' : cfg.cloud.host;
+    const dbPort = isServer ? (cfg.server.dbPort || 3307) : (cfg.cloud.port || 3306);
+    const dbUser = isServer ? (cfg.server.dbUser || 'restaurante_app') : cfg.cloud.username;
+    const dbPass = isServer ? cfg.server.dbPassword : cfg.cloud.password;
+    const dbName = isServer ? (cfg.server.dbName || 'restaurante') : cfg.cloud.database;
+
     return new Promise((resolve, reject) => {
       const outStream = fs.createWriteStream(targetFilePath);
       const dump = spawn(rt.mysqlDumpExe, [
-        '--host=127.0.0.1',
-        `--port=${cfg.server.dbPort || 3307}`,
-        `--user=${cfg.server.dbUser || 'restaurante_app'}`,
+        `--host=${dbHost}`,
+        `--port=${dbPort}`,
+        `--user=${dbUser}`,
         '--single-transaction',
         '--routines',
         '--triggers',
-        cfg.server.dbName || 'restaurante'
+        dbName
       ], {
         cwd: rt.dbBinDir,
-        env: { ...process.env, MYSQL_PWD: cfg.server.dbPassword },
+        env: { ...process.env, MYSQL_PWD: dbPass },
         windowsHide: true
       });
 

@@ -141,7 +141,9 @@ function loadConfig() {
       database: raw.cloud?.database || '',
       username: raw.cloud?.username || '',
       password: decryptSecret(raw.cloud?.passwordEnc),
-      runMigrationsOnStart: raw.cloud?.runMigrationsOnStart !== false
+      runMigrationsOnStart: raw.cloud?.runMigrationsOnStart !== false,
+      minimizeToTray: raw.cloud?.minimizeToTray !== false,
+      openAtLogin: Boolean(raw.cloud?.openAtLogin)
     }
   };
 }
@@ -193,7 +195,9 @@ function saveConfigFromSetup(input) {
       database: (input.cloud?.database || existingCloud.database || '').trim(),
       username: (input.cloud?.username || existingCloud.username || '').trim(),
       passwordEnc: cloudPasswordEnc,
-      runMigrationsOnStart: input.cloud?.runMigrationsOnStart !== false
+      runMigrationsOnStart: input.cloud?.runMigrationsOnStart !== false,
+      minimizeToTray: input.cloud?.minimizeToTray !== undefined ? Boolean(input.cloud.minimizeToTray) : (existingCloud.minimizeToTray !== false),
+      openAtLogin: input.cloud?.openAtLogin !== undefined ? Boolean(input.cloud.openAtLogin) : Boolean(existingCloud.openAtLogin)
     }
   };
 

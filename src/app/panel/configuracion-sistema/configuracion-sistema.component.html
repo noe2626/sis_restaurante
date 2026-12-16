@@ -634,7 +634,7 @@
               <div class="text-white-50 small mt-1">
                 Sistema Integral de Punto de Venta, Comandero y Gestión para Restaurantes
               </div>
-              <div *ngIf="acercaDeDesktop?.mode === 'servidor' && acercaDeDesktop?.localIps?.length" class="mt-2 d-flex flex-wrap align-items-center gap-2">
+              <div *ngIf="(acercaDeDesktop?.mode === 'servidor' || acercaDeDesktop?.mode === 'cliente_web') && acercaDeDesktop?.localIps?.length" class="mt-2 d-flex flex-wrap align-items-center gap-2">
                 <span class="small text-white-50"><i class="bi bi-wifi text-warning me-1"></i>Acceso LAN (tablets/clientes):</span>
                 <code *ngFor="let ip of acercaDeDesktop?.localIps" class="px-2 py-0.5 rounded" style="background: rgba(255,255,255,0.14); color: #fde68a; font-size: 0.78rem;">
                   http://{{ ip }}:{{ acercaDeDesktop?.apiPort || 8000 }}
