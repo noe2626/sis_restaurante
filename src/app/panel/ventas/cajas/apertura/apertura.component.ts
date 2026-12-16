@@ -265,6 +265,7 @@ export class AperturaComponent implements OnInit {
       localStorage.removeItem('userToken');
       localStorage.removeItem('idUsuario');
       localStorage.removeItem('idTipo');
+      localStorage.removeItem('userPermisos');
       localStorage.removeItem('idSucursal');
       localStorage.removeItem('sucursal');
       localStorage.removeItem('manejaIva');

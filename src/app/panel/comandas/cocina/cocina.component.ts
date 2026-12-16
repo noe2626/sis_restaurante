@@ -8,6 +8,7 @@ import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../services/auth.service';
 import { ComandasService } from '../../../services/comandas.service';
 import { ConfiguracionSistemaService } from '../../../services/configuracion-sistema.service';
+import { PermisosService } from '../../../services/permisos.service';
 
 @Component({
   selector: 'app-cocina',
@@ -41,9 +42,18 @@ export class CocinaComponent implements OnInit, OnDestroy {
     private comandasService: ComandasService,
     private configService: ConfiguracionSistemaService,
     private authService: AuthService,
+    private permisosService: PermisosService,
     private router: Router,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {}
+
+  get homeRoute(): string | null {
+    return this.permisosService.getHomeRouteFromFullscreen('preparacion');
+  }
+
+  canAccess(key: string): boolean {
+    return this.permisosService.canAccess(key);
+  }
 
   ngOnInit(): void {
     if (isPlatformBrowser(this.platformId)) {
@@ -88,6 +98,7 @@ export class CocinaComponent implements OnInit, OnDestroy {
       localStorage.removeItem('userToken');
       localStorage.removeItem('idUsuario');
       localStorage.removeItem('idTipo');
+      localStorage.removeItem('userPermisos');
       localStorage.removeItem('idSucursal');
       localStorage.removeItem('sucursal');
       localStorage.removeItem('manejaIva');

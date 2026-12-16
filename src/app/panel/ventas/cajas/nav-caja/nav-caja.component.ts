@@ -6,6 +6,7 @@ import { environment } from '../../../../../environments/environment';
 import Swal from 'sweetalert2';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../../services/auth.service';
+import { PermisosService } from '../../../../services/permisos.service';
 declare var bootstrap: any;
 
 @Component({
@@ -48,9 +49,14 @@ export class NavCajaComponent {
     private service: CajasService,
     private router: Router,
     private authService: AuthService,
+    private permisosService: PermisosService,
     @Inject(PLATFORM_ID) private platformId: Object
   ){
 
+  }
+
+  get homeRoute(): string | null {
+    return this.permisosService.getHomeRouteFromFullscreen('pos');
   }
 
   depositarAlert(){
@@ -377,20 +383,11 @@ export class NavCajaComponent {
             text: `La sesión de caja ha sido cerrada con un total físico de $${this.totalFisico.toFixed(2)}.`,
             confirmButtonText: 'Entendido'
           }).then(() => {
-            let roleId = 0;
-            const encryptedIdTipo = localStorage.getItem('idTipo') || '';
-            if (encryptedIdTipo) {
-              try {
-                roleId = parseInt(CryptoJS.AES.decrypt(encryptedIdTipo, environment.secretKey).toString(CryptoJS.enc.Utf8));
-              } catch (e) {
-                console.error('Error decrypting role in nav-caja:', e);
-              }
-            }
-
-            if (roleId === 3) {
-              this.router.navigate(['/panel/dashboard']);
+            const destino = this.homeRoute;
+            if (destino) {
+              this.router.navigate([destino]);
             } else {
-              this.router.navigate(['/panel/dashboard']);
+              window.location.reload();
             }
           });
         } else {
@@ -466,6 +463,7 @@ export class NavCajaComponent {
       localStorage.removeItem('userToken');
       localStorage.removeItem('idUsuario');
       localStorage.removeItem('idTipo');
+      localStorage.removeItem('userPermisos');
       localStorage.removeItem('idSucursal');
       localStorage.removeItem('sucursal');
       localStorage.removeItem('manejaIva');

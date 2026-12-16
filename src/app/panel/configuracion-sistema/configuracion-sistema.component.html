@@ -1,5 +1,5 @@
 <div class="bg-light min-vh-100 p-3 p-md-4">
-  <!-- Encabezado -->
+  <!-- Encabezado con pestañas -->
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-3 border-bottom">
     <div>
       <h4 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
@@ -7,11 +7,30 @@
         <span>Configuración del Sistema</span>
       </h4>
       <div class="text-muted small mt-1">
-        Personaliza el nombre del negocio, logotipo, formato de tickets y parámetros generales de operación.
+        Personaliza la identidad del negocio, parámetros de operación y administra respaldos de tu base de datos.
       </div>
+    </div>
+
+    <div class="cfg-tabs-pill">
+      <button type="button"
+              class="cfg-tab-btn"
+              [class.active]="tabActiva === 'general'"
+              (click)="cambiarTab('general')">
+        <i class="bi bi-shop-window me-1"></i>General y Marca
+      </button>
+      <button type="button"
+              class="cfg-tab-btn"
+              [class.active]="tabActiva === 'respaldos'"
+              (click)="cambiarTab('respaldos')">
+        <i class="bi bi-database-fill-gear me-1"></i>Respaldos y BD
+      </button>
     </div>
   </div>
 
+  <!-- ====================================================================== -->
+  <!-- PESTAÑA 1: GENERAL Y MARCA                                             -->
+  <!-- ====================================================================== -->
+  <ng-container *ngIf="tabActiva === 'general'">
   <div *ngIf="cargando" class="text-center py-5">
     <div class="spinner-border text-primary" role="status"></div>
     <div class="small text-muted mt-2">Cargando configuración...</div>
@@ -200,4 +219,299 @@
       </div>
     </div>
   </form>
+  </ng-container>
+
+  <!-- ====================================================================== -->
+  <!-- PESTAÑA 2: RESPALDOS Y BASE DE DATOS                                   -->
+  <!-- ====================================================================== -->
+  <ng-container *ngIf="tabActiva === 'respaldos'">
+    <div *ngIf="cargandoRespaldos && !respaldoInfo" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <div class="small text-muted mt-2">Consultando estado de la base de datos...</div>
+    </div>
+
+    <div *ngIf="respaldoInfo">
+      <!-- KPIs de estado actual -->
+      <div class="row g-3 mb-4">
+        <div class="col-12 col-md-4">
+          <div class="card border-0 shadow-sm rounded-4 bg-white p-3 h-100">
+            <div class="d-flex align-items-center gap-3">
+              <div class="bk-kpi-icon bg-primary-subtle text-primary">
+                <i class="bi bi-database-fill fs-4"></i>
+              </div>
+              <div>
+                <div class="small text-muted fw-semibold">Base de Datos Actual</div>
+                <div class="fw-bold text-dark fs-5">{{ respaldoInfo.tamano_bd_mb }} MB</div>
+                <div class="text-muted" style="font-size: 0.76rem;">
+                  <code>{{ respaldoInfo.db_name }}</code> · {{ respaldoInfo.tablas_count }} tablas
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-4">
+          <div class="card border-0 shadow-sm rounded-4 bg-white p-3 h-100">
+            <div class="d-flex align-items-center gap-3">
+              <div class="bk-kpi-icon bg-warning-subtle text-warning">
+                <i class="bi bi-images fs-4"></i>
+              </div>
+              <div>
+                <div class="small text-muted fw-semibold">Imágenes y Logos (uploads)</div>
+                <div class="fw-bold text-dark fs-5">{{ respaldoInfo.uploads_count }} archivos</div>
+                <div class="text-muted" style="font-size: 0.76rem;">
+                  {{ respaldoInfo.uploads_mb }} MB incluidos en respaldo .zip
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-4">
+          <div class="card border-0 shadow-sm rounded-4 bg-white p-3 h-100">
+            <div class="d-flex align-items-center justify-content-between gap-2">
+              <div class="d-flex align-items-center gap-3">
+                <div class="bk-kpi-icon bg-success-subtle text-success">
+                  <i class="bi bi-shield-check fs-4"></i>
+                </div>
+                <div>
+                  <div class="small text-muted fw-semibold">Respaldos Preventivos</div>
+                  <div class="fw-bold text-dark fs-5">{{ respaldoInfo.respaldos_previos.length }} guardados</div>
+                  <div class="text-muted" style="font-size: 0.76rem;">
+                    Límite de carga: {{ respaldoInfo.max_upload_mb }} MB
+                  </div>
+                </div>
+              </div>
+              <button type="button"
+                      class="btn btn-light btn-sm rounded-circle"
+                      (click)="cargarInfoRespaldos()"
+                      [disabled]="cargandoRespaldos"
+                      title="Actualizar información">
+                <i class="bi bi-arrow-clockwise" [class.spin-icon]="cargandoRespaldos"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Exportar e Importar -->
+      <div class="row g-4 mb-4">
+        <!-- Exportación -->
+        <div class="col-12 col-lg-6">
+          <div class="card border-0 shadow-sm rounded-4 bg-white p-4 h-100 d-flex flex-column">
+            <h6 class="fw-bold text-dark text-uppercase small mb-3 pb-2 border-bottom d-flex align-items-center gap-2">
+              <i class="bi bi-cloud-arrow-down-fill text-primary fs-5"></i>
+              <span>Exportar Respaldo</span>
+            </h6>
+            <p class="text-muted small mb-3">
+              Descarga una copia completa de toda tu información (ventas, productos, inventarios, clientes, usuarios y configuraciones) para guardarla en una memoria USB o en la nube, o para migrar a otro equipo.
+            </p>
+
+            <div class="d-flex flex-column gap-3 mt-auto">
+              <!-- Opción ZIP Completo -->
+              <div class="bk-option-card bk-option-primary">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                  <div>
+                    <div class="fw-bold text-dark d-flex align-items-center gap-2">
+                      <i class="bi bi-file-earmark-zip-fill text-primary"></i>
+                      <span>Respaldo Completo (.zip)</span>
+                      <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.68rem;">Recomendado</span>
+                    </div>
+                    <div class="small text-muted mt-1">
+                      Incluye la base de datos (<code>database.sql</code>) junto con el logotipo e imágenes de productos.
+                    </div>
+                  </div>
+                </div>
+                <button type="button"
+                        class="btn btn-pcx-navy w-100 rounded-pill py-2 fw-semibold mt-2"
+                        (click)="exportarRespaldo('zip')"
+                        [disabled]="!respaldoInfo.zip_disponible || exportandoFormato !== null || importando">
+                  <span *ngIf="exportandoFormato === 'zip'" class="spinner-border spinner-border-sm me-2"></span>
+                  <i *ngIf="exportandoFormato !== 'zip'" class="bi bi-download me-2"></i>
+                  {{ exportandoFormato === 'zip' ? 'Generando archivo .zip...' : 'Descargar Respaldo Completo (.zip)' }}
+                </button>
+                <div *ngIf="!respaldoInfo.zip_disponible" class="small text-danger mt-1">
+                  La extensión ZipArchive de PHP no está habilitada en este servidor.
+                </div>
+              </div>
+
+              <!-- Opción Solo SQL -->
+              <div class="bk-option-card">
+                <div class="fw-bold text-dark d-flex align-items-center gap-2">
+                  <i class="bi bi-filetype-sql text-secondary"></i>
+                  <span>Solo Base de Datos (.sql)</span>
+                </div>
+                <div class="small text-muted mt-1">
+                  Archivo SQL ligero únicamente con la estructura y registros de la base de datos (sin imágenes).
+                </div>
+                <button type="button"
+                        class="btn btn-outline-secondary w-100 rounded-pill py-2 fw-semibold mt-2"
+                        (click)="exportarRespaldo('sql')"
+                        [disabled]="exportandoFormato !== null || importando">
+                  <span *ngIf="exportandoFormato === 'sql'" class="spinner-border spinner-border-sm me-2"></span>
+                  <i *ngIf="exportandoFormato !== 'sql'" class="bi bi-filetype-sql me-2"></i>
+                  {{ exportandoFormato === 'sql' ? 'Generando archivo .sql...' : 'Descargar Solo Base de Datos (.sql)' }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Importación / Restauración -->
+        <div class="col-12 col-lg-6">
+          <div class="card border-0 shadow-sm rounded-4 bg-white p-4 h-100 d-flex flex-column">
+            <h6 class="fw-bold text-dark text-uppercase small mb-3 pb-2 border-bottom d-flex align-items-center gap-2">
+              <i class="bi bi-cloud-arrow-up-fill text-danger fs-5"></i>
+              <span>Importar / Restaurar Respaldo</span>
+            </h6>
+
+            <div class="alert alert-warning border-0 rounded-3 small py-2.5 px-3 mb-3 d-flex align-items-start gap-2">
+              <i class="bi bi-exclamation-triangle-fill text-warning fs-5 mt-0.5"></i>
+              <div>
+                <strong>Acción sensible:</strong> Restaurar un respaldo reemplazará la base de datos actual. Como medida de protección, se generará automáticamente un respaldo previo antes de aplicar cambios y se ejecutará rollback automático si ocurre un fallo.
+              </div>
+            </div>
+
+            <!-- Selector de archivo -->
+            <div class="bk-upload-zone mb-3">
+              <input #inputRespaldo
+                     type="file"
+                     class="d-none"
+                     accept=".zip,.sql"
+                     (change)="onArchivoRespaldoSeleccionado($event)">
+
+              <div *ngIf="!archivoRespaldoSeleccionado" class="text-center py-3">
+                <i class="bi bi-file-earmark-arrow-up fs-1 text-muted d-block mb-2"></i>
+                <div class="fw-semibold text-dark small mb-1">Selecciona un archivo de respaldo de POSComandex</div>
+                <div class="text-muted mb-3" style="font-size: 0.76rem;">
+                  Formatos soportados: <code>.zip</code> (completo con imágenes) o <code>.sql</code> (solo BD)
+                </div>
+                <button type="button"
+                        class="btn btn-outline-primary rounded-pill px-4 btn-sm fw-semibold"
+                        (click)="inputRespaldo.click()"
+                        [disabled]="importando || exportandoFormato !== null">
+                  <i class="bi bi-folder2-open me-1"></i>Elegir archivo (.zip / .sql)
+                </button>
+              </div>
+
+              <div *ngIf="archivoRespaldoSeleccionado" class="d-flex align-items-center justify-content-between gap-2 p-2">
+                <div class="d-flex align-items-center gap-3 overflow-hidden">
+                  <div class="bk-file-badge" [ngClass]="archivoRespaldoEsZip ? 'bg-primary-subtle text-primary' : 'bg-secondary-subtle text-secondary'">
+                    <i class="bi fs-4" [ngClass]="archivoRespaldoEsZip ? 'bi-file-earmark-zip-fill' : 'bi-filetype-sql'"></i>
+                  </div>
+                  <div class="text-truncate">
+                    <div class="fw-bold text-dark small text-truncate">{{ archivoRespaldoSeleccionado.name }}</div>
+                    <div class="text-muted" style="font-size: 0.75rem;">
+                      {{ archivoRespaldoEsZip ? 'Respaldo Completo (BD + Imágenes)' : 'Respaldo SQL (Solo BD)' }} · {{ archivoRespaldoTamanoTexto }}
+                    </div>
+                  </div>
+                </div>
+                <button type="button"
+                        class="btn btn-sm btn-outline-danger rounded-circle flex-shrink-0"
+                        (click)="limpiarArchivoRespaldo(inputRespaldo)"
+                        [disabled]="importando"
+                        title="Quitar archivo">
+                  <i class="bi bi-x-lg"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="mt-auto">
+              <button type="button"
+                      class="btn btn-danger w-100 rounded-pill py-2.5 fw-bold shadow-sm"
+                      (click)="confirmarImportacion(inputRespaldo)"
+                      [disabled]="!archivoRespaldoSeleccionado || importando || exportandoFormato !== null">
+                <i class="bi bi-arrow-counterclockwise me-2"></i>
+                {{ importando ? 'Restaurando...' : 'Restaurar Base de Datos' }}
+              </button>
+              <div class="text-muted text-center mt-2" style="font-size: 0.74rem;">
+                Se solicitará tu contraseña actual para confirmar la restauración.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fila inferior: Respaldos de seguridad automáticos + Auditoría -->
+      <div class="row g-4">
+        <div class="col-12 col-lg-6">
+          <div class="card border-0 shadow-sm rounded-4 bg-white p-4 h-100">
+            <h6 class="fw-bold text-dark text-uppercase small mb-3 pb-2 border-bottom d-flex align-items-center gap-2">
+              <i class="bi bi-shield-lock-fill text-success"></i>
+              <span>Respaldos Preventivos Automáticos</span>
+            </h6>
+            <div *ngIf="respaldoInfo.respaldos_previos.length === 0" class="text-center text-muted small py-4">
+              <i class="bi bi-shield fs-2 d-block mb-1 opacity-50"></i>
+              Aún no se han generado respaldos preventivos (se crean automáticamente antes de cada importación).
+            </div>
+            <div *ngIf="respaldoInfo.respaldos_previos.length > 0" class="table-responsive">
+              <table class="table table-sm table-hover align-middle mb-0 small">
+                <thead class="table-light text-muted">
+                  <tr>
+                    <th>Archivo</th>
+                    <th>Fecha</th>
+                    <th>Tamaño</th>
+                    <th class="text-end">Acción</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let bk of respaldoInfo.respaldos_previos">
+                    <td><code class="text-dark">{{ bk.nombre }}</code></td>
+                    <td class="text-muted">{{ bk.fecha }}</td>
+                    <td>{{ bk.tamano_mb >= 1 ? (bk.tamano_mb + ' MB') : (bk.tamano_kb + ' KB') }}</td>
+                    <td class="text-end">
+                      <button type="button"
+                              class="btn btn-outline-primary btn-sm rounded-pill px-2.5 py-0.5"
+                              (click)="descargarRespaldoSeguridad(bk.nombre)"
+                              [disabled]="descargandoSeguridad === bk.nombre">
+                        <i class="bi bi-download me-1"></i>Descargar
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <div class="card border-0 shadow-sm rounded-4 bg-white p-4 h-100">
+            <h6 class="fw-bold text-dark text-uppercase small mb-3 pb-2 border-bottom d-flex align-items-center gap-2">
+              <i class="bi bi-clock-history text-primary"></i>
+              <span>Historial Reciente de Respaldos</span>
+            </h6>
+            <div *ngIf="respaldoInfo.ultimos_movimientos.length === 0" class="text-center text-muted small py-4">
+              <i class="bi bi-journal-text fs-2 d-block mb-1 opacity-50"></i>
+              Sin movimientos de exportación o importación registrados todavía.
+            </div>
+            <div *ngIf="respaldoInfo.ultimos_movimientos.length > 0" class="table-responsive">
+              <table class="table table-sm table-hover align-middle mb-0 small">
+                <thead class="table-light text-muted">
+                  <tr>
+                    <th>Movimiento</th>
+                    <th>Archivo</th>
+                    <th>Usuario</th>
+                    <th>Fecha</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let mov of respaldoInfo.ultimos_movimientos">
+                    <td>
+                      <span class="badge rounded-pill px-2 py-1"
+                            [ngClass]="mov.accion.startsWith('importacion') ? 'bg-danger-subtle text-danger' : 'bg-primary-subtle text-primary'">
+                        {{ mov.accion.startsWith('importacion') ? 'Importación' : 'Exportación' }}
+                      </span>
+                    </td>
+                    <td class="text-truncate" style="max-width: 190px;" [title]="mov.referencia">{{ mov.referencia }}</td>
+                    <td class="text-muted">{{ mov.usuario }}</td>
+                    <td class="text-muted text-nowrap">{{ mov.fecha }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
 </div>

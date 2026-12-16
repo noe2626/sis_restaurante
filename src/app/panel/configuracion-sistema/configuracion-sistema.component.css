@@ -24,3 +24,86 @@
   border-top: 1px dashed #333;
   margin: 6px 0;
 }
+
+.cfg-tabs-pill {
+  display: inline-flex;
+  background: #e2e8f0;
+  padding: 4px;
+  border-radius: 999px;
+  gap: 4px;
+}
+
+.cfg-tab-btn {
+  border: 0;
+  background: transparent;
+  color: #475569;
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 0.45rem 1.05rem;
+  border-radius: 999px;
+  transition: all 0.18s ease;
+}
+
+.cfg-tab-btn:hover {
+  color: #0b1e3d;
+}
+
+.cfg-tab-btn.active {
+  background: linear-gradient(135deg, #0b1e3d, #163363);
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(11, 30, 61, 0.22);
+}
+
+.bk-kpi-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bk-option-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 1rem;
+  background: #f8fafc;
+}
+
+.bk-option-primary {
+  border-color: rgba(11, 30, 61, 0.22);
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+}
+
+.bk-upload-zone {
+  border: 2px dashed #cbd5e1;
+  border-radius: 14px;
+  padding: 0.9rem;
+  background: #f8fafc;
+  transition: border-color 0.2s ease;
+}
+
+.bk-upload-zone:hover {
+  border-color: #0b1e3d;
+}
+
+.bk-file-badge {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+@keyframes spinIcon {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.spin-icon {
+  display: inline-block;
+  animation: spinIcon 0.9s linear infinite;
+}

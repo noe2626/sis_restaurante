@@ -119,7 +119,7 @@ export class PromocionesComponent implements OnInit {
   }
 
   listarPromociones() {
-    const filterBranchId = this.roleId === 2 ? this.idSucursal : undefined;
+    const filterBranchId = (this.roleId === 2 || this.roleId === 6) ? this.idSucursal : undefined;
     this.promocionesService.listarPromociones(filterBranchId).subscribe({
       next: (data: any) => {
         if (Array.isArray(data)) {
@@ -176,7 +176,7 @@ export class PromocionesComponent implements OnInit {
     this.formPromo.reset({
       id: null,
       idProducto: null,
-      idSucursal: this.roleId === 2 ? this.idSucursal : 0,
+      idSucursal: (this.roleId === 2 || this.roleId === 6) ? this.idSucursal : 0,
       descripcion: null,
       tipo: 'fijo',
       valor: 0,
@@ -187,7 +187,7 @@ export class PromocionesComponent implements OnInit {
       activo: true
     });
     
-    if (this.roleId === 2) {
+    if ((this.roleId === 2 || this.roleId === 6)) {
       this.formPromo.get('idSucursal')?.setValue(this.idSucursal);
       this.formPromo.get('idSucursal')?.disable();
     } else {
@@ -212,7 +212,7 @@ export class PromocionesComponent implements OnInit {
       activo: promo.activo === 1 || promo.activo === true
     });
     
-    if (this.roleId === 2) {
+    if ((this.roleId === 2 || this.roleId === 6)) {
       this.formPromo.get('idSucursal')?.setValue(this.idSucursal);
       this.formPromo.get('idSucursal')?.disable();
     } else {

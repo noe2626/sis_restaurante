@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { UsersService } from '../../services/users.service';
 import { SeccionesPreparacionService } from '../../services/secciones-preparacion.service';
+import { PERMISOS_CATALOGO, PERMISOS_FLAT, PermisoGrupo } from '../../services/permisos.service';
 import Swal from 'sweetalert2';
 
 declare var bootstrap: any;
@@ -35,6 +36,17 @@ export class UsuariosComponent implements OnInit {
   isEditMode: boolean = false;
   selectedUserId: number | null = null;
   selectedSucursales: number[] = [];
+  selectedPermisos: string[] = [];
+  readonly permisosCatalogo: PermisoGrupo[] = PERMISOS_CATALOGO;
+  readonly totalPermisosDisponibles: number = PERMISOS_FLAT.length;
+
+  get esRolPersonalizado(): boolean {
+    return Number(this.userForm.get('idTipo')?.value) === 6;
+  }
+
+  get seccionesConTodas(): any[] {
+    return [{ id: null, labelCompleto: 'Todas las secciones (sin restricción)' }, ...this.secciones];
+  }
 
   constructor(
     private fb: FormBuilder,
@@ -119,6 +131,7 @@ export class UsuariosComponent implements OnInit {
     this.isEditMode = false;
     this.selectedUserId = null;
     this.selectedSucursales = [];
+    this.selectedPermisos = [];
     this.userForm.reset({
       name: '',
       user: '',
@@ -140,12 +153,13 @@ export class UsuariosComponent implements OnInit {
     this.isEditMode = true;
     this.selectedUserId = usuario.id;
     this.selectedSucursales = usuario.sucursales.map((s: any) => s.id);
+    this.selectedPermisos = Array.isArray(usuario.permisos) ? [...usuario.permisos] : [];
     
     this.userForm.patchValue({
       name: usuario.name,
       user: usuario.user,
       idTipo: usuario.idTipo,
-      idSeccion: usuario.idSeccion || 1,
+      idSeccion: Number(usuario.idTipo) === 6 ? (usuario.idSeccion || null) : (usuario.idSeccion || 1),
       password: '', // Vacío por defecto al editar
       estatus: usuario.estatus
     });
@@ -156,6 +170,72 @@ export class UsuariosComponent implements OnInit {
 
     const modal = new bootstrap.Modal(document.getElementById('usuarioModal'));
     modal.show();
+  }
+
+  onRolChange(rolId: number): void {
+    if (Number(rolId) === 6) {
+      this.userForm.patchValue({ idSeccion: null });
+    } else if (Number(rolId) === 4 && !this.userForm.get('idSeccion')?.value) {
+      this.userForm.patchValue({ idSeccion: 1 });
+    }
+  }
+
+  isPermisoChecked(key: string): boolean {
+    return this.selectedPermisos.includes(key);
+  }
+
+  onPermisoChange(key: string, event: any): void {
+    if (event.target.checked) {
+      if (!this.selectedPermisos.includes(key)) {
+        this.selectedPermisos.push(key);
+      }
+    } else {
+      this.selectedPermisos = this.selectedPermisos.filter((p) => p !== key);
+    }
+  }
+
+  isGrupoCompleto(grupo: PermisoGrupo): boolean {
+    return grupo.items.every((item) => this.selectedPermisos.includes(item.key));
+  }
+
+  isGrupoParcial(grupo: PermisoGrupo): boolean {
+    const count = grupo.items.filter((item) => this.selectedPermisos.includes(item.key)).length;
+    return count > 0 && count < grupo.items.length;
+  }
+
+  onGrupoToggle(grupo: PermisoGrupo, event: any): void {
+    const keys = grupo.items.map((i) => i.key);
+    if (event.target.checked) {
+      for (const k of keys) {
+        if (!this.selectedPermisos.includes(k)) {
+          this.selectedPermisos.push(k);
+        }
+      }
+    } else {
+      this.selectedPermisos = this.selectedPermisos.filter((p) => !keys.includes(p));
+    }
+  }
+
+  seleccionarTodosPermisos(): void {
+    this.selectedPermisos = PERMISOS_FLAT.map((p) => p.key);
+  }
+
+  limpiarPermisos(): void {
+    this.selectedPermisos = [];
+  }
+
+  aplicarPlantillaRol(roleIdBase: number): void {
+    this.selectedPermisos = PERMISOS_FLAT
+      .filter((p) => p.defaultRoles.includes(roleIdBase))
+      .map((p) => p.key);
+  }
+
+  getResumenPermisos(usuario: any): string {
+    const list: string[] = Array.isArray(usuario?.permisos) ? usuario.permisos : [];
+    if (list.length === 0) return 'Sin pantallas asignadas';
+    return list
+      .map((k) => PERMISOS_FLAT.find((p) => p.key === k)?.label || k)
+      .join(', ');
   }
 
   onSucursalChange(idSucursal: number, event: any): void {
@@ -179,9 +259,28 @@ export class UsuariosComponent implements OnInit {
     }
 
     const formVal = this.userForm.value;
+    const idTipo = Number(formVal.idTipo);
+
+    if (idTipo === 6 && this.selectedPermisos.length === 0) {
+      Swal.fire(
+        'Permisos requeridos',
+        'Selecciona al menos una pantalla o menú para el usuario Personalizado.',
+        'warning'
+      );
+      return;
+    }
+
+    let idSeccion: number | null = null;
+    if (idTipo === 4) {
+      idSeccion = formVal.idSeccion || 1;
+    } else if (idTipo === 6 && this.selectedPermisos.includes('preparacion')) {
+      idSeccion = formVal.idSeccion || null;
+    }
+
     const payload = {
       ...formVal,
-      idSeccion: Number(formVal.idTipo) === 4 ? (formVal.idSeccion || 1) : null,
+      idSeccion,
+      permisos: idTipo === 6 ? this.selectedPermisos : null,
       sucursales: this.selectedSucursales
     };
 
@@ -269,6 +368,8 @@ export class UsuariosComponent implements OnInit {
             name: usuario.name,
             user: usuario.user,
             idTipo: usuario.idTipo,
+            idSeccion: usuario.idSeccion || null,
+            permisos: Number(usuario.idTipo) === 6 ? (usuario.permisos || []) : null,
             estatus: 1,
             sucursales: usuario.sucursales.map((s: any) => s.id)
           };

@@ -1,8 +1,10 @@
 import { Component, Inject, OnInit, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 import Swal from 'sweetalert2';
 import { ConfiguracionSistema, ConfiguracionSistemaService } from '../../services/configuracion-sistema.service';
+import { RespaldoInfo, RespaldosService } from '../../services/respaldos.service';
 
 @Component({
   selector: 'app-configuracion-sistema',
@@ -10,9 +12,19 @@ import { ConfiguracionSistema, ConfiguracionSistemaService } from '../../service
   styleUrl: './configuracion-sistema.component.css'
 })
 export class ConfiguracionSistemaComponent implements OnInit {
+  tabActiva: 'general' | 'respaldos' = 'general';
+
   formConfig: FormGroup;
   cargando: boolean = false;
   guardando: boolean = false;
+
+  // Estado de Respaldos BD
+  cargandoRespaldos: boolean = false;
+  exportandoFormato: 'zip' | 'sql' | null = null;
+  descargandoSeguridad: string | null = null;
+  importando: boolean = false;
+  respaldoInfo: RespaldoInfo | null = null;
+  archivoRespaldoSeleccionado: File | null = null;
 
   logoTipo: 'ninguno' | 'servidor' | 'url' = 'ninguno';
   logoUrlInput: string = '';
@@ -24,6 +36,8 @@ export class ConfiguracionSistemaComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private configService: ConfiguracionSistemaService,
+    private respaldosService: RespaldosService,
+    private router: Router,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {
     this.formConfig = this.fb.group({
@@ -242,5 +256,275 @@ export class ConfiguracionSistemaComponent implements OnInit {
         Swal.fire('Error', err.error?.message || 'Error al guardar la configuración del sistema.', 'error');
       }
     });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Pestaña de Respaldos (Exportación e Importación de Base de Datos)
+  // ---------------------------------------------------------------------------
+
+  cambiarTab(tab: 'general' | 'respaldos'): void {
+    this.tabActiva = tab;
+    if (tab === 'respaldos' && !this.respaldoInfo && !this.cargandoRespaldos) {
+      this.cargarInfoRespaldos();
+    }
+  }
+
+  cargarInfoRespaldos(): void {
+    this.cargandoRespaldos = true;
+    this.respaldosService.obtenerInfo().subscribe({
+      next: (res) => {
+        this.cargandoRespaldos = false;
+        if (res && res.success) {
+          this.respaldoInfo = res.data;
+        }
+      },
+      error: (err) => {
+        this.cargandoRespaldos = false;
+        console.error('Error al cargar información de respaldos:', err);
+        Swal.fire('Error', err.error?.message || 'No se pudo consultar la información de la base de datos.', 'error');
+      }
+    });
+  }
+
+  exportarRespaldo(formato: 'zip' | 'sql'): void {
+    if (this.exportandoFormato || this.importando) return;
+    this.exportandoFormato = formato;
+
+    this.respaldosService.exportar(formato).subscribe({
+      next: (res) => {
+        this.exportandoFormato = null;
+        const blob = res.body;
+        if (!blob) {
+          Swal.fire('Error', 'El servidor no devolvió datos para el respaldo.', 'error');
+          return;
+        }
+        const stamp = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '');
+        const fallback = formato === 'zip'
+          ? `POSComandex_Completo_${stamp}.zip`
+          : `POSComandex_BD_${stamp}.sql`;
+        const filename = this.respaldosService.extraerNombreArchivo(res, fallback);
+        this.respaldosService.dispararDescargaBlob(blob, filename);
+
+        Swal.fire({
+          icon: 'success',
+          title: 'Respaldo descargado',
+          text: `Se generó y descargó "${filename}". Guárdalo en un lugar seguro (USB o nube).`,
+          confirmButtonColor: '#0b1e3d'
+        });
+
+        this.cargarInfoRespaldos();
+      },
+      error: (err) => {
+        this.exportandoFormato = null;
+        this.leerErrorBlob(err, 'No se pudo generar el respaldo.').then((msg) => {
+          Swal.fire('Error al exportar', msg, 'error');
+        });
+      }
+    });
+  }
+
+  descargarRespaldoSeguridad(nombre: string): void {
+    if (this.descargandoSeguridad) return;
+    this.descargandoSeguridad = nombre;
+
+    this.respaldosService.descargarSeguridad(nombre).subscribe({
+      next: (res) => {
+        this.descargandoSeguridad = null;
+        if (res.body) {
+          this.respaldosService.dispararDescargaBlob(res.body, nombre);
+        }
+      },
+      error: (err) => {
+        this.descargandoSeguridad = null;
+        this.leerErrorBlob(err, 'No se pudo descargar el respaldo de seguridad.').then((msg) => {
+          Swal.fire('Error', msg, 'error');
+        });
+      }
+    });
+  }
+
+  onArchivoRespaldoSeleccionado(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) {
+      this.archivoRespaldoSeleccionado = null;
+      return;
+    }
+
+    const file = input.files[0];
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    if (ext !== 'zip' && ext !== 'sql') {
+      Swal.fire('Formato no válido', 'Solo se aceptan respaldos con extensión .zip o .sql.', 'warning');
+      input.value = '';
+      this.archivoRespaldoSeleccionado = null;
+      return;
+    }
+
+    const maxMb = this.respaldoInfo?.max_upload_mb || 256;
+    if (file.size > maxMb * 1024 * 1024) {
+      Swal.fire(
+        'Archivo demasiado grande',
+        `El archivo pesa ${(file.size / 1048576).toFixed(2)} MB y supera el límite actual del servidor (${maxMb} MB).`,
+        'warning'
+      );
+      input.value = '';
+      this.archivoRespaldoSeleccionado = null;
+      return;
+    }
+
+    this.archivoRespaldoSeleccionado = file;
+  }
+
+  limpiarArchivoRespaldo(inputEl?: HTMLInputElement): void {
+    this.archivoRespaldoSeleccionado = null;
+    if (inputEl) {
+      inputEl.value = '';
+    }
+  }
+
+  get archivoRespaldoEsZip(): boolean {
+    return !!this.archivoRespaldoSeleccionado?.name.toLowerCase().endsWith('.zip');
+  }
+
+  get archivoRespaldoTamanoTexto(): string {
+    if (!this.archivoRespaldoSeleccionado) return '';
+    const bytes = this.archivoRespaldoSeleccionado.size;
+    if (bytes >= 1048576) {
+      return `${(bytes / 1048576).toFixed(2)} MB`;
+    }
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+
+  confirmarImportacion(inputEl?: HTMLInputElement): void {
+    if (!this.archivoRespaldoSeleccionado || this.importando) return;
+    const archivo = this.archivoRespaldoSeleccionado;
+
+    Swal.fire({
+      icon: 'warning',
+      title: '¿Restaurar base de datos?',
+      html: `
+        <div class="text-start small">
+          <p class="mb-2">Estás a punto de restaurar el archivo <strong>${this.escaparHtml(archivo.name)}</strong> (${this.archivoRespaldoTamanoTexto}).</p>
+          <ul class="mb-3 ps-3 text-muted">
+            <li>Se <strong>reemplazarán todos los datos actuales</strong> de la base de datos.</li>
+            <li>Antes de sobrescribir, el sistema guardará un <strong>respaldo automático de seguridad</strong>.</li>
+            <li>Si ocurre cualquier error, el sistema revertirá automáticamente al estado anterior.</li>
+          </ul>
+          <label class="form-label fw-bold text-dark mb-1">Confirma tu contraseña actual para continuar:</label>
+        </div>
+      `,
+      input: 'password',
+      inputPlaceholder: 'Tu contraseña de acceso',
+      inputAttributes: {
+        autocapitalize: 'off',
+        autocorrect: 'off',
+        autocomplete: 'current-password'
+      },
+      showCancelButton: true,
+      confirmButtonText: 'Sí, restaurar ahora',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#dc2626',
+      cancelButtonColor: '#64748b',
+      preConfirm: (password) => {
+        if (!password || !String(password).trim()) {
+          Swal.showValidationMessage('Debes ingresar tu contraseña para autorizar la restauración.');
+          return false;
+        }
+        return String(password);
+      }
+    }).then((result) => {
+      if (!result.isConfirmed || !result.value) return;
+      this.ejecutarImportacion(archivo, result.value, inputEl);
+    });
+  }
+
+  private ejecutarImportacion(archivo: File, password: string, inputEl?: HTMLInputElement): void {
+    this.importando = true;
+    Swal.fire({
+      title: 'Restaurando base de datos...',
+      html: 'Creando respaldo preventivo y aplicando datos.<br><small class="text-muted">Por favor no cierres ni recargues esta ventana.</small>',
+      allowOutsideClick: false,
+      allowEscapeKey: false,
+      didOpen: () => {
+        Swal.showLoading();
+      }
+    });
+
+    this.respaldosService.importar(archivo, password).subscribe({
+      next: (res) => {
+        this.importando = false;
+        this.limpiarArchivoRespaldo(inputEl);
+
+        if (res && res.success) {
+          const d = res.data || {};
+          const imgTxt = d.imagenes_restauradas > 0
+            ? `<br>• Imágenes restauradas: <strong>${d.imagenes_restauradas}</strong>`
+            : '';
+
+          Swal.fire({
+            icon: 'success',
+            title: 'Restauración completada',
+            html: `
+              <div class="text-start small">
+                La base de datos fue restaurada correctamente desde <strong>${this.escaparHtml(d.archivo || archivo.name)}</strong>.<br><br>
+                • Sentencias SQL ejecutadas: <strong>${d.sentencias_ejecutadas ?? 0}</strong>${imgTxt}<br>
+                • Respaldo preventivo guardado: <code>${this.escaparHtml(d.respaldo_seguridad || '')}</code><br><br>
+                Se cerrará la sesión para recargar los datos y configuración actualizados.
+              </div>
+            `,
+            confirmButtonText: 'Volver al inicio de sesión',
+            confirmButtonColor: '#0b1e3d',
+            allowOutsideClick: false
+          }).then(() => {
+            if (isPlatformBrowser(this.platformId)) {
+              localStorage.removeItem('userToken');
+              localStorage.removeItem('idUsuario');
+              localStorage.removeItem('idTipo');
+              localStorage.removeItem('userPermisos');
+              localStorage.removeItem('idSucursal');
+              localStorage.removeItem('sucursal');
+              localStorage.removeItem('idCaja');
+              localStorage.removeItem('caja');
+              localStorage.removeItem('app_config_sistema');
+            }
+            this.router.navigate(['/login']).then(() => {
+              if (isPlatformBrowser(this.platformId)) {
+                window.location.reload();
+              }
+            });
+          });
+        } else {
+          Swal.fire('Atención', res?.message || 'No se pudo completar la restauración.', 'warning');
+          this.cargarInfoRespaldos();
+        }
+      },
+      error: (err) => {
+        this.importando = false;
+        const msg = err?.error?.message || 'Ocurrió un error durante la restauración del respaldo.';
+        Swal.fire('No se pudo restaurar', msg, 'error');
+        this.cargarInfoRespaldos();
+      }
+    });
+  }
+
+  private leerErrorBlob(err: any, fallback: string): Promise<string> {
+    if (err?.error instanceof Blob) {
+      return err.error.text().then((txt: string) => {
+        try {
+          const parsed = JSON.parse(txt);
+          return parsed?.message || fallback;
+        } catch {
+          return fallback;
+        }
+      }).catch(() => fallback);
+    }
+    return Promise.resolve(err?.error?.message || fallback);
+  }
+
+  private escaparHtml(str: string): string {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 }

@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { PLATFORM_ID, Inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { SucursalesService } from '../../services/sucursales.service';
+import { PermisosService } from '../../services/permisos.service';
 import { Router } from '@angular/router';
 import CryptoJS from 'crypto-js';
 import { environment } from '../../../environments/environment';
@@ -19,7 +20,8 @@ export class SucursalesComponent implements OnInit{
   constructor(
     @Inject(PLATFORM_ID) private platformId: Object,
     private router: Router, 
-    private sucursalesService: SucursalesService){}
+    private sucursalesService: SucursalesService,
+    private permisosService: PermisosService){}
 
   ngOnInit(): void {
     document.getElementById('btnModalSuc')?.click();
@@ -58,15 +60,8 @@ export class SucursalesComponent implements OnInit{
     const modal = bootstrap.Modal.getInstance(modalElement);
     modal.hide();
 
-    if (roleId === 3) {
-      this.router.navigate(['ventas']);
-    } else if (roleId === 4) {
-      this.router.navigate(['/panel/preparacion']);
-    } else if (roleId === 5) {
-      this.router.navigate(['/panel/comandero']);
-    } else {
-      this.router.navigate(['panel']);
-    }
+    const destino = this.permisosService.getDefaultRoute();
+    this.router.navigate([destino]);
   }
 
 }

@@ -107,10 +107,10 @@ export class SeccionesPreparacionComponent implements OnInit {
     this.formSeccion.reset({
       id: null,
       nombre: '',
-      idSucursal: this.roleId === 2 ? this.idSucursalActual : 0,
+      idSucursal: (this.roleId === 2 || this.roleId === 6) ? this.idSucursalActual : 0,
       activo: true
     });
-    if (this.roleId === 2) {
+    if ((this.roleId === 2 || this.roleId === 6)) {
       this.formSeccion.get('idSucursal')?.disable();
     } else {
       this.formSeccion.get('idSucursal')?.enable();
@@ -124,7 +124,7 @@ export class SeccionesPreparacionComponent implements OnInit {
       idSucursal: sec.idSucursal ? sec.idSucursal : 0,
       activo: sec.activo === true || sec.activo === 1
     });
-    if (this.roleId === 2) {
+    if ((this.roleId === 2 || this.roleId === 6)) {
       this.formSeccion.get('idSucursal')?.disable();
     } else {
       this.formSeccion.get('idSucursal')?.enable();
@@ -133,7 +133,7 @@ export class SeccionesPreparacionComponent implements OnInit {
 
   puedeEditar(sec: any): boolean {
     if (Number(sec.id) === 1) return false; // Cocina por default protegida
-    if (this.roleId === 2 && !sec.idSucursal) return false; // Supervisor no edita globales
+    if ((this.roleId === 2 || this.roleId === 6) && !sec.idSucursal) return false; // Supervisor no edita globales
     return true;
   }
 

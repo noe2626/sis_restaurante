@@ -6,6 +6,7 @@ import Swal from 'sweetalert2';
 import CryptoJS from 'crypto-js';
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../services/auth.service';
+import { PermisosService } from '../../../services/permisos.service';
 import { ComandasService } from '../../../services/comandas.service';
 import { PosCacheService } from '../../../services/pos-cache.service';
 import { ProductosService } from '../../../services/productos.service';
@@ -138,9 +139,18 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     private printService: PrintService,
     private configService: ConfiguracionSistemaService,
     private authService: AuthService,
+    private permisosService: PermisosService,
     private router: Router,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {}
+
+  get homeRoute(): string | null {
+    return this.permisosService.getHomeRouteFromFullscreen('comandero');
+  }
+
+  canAccess(key: string): boolean {
+    return this.permisosService.canAccess(key);
+  }
 
   ngOnInit(): void {
     if (isPlatformBrowser(this.platformId)) {
@@ -187,6 +197,7 @@ export class ComanderoComponent implements OnInit, OnDestroy {
       localStorage.removeItem('userToken');
       localStorage.removeItem('idUsuario');
       localStorage.removeItem('idTipo');
+      localStorage.removeItem('userPermisos');
       localStorage.removeItem('idSucursal');
       localStorage.removeItem('sucursal');
       localStorage.removeItem('manejaIva');

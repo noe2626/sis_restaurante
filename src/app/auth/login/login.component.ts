@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { ConfiguracionSistemaService } from '../../services/configuracion-sistema.service';
+import { PermisosService } from '../../services/permisos.service';
 import CryptoJS from 'crypto-js'
 import { environment } from '../../../environments/environment';
 import Swal from 'sweetalert2';
@@ -27,7 +28,8 @@ export class LoginComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private router: Router,
     private authService: AuthService,
-    private configService: ConfiguracionSistemaService
+    private configService: ConfiguracionSistemaService,
+    private permisosService: PermisosService
   ) {
     this.loginForm = this.fb.group({
       user: ['', Validators.required],
@@ -63,6 +65,7 @@ export class LoginComponent implements OnInit, OnDestroy {
           localStorage.setItem('idUsuario',encryptedIdUsuario);
           localStorage.setItem('idTipo', encryptedIdTipo);
           localStorage.setItem('userName', data.data.name || '');
+          this.permisosService.savePermisos(data.data.permisos || []);
           this.router.navigate(['sucursales'])
         } else {
           Swal.fire({

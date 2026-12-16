@@ -505,7 +505,7 @@ http {
     ${mimeLine}
     default_type application/octet-stream;
     sendfile on;
-    client_max_body_size 20M;
+    client_max_body_size 256M;
     access_log off;
 
     client_body_temp_path "${tempSlash}/client_body";
@@ -538,6 +538,7 @@ ${rootAndSpaLocations}
             root "${apiPublicSlash}";
             fastcgi_pass php_backend;
             fastcgi_index index.php;
+            fastcgi_read_timeout 300;
             fastcgi_param SCRIPT_FILENAME "${apiPublicSlash}$fastcgi_script_name";
             fastcgi_param QUERY_STRING $query_string;
             fastcgi_param REQUEST_METHOD $request_method;

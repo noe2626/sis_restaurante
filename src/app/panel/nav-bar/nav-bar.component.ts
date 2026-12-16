@@ -6,6 +6,7 @@ import { filter } from 'rxjs/operators';
 import { AuthService } from '../../services/auth.service';
 import { SucursalesService } from '../../services/sucursales.service';
 import { ConfiguracionSistemaService } from '../../services/configuracion-sistema.service';
+import { PermisosService } from '../../services/permisos.service';
 import Swal from 'sweetalert2';
 import CryptoJS from 'crypto-js';
 import { environment } from '../../../environments/environment';
@@ -55,6 +56,7 @@ export class NavBarComponent implements OnInit, OnDestroy {
     private router: Router,
     private sucursalesService: SucursalesService,
     private configService: ConfiguracionSistemaService,
+    private permisosService: PermisosService,
     private elementRef: ElementRef,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {}
@@ -116,6 +118,7 @@ export class NavBarComponent implements OnInit, OnDestroy {
       case 3: return 'Cajero';
       case 4: return 'Preparación';
       case 5: return 'Mesero';
+      case 6: return 'Personalizado';
       default: return 'Usuario';
     }
   }
@@ -133,10 +136,10 @@ export class NavBarComponent implements OnInit, OnDestroy {
   }
 
   private buildNavItems(): void {
-    const r = this.roleId;
+    const can = (key: string, roles: number[]) => this.permisosService.canAccess(key, roles);
     const items: NavGroupItem[] = [];
 
-    if (r === 1 || r === 2 || r === 3) {
+    if (can('dashboard', [1, 2, 3])) {
       items.push({
         key: 'inicio',
         label: 'Inicio',
@@ -146,56 +149,56 @@ export class NavBarComponent implements OnInit, OnDestroy {
       });
     }
 
-    if (r === 1 || r === 2 || r === 3) {
-      const ventasChildren: SubMenuItem[] = [
-        { label: 'Punto de Venta', route: '/ventas', icon: 'bi-shop', iconColor: '#f97316' }
-      ];
-      if (r === 1 || r === 2) {
-        ventasChildren.push({ label: 'Historial de Ventas', route: '/panel/ventas', icon: 'bi-list-stars', iconColor: '#16a34a' });
-      }
+    const ventasChildren: SubMenuItem[] = [];
+    if (can('pos', [1, 2, 3])) {
+      ventasChildren.push({ label: 'Punto de Venta', route: '/ventas', icon: 'bi-shop', iconColor: '#f97316' });
+    }
+    if (can('ventas', [1, 2])) {
+      ventasChildren.push({ label: 'Historial de Ventas', route: '/panel/ventas', icon: 'bi-list-stars', iconColor: '#16a34a' });
+    }
+    if (can('clientes', [1, 2, 3])) {
       ventasChildren.push({ label: 'Clientes', route: '/panel/clientes', icon: 'bi-people-fill', iconColor: '#0284c7' });
-
+    }
+    if (ventasChildren.length > 0) {
       items.push({
         key: 'ventas',
         label: 'Ventas',
         icon: 'bi-cart-fill',
-        matchPrefixes: ['/ventas', '/panel/ventas', '/panel/clientes'],
+        matchPrefixes: ventasChildren.map((c) => c.route),
         children: ventasChildren
       });
     }
 
-    if (r === 1 || r === 2 || r === 3) {
-      const comandasChildren: SubMenuItem[] = [
-        { label: 'Comandero / Mesas', route: '/panel/comandero', icon: 'bi-journal-check', iconColor: '#2563eb' },
-        { label: 'Monitor de Preparación', route: '/panel/preparacion', icon: 'bi-fire', iconColor: '#dc2626' },
-        { label: 'Reservaciones', route: '/panel/reservaciones', icon: 'bi-calendar2-check', iconColor: '#16a34a' }
-      ];
+    const comandasChildren: SubMenuItem[] = [];
+    if (can('comandero', [1, 2, 3, 5])) {
+      comandasChildren.push({ label: 'Comandero / Mesas', route: '/panel/comandero', icon: 'bi-journal-check', iconColor: '#2563eb' });
+    }
+    if (can('preparacion', [1, 2, 3, 4])) {
+      comandasChildren.push({ label: 'Monitor de Preparación', route: '/panel/preparacion', icon: 'bi-fire', iconColor: '#dc2626' });
+    }
+    if (can('reservaciones', [1, 2, 3])) {
+      comandasChildren.push({ label: 'Reservaciones', route: '/panel/reservaciones', icon: 'bi-calendar2-check', iconColor: '#16a34a' });
+    }
+    if (comandasChildren.length === 1 && !can('reservaciones', [1, 2, 3])) {
+      const unico = comandasChildren[0];
+      items.push({
+        key: unico.route === '/panel/comandero' ? 'comandero' : 'preparacion',
+        label: unico.route === '/panel/comandero' ? 'Comandero' : 'Preparación',
+        icon: unico.icon,
+        route: unico.route,
+        matchPrefixes: [unico.route]
+      });
+    } else if (comandasChildren.length > 0) {
       items.push({
         key: 'comandas',
         label: 'Comandas',
         icon: 'bi-receipt-cutoff',
-        matchPrefixes: ['/panel/comandero', '/panel/preparacion', '/panel/reservaciones'],
+        matchPrefixes: comandasChildren.map((c) => c.route),
         children: comandasChildren
-      });
-    } else if (r === 5) {
-      items.push({
-        key: 'comandero',
-        label: 'Comandero',
-        icon: 'bi-journal-check',
-        route: '/panel/comandero',
-        matchPrefixes: ['/panel/comandero']
-      });
-    } else if (r === 4) {
-      items.push({
-        key: 'preparacion',
-        label: 'Preparación',
-        icon: 'bi-fire',
-        route: '/panel/preparacion',
-        matchPrefixes: ['/panel/preparacion']
       });
     }
 
-    if (r === 1 || r === 2) {
+    if (can('reportes', [1, 2])) {
       items.push({
         key: 'reportes',
         label: 'Reportes',
@@ -203,61 +206,100 @@ export class NavBarComponent implements OnInit, OnDestroy {
         route: '/panel/reportes',
         matchPrefixes: ['/panel/reportes']
       });
+    }
 
+    const invChildren: SubMenuItem[] = [];
+    if (can('productos', [1, 2])) {
+      invChildren.push({ label: 'Productos', route: '/panel/productos', icon: 'bi-box-seam', iconColor: '#2563eb' });
+    }
+    if (can('inventarios', [1, 2])) {
+      invChildren.push({ label: 'Inventarios', route: '/panel/inventarios', icon: 'bi-journal-text', iconColor: '#0284c7' });
+    }
+    if (can('mermas', [1, 2])) {
+      invChildren.push({ label: 'Mermas', route: '/panel/mermas', icon: 'bi-trash3', iconColor: '#dc2626' });
+    }
+    if (can('fabricaciones', [1, 2])) {
+      invChildren.push({ label: 'Fabricación', route: '/panel/fabricaciones', icon: 'bi-hammer', iconColor: '#d97706' });
+    }
+    if (invChildren.length > 0) {
       items.push({
         key: 'inventario',
         label: 'Inventario',
         icon: 'bi-box-seam-fill',
-        matchPrefixes: ['/panel/productos', '/panel/inventarios', '/panel/mermas', '/panel/fabricaciones'],
-        children: [
-          { label: 'Productos', route: '/panel/productos', icon: 'bi-box-seam', iconColor: '#2563eb' },
-          { label: 'Inventarios', route: '/panel/inventarios', icon: 'bi-journal-text', iconColor: '#0284c7' },
-          { label: 'Mermas', route: '/panel/mermas', icon: 'bi-trash3', iconColor: '#dc2626' },
-          { label: 'Fabricación', route: '/panel/fabricaciones', icon: 'bi-hammer', iconColor: '#d97706' }
-        ]
+        matchPrefixes: invChildren.map((c) => c.route),
+        children: invChildren
       });
+    }
 
+    const comprasChildren: SubMenuItem[] = [];
+    if (can('compras', [1, 2])) {
+      comprasChildren.push({ label: 'Historial de Compras', route: '/panel/compras', icon: 'bi-bag-check', iconColor: '#2563eb' });
+    }
+    if (can('proveedores', [1, 2])) {
+      comprasChildren.push({ label: 'Proveedores', route: '/panel/proveedores', icon: 'bi-truck', iconColor: '#d97706' });
+    }
+    if (comprasChildren.length > 0) {
       items.push({
         key: 'compras',
         label: 'Compras',
         icon: 'bi-bag-fill',
-        matchPrefixes: ['/panel/compras', '/panel/proveedores'],
-        children: [
-          { label: 'Historial de Compras', route: '/panel/compras', icon: 'bi-bag-check', iconColor: '#2563eb' },
-          { label: 'Proveedores', route: '/panel/proveedores', icon: 'bi-truck', iconColor: '#d97706' }
-        ]
+        matchPrefixes: comprasChildren.map((c) => c.route),
+        children: comprasChildren
       });
+    }
 
+    const adminChildren: SubMenuItem[] = [];
+    if (can('promociones', [1, 2])) {
+      adminChildren.push({ label: 'Promociones', route: '/panel/promociones', icon: 'bi-tags-fill', iconColor: '#dc2626' });
+    }
+    if (can('precios-cliente', [1, 2])) {
+      adminChildren.push({ label: 'Precios Especiales', route: '/panel/precios-cliente', icon: 'bi-person-badge', iconColor: '#d97706' });
+    }
+    if (can('sesiones-caja', [1, 2])) {
+      adminChildren.push({ label: 'Sesiones de Caja', route: '/panel/sesiones-caja', icon: 'bi-clock-history', iconColor: '#2563eb' });
+    }
+    if (can('mesas', [1, 2])) {
+      adminChildren.push({ label: 'Mesas', route: '/panel/mesas', icon: 'bi-grid-3x3-gap', iconColor: '#16a34a' });
+    }
+    if (can('secciones-preparacion', [1, 2])) {
+      adminChildren.push({ label: 'Secciones de Preparación', route: '/panel/secciones-preparacion', icon: 'bi-grid-1x2', iconColor: '#ea580c' });
+    }
+    if (adminChildren.length > 0) {
       items.push({
         key: 'admin',
         label: 'Admin',
         icon: 'bi-sliders2',
-        matchPrefixes: ['/panel/promociones', '/panel/precios-cliente', '/panel/sesiones-caja', '/panel/mesas', '/panel/secciones-preparacion'],
-        children: [
-          { label: 'Promociones', route: '/panel/promociones', icon: 'bi-tags-fill', iconColor: '#dc2626' },
-          { label: 'Precios Especiales', route: '/panel/precios-cliente', icon: 'bi-person-badge', iconColor: '#d97706' },
-          { label: 'Sesiones de Caja', route: '/panel/sesiones-caja', icon: 'bi-clock-history', iconColor: '#2563eb' },
-          { label: 'Mesas', route: '/panel/mesas', icon: 'bi-grid-3x3-gap', iconColor: '#16a34a' },
-          { label: 'Secciones de Preparación', route: '/panel/secciones-preparacion', icon: 'bi-grid-1x2', iconColor: '#ea580c' }
-        ]
+        matchPrefixes: adminChildren.map((c) => c.route),
+        children: adminChildren
       });
     }
 
     this.mainNavItems = items;
 
-    if (r === 1) {
+    const configChildren: SubMenuItem[] = [];
+    if (can('usuarios', [1])) {
+      configChildren.push({ label: 'Usuarios', route: '/panel/usuarios', icon: 'bi-person-gear', iconColor: '#475569' });
+    }
+    if (can('sucursales', [1])) {
+      configChildren.push({ label: 'Sucursales', route: '/panel/sucursales', icon: 'bi-shop', iconColor: '#2563eb' });
+    }
+    if (can('cajas', [1])) {
+      configChildren.push({ label: 'Cajas', route: '/panel/cajas', icon: 'bi-cash-stack', iconColor: '#16a34a' });
+    }
+    if (can('canales-venta', [1])) {
+      configChildren.push({ label: 'Canales de Venta', route: '/panel/canales-venta', icon: 'bi-sliders', iconColor: '#d97706' });
+    }
+    if (can('configuracion', [1])) {
+      configChildren.push({ label: 'Configuración del Sistema', route: '/panel/configuracion', icon: 'bi-gear-wide-connected', iconColor: '#0b1e3d' });
+    }
+
+    if (configChildren.length > 0) {
       this.configNavItem = {
         key: 'config',
         label: 'Config.',
         icon: 'bi-gear-fill',
-        matchPrefixes: ['/panel/usuarios', '/panel/sucursales', '/panel/cajas', '/panel/canales-venta', '/panel/configuracion'],
-        children: [
-          { label: 'Usuarios', route: '/panel/usuarios', icon: 'bi-person-gear', iconColor: '#475569' },
-          { label: 'Sucursales', route: '/panel/sucursales', icon: 'bi-shop', iconColor: '#2563eb' },
-          { label: 'Cajas', route: '/panel/cajas', icon: 'bi-cash-stack', iconColor: '#16a34a' },
-          { label: 'Canales de Venta', route: '/panel/canales-venta', icon: 'bi-sliders', iconColor: '#d97706' },
-          { label: 'Configuración del Sistema', route: '/panel/configuracion', icon: 'bi-gear-wide-connected', iconColor: '#0b1e3d' }
-        ]
+        matchPrefixes: configChildren.map((c) => c.route),
+        children: configChildren
       };
     } else {
       this.configNavItem = null;
@@ -317,9 +359,7 @@ export class NavBarComponent implements OnInit, OnDestroy {
   }
 
   getHomeRoute(): string {
-    if (this.roleId === 4) return '/panel/preparacion';
-    if (this.roleId === 5) return '/panel/comandero';
-    return '/panel/dashboard';
+    return this.permisosService.getDefaultRoute();
   }
 
   cargarSucursales(): void {
@@ -361,9 +401,7 @@ export class NavBarComponent implements OnInit, OnDestroy {
           localStorage.setItem('bloqueoStock', suc.bloqueoStock || 'estricto');
           localStorage.removeItem('idCaja');
           localStorage.removeItem('caja');
-          const destino = this.roleId === 4
-            ? '/panel/preparacion'
-            : (this.roleId === 5 ? '/panel/comandero' : (this.roleId === 3 ? '/ventas' : '/panel/dashboard'));
+          const destino = this.permisosService.getDefaultRoute();
           this.router.navigate([destino]).then(() => {
             window.location.reload();
           });
@@ -390,6 +428,7 @@ export class NavBarComponent implements OnInit, OnDestroy {
       localStorage.removeItem('userToken');
       localStorage.removeItem('idUsuario');
       localStorage.removeItem('idTipo');
+      localStorage.removeItem('userPermisos');
       localStorage.removeItem('idSucursal');
       localStorage.removeItem('sucursal');
       localStorage.removeItem('manejaIva');

@@ -89,7 +89,7 @@ export class PreciosClienteComponent implements OnInit {
   }
 
   listarPreciosCliente() {
-    const filterBranchId = this.roleId === 2 ? this.idSucursal : undefined;
+    const filterBranchId = (this.roleId === 2 || this.roleId === 6) ? this.idSucursal : undefined;
     this.preciosClienteService.listarPreciosCliente(filterBranchId).subscribe({
       next: (data: any) => {
         if (Array.isArray(data)) {
@@ -159,13 +159,13 @@ export class PreciosClienteComponent implements OnInit {
       id: null,
       idCliente: null,
       idProducto: null,
-      idSucursal: this.roleId === 2 ? this.idSucursal : 0,
+      idSucursal: (this.roleId === 2 || this.roleId === 6) ? this.idSucursal : 0,
       tipo_ajuste: 'fijo',
       valor_ajuste: 0,
       activo: true
     });
 
-    if (this.roleId === 2) {
+    if ((this.roleId === 2 || this.roleId === 6)) {
       this.formPrecio.get('idSucursal')?.setValue(this.idSucursal);
       this.formPrecio.get('idSucursal')?.disable();
     } else {
@@ -184,7 +184,7 @@ export class PreciosClienteComponent implements OnInit {
       activo: precio.activo === 1 || precio.activo === true
     });
 
-    if (this.roleId === 2) {
+    if ((this.roleId === 2 || this.roleId === 6)) {
       this.formPrecio.get('idSucursal')?.setValue(this.idSucursal);
       this.formPrecio.get('idSucursal')?.disable();
     } else {

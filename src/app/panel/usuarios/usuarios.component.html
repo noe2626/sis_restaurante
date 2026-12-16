@@ -73,7 +73,8 @@
                     'bg-warning text-dark': usuario.idTipo === 2,
                     'bg-info text-dark': usuario.idTipo === 3,
                     'bg-primary text-white': usuario.idTipo === 4,
-                    'bg-success text-white': usuario.idTipo === 5
+                    'bg-success text-white': usuario.idTipo === 5,
+                    'badge-personalizado text-white': usuario.idTipo === 6
                   }">
                   <i class="bi"
                     [ngClass]="{
@@ -81,13 +82,24 @@
                       'bi-eye-fill me-1': usuario.idTipo === 2,
                       'bi-cash-coin me-1': usuario.idTipo === 3,
                       'bi-fire me-1': usuario.idTipo === 4,
-                      'bi-journal-check me-1': usuario.idTipo === 5
+                      'bi-journal-check me-1': usuario.idTipo === 5,
+                      'bi-sliders me-1': usuario.idTipo === 6
                     }"></i>
                   {{ usuario.role?.nombre || 'Sin Rol' }}
                 </span>
                 <div *ngIf="usuario.idTipo === 4" class="mt-1">
                   <span class="badge bg-light text-dark border rounded-pill px-2 py-1" style="font-size: 0.7rem;">
                     <i class="bi bi-fire text-danger me-1"></i>{{ usuario.seccion?.nombre || 'Cocina' }}
+                  </span>
+                </div>
+                <div *ngIf="usuario.idTipo === 6" class="mt-1 d-flex flex-wrap gap-1">
+                  <span class="badge bg-light text-dark border rounded-pill px-2 py-1"
+                        style="font-size: 0.7rem;"
+                        [title]="getResumenPermisos(usuario)">
+                    <i class="bi bi-window-stack text-primary me-1"></i>{{ (usuario.permisos?.length || 0) }} {{ (usuario.permisos?.length || 0) === 1 ? 'pantalla' : 'pantallas' }}
+                  </span>
+                  <span *ngIf="usuario.seccion" class="badge bg-light text-dark border rounded-pill px-2 py-1" style="font-size: 0.7rem;">
+                    <i class="bi bi-fire text-danger me-1"></i>{{ usuario.seccion.nombre }}
                   </span>
                 </div>
               </td>
@@ -144,7 +156,7 @@
 
 <!-- Modal para Crear/Editar Usuario -->
 <div class="modal fade" id="usuarioModal" tabindex="-1" aria-labelledby="usuarioModalLabel" aria-hidden="true" data-bs-backdrop="static">
-  <div class="modal-dialog modal-dialog-centered">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" [class.modal-lg]="esRolPersonalizado">
     <div class="modal-content border-0 shadow-lg rounded-4">
       <div class="modal-header bg-gradient bg-primary text-white py-3 rounded-top-4">
         <h5 class="modal-title fw-bold d-flex align-items-center" id="usuarioModalLabel">
@@ -193,6 +205,7 @@
                          placeholder="Seleccione un Rol"
                          [clearable]="false"
                          [readonly]="isEditMode && userForm.get('user')?.value === 'admin'"
+                         (change)="onRolChange($event?.id)"
                          class="custom-ng-select border-0">
               </ng-select>
             </div>
@@ -219,6 +232,81 @@
             </div>
             <div class="form-text small text-muted mt-1">
               Este usuario solo verá las comandas correspondientes a esta sección en el Monitor de Preparación.
+            </div>
+          </div>
+
+          <!-- Permisos Personalizados (solo para rol Personalizado idTipo = 6) -->
+          <div class="mb-3" *ngIf="esRolPersonalizado">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <label class="form-label fw-semibold text-secondary mb-0 d-flex align-items-center gap-2">
+                <i class="bi bi-sliders text-primary"></i>
+                <span>Pantallas y Menús Permitidos</span>
+                <span class="badge rounded-pill badge-personalizado text-white px-2 py-1" style="font-size: 0.72rem;">
+                  {{ selectedPermisos.length }} / {{ totalPermisosDisponibles }}
+                </span>
+              </label>
+              <div class="d-flex flex-wrap gap-1">
+                <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill" (click)="aplicarPlantillaRol(3)" title="Preseleccionar accesos de Cajero">
+                  Base Cajero
+                </button>
+                <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill" (click)="aplicarPlantillaRol(2)" title="Preseleccionar accesos de Supervisor">
+                  Base Supervisor
+                </button>
+                <button type="button" class="btn btn-xs btn-outline-primary rounded-pill" (click)="seleccionarTodosPermisos()">
+                  Todo
+                </button>
+                <button type="button" class="btn btn-xs btn-outline-danger rounded-pill" (click)="limpiarPermisos()">
+                  Limpiar
+                </button>
+              </div>
+            </div>
+
+            <div class="permisos-grid">
+              <div class="permiso-group-card" *ngFor="let grupo of permisosCatalogo">
+                <div class="permiso-group-header">
+                  <div class="form-check mb-0 d-flex align-items-center gap-1">
+                    <input class="form-check-input mt-0" type="checkbox"
+                           [id]="'grp_' + grupo.groupKey"
+                           [checked]="isGrupoCompleto(grupo)"
+                           [indeterminate]="isGrupoParcial(grupo)"
+                           (change)="onGrupoToggle(grupo, $event)">
+                    <label class="form-check-label fw-bold cursor-pointer d-flex align-items-center gap-1" [for]="'grp_' + grupo.groupKey">
+                      <i class="bi" [ngClass]="grupo.groupIcon"></i>
+                      <span>{{ grupo.groupLabel }}</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="permiso-group-body">
+                  <div class="form-check permiso-item" *ngFor="let item of grupo.items">
+                    <input class="form-check-input" type="checkbox"
+                           [id]="'perm_' + item.key"
+                           [checked]="isPermisoChecked(item.key)"
+                           (change)="onPermisoChange(item.key, $event)">
+                    <label class="form-check-label cursor-pointer d-flex align-items-center gap-2" [for]="'perm_' + item.key">
+                      <i class="bi" [ngClass]="item.icon" [style.color]="item.iconColor"></i>
+                      <span>{{ item.label }}</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sección opcional si el usuario personalizado tiene Monitor de Preparación -->
+            <div class="mt-3 p-3 bg-white rounded-3 shadow-sm border" *ngIf="isPermisoChecked('preparacion')">
+              <label class="form-label fw-semibold text-secondary small mb-1">
+                <i class="bi bi-fire text-danger me-1"></i>Sección de Preparación (Opcional)
+              </label>
+              <ng-select formControlName="idSeccion"
+                         [items]="seccionesConTodas"
+                         bindLabel="labelCompleto"
+                         bindValue="id"
+                         placeholder="Todas las secciones (sin restricción)"
+                         [clearable]="false"
+                         class="custom-ng-select border rounded-2">
+              </ng-select>
+              <div class="form-text small text-muted mt-1">
+                Déjalo en "Todas las secciones" para ver cocina/barra completas, o elige una sola estación para restringirlo.
+              </div>
             </div>
           </div>
 

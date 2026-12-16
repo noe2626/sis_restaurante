@@ -201,7 +201,7 @@
                            formControlName="idSucursal"
                            [clearable]="false"
                            placeholder="Seleccione una sucursal">
-                  <ng-option [value]="0" *ngIf="roleId !== 2">Global (Todas las Sucursales)</ng-option>
+                  <ng-option [value]="0" *ngIf="roleId === 1">Global (Todas las Sucursales)</ng-option>
                   <ng-option *ngFor="let s of sucursales" [value]="s.idSucursal">{{ s.sucursal }}</ng-option>
                 </ng-select>
               </div>

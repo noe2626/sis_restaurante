@@ -132,7 +132,7 @@
               </td>
               <td class="pe-4 text-end">
                 <!-- Solo supervisores (roleId === 2) o administradores (roleId === 1) pueden forzar el cierre de una caja activa -->
-                <button *ngIf="caja.active_session && (roleId === 1 || roleId === 2)" 
+                <button *ngIf="caja.active_session && (roleId === 1 || roleId === 2 || roleId === 6)" 
                         class="btn btn-danger btn-sm rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-1.5 fw-semibold shadow-sm text-uppercase fs-8 hover-scale" 
                         (click)="cerrarSesionForzado(caja)" 
                         title="Forzar Cierre de Sesión">

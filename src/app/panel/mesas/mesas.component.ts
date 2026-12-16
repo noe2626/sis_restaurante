@@ -73,7 +73,7 @@ export class MesasComponent implements OnInit {
   }
 
   listarMesas(): void {
-    const filterSuc = this.roleId === 2 ? this.idSucursalActual : null;
+    const filterSuc = (this.roleId === 2 || this.roleId === 6) ? this.idSucursalActual : null;
     this.mesasService.listarMesas(filterSuc).subscribe({
       next: (res: any) => {
         if (res && res.success) {
@@ -112,7 +112,7 @@ export class MesasComponent implements OnInit {
       capacidad: 4,
       activo: true
     });
-    if (this.roleId === 2) {
+    if ((this.roleId === 2 || this.roleId === 6)) {
       this.formMesa.get('idSucursal')?.disable();
     } else {
       this.formMesa.get('idSucursal')?.enable();
@@ -127,7 +127,7 @@ export class MesasComponent implements OnInit {
       capacidad: mesa.capacidad,
       activo: mesa.activo === true || mesa.activo === 1
     });
-    if (this.roleId === 2) {
+    if ((this.roleId === 2 || this.roleId === 6)) {
       this.formMesa.get('idSucursal')?.disable();
     } else {
       this.formMesa.get('idSucursal')?.enable();
