@@ -112,12 +112,13 @@
 
           <div class="row g-3">
             <div class="col-12 col-md-6">
-              <label class="form-label small fw-bold text-dark">Ancho de Impresora Térmica</label>
+              <label class="form-label small fw-bold text-dark">Ancho de Impresora por Defecto (Sin caja / Precuentas)</label>
               <select class="form-select" formControlName="ancho_ticket_px">
                 <option [ngValue]="170">58 mm — Estándar compacto (170 px)</option>
                 <option [ngValue]="200">58 mm — Amplio (200 px)</option>
                 <option [ngValue]="260">80 mm — Impresora ancha (260 px)</option>
               </select>
+              <div class="form-text">Cada caja configura su propia impresora en <strong>Config. → Cajas</strong>; este valor se usa como respaldo en precuentas sin caja activa.</div>
             </div>
             <div class="col-12 col-md-6 d-flex align-items-end">
               <div class="form-check form-switch mb-2">
@@ -132,6 +133,86 @@
               <textarea class="form-control" rows="3" formControlName="ticket_mensaje_pie"
                         placeholder="Ej. ¡Gracias por su preferencia!&#10;Wi-Fi: Restaurante_Guest&#10;Síguenos en @mirestaurante"></textarea>
               <div class="form-text">Puedes usar varias líneas (ej. agradecimientos, redes sociales, aviso de facturación o Wi-Fi).</div>
+            </div>
+
+            <!-- Sub-sección: Impresora y Cajón Físico de este Equipo (Electron) -->
+            <div class="col-12 mt-3 pt-3 border-top">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <span class="fw-bold text-dark small">
+                  <i class="bi bi-pc-display text-primary me-1"></i>Impresora Térmica y Cajón Físico (Solo este equipo)
+                </span>
+                <span class="badge rounded-pill" [ngClass]="esElectron ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'">
+                  {{ esElectron ? 'App de Escritorio Activa' : 'Modo Navegador Web' }}
+                </span>
+              </div>
+
+              <div *ngIf="!esElectron" class="alert alert-light border small text-muted mb-0 py-2 px-3">
+                <i class="bi bi-info-circle me-1"></i>
+                La selección directa de impresora térmica y la apertura automática de caja registradora física están disponibles al usar la aplicación de escritorio (<code>.exe</code>). En navegador web se utiliza el diálogo de impresión del sistema.
+              </div>
+
+              <div *ngIf="esElectron" class="p-3 rounded-3 bg-light border">
+                <div class="row g-3 align-items-end">
+                  <div class="col-12 col-md-7">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                      <label class="form-label small fw-bold text-dark mb-0">Impresora de Tickets en este Equipo</label>
+                      <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" (click)="cargarImpresorasLocales()" [disabled]="cargandoImpresoras">
+                        <i class="bi bi-arrow-clockwise me-1"></i>Actualizar
+                      </button>
+                    </div>
+                    <select class="form-select form-select-sm"
+                            [(ngModel)]="configImpresoraLocal.deviceName"
+                            [ngModelOptions]="{standalone: true}"
+                            (ngModelChange)="guardarConfigImpresoraLocal()">
+                      <option value="">Impresora predeterminada de Windows</option>
+                      <option *ngFor="let p of impresorasLocales" [value]="p.name">
+                        {{ p.displayName }}{{ p.isDefault ? ' (Predeterminada)' : '' }}
+                      </option>
+                    </select>
+                  </div>
+                  <div class="col-12 col-md-5">
+                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill w-100 fw-semibold" (click)="probarTicketLocal()">
+                      <i class="bi bi-receipt me-1"></i>Imprimir Ticket de Prueba
+                    </button>
+                  </div>
+
+                  <div class="col-12">
+                    <div class="p-3 bg-white rounded-3 border">
+                      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="form-check form-switch mb-0">
+                          <input class="form-check-input" type="checkbox" id="chkAbrirCajonCfg"
+                                 [(ngModel)]="configImpresoraLocal.abrirCajonAuto"
+                                 [ngModelOptions]="{standalone: true}"
+                                 (ngModelChange)="guardarConfigImpresoraLocal()">
+                          <label class="form-check-label small fw-bold text-dark" for="chkAbrirCajonCfg">
+                            <i class="bi bi-safe2-fill text-success me-1"></i>Habilitar apertura automática de caja registradora física
+                          </label>
+                        </div>
+                        <button *ngIf="configImpresoraLocal.abrirCajonAuto"
+                                type="button"
+                                class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold"
+                                (click)="probarCajonLocal()"
+                                [disabled]="probandoCajon">
+                          <i class="bi bi-unlock-fill me-1"></i>{{ probandoCajon ? 'Enviando pulso...' : 'Probar apertura de cajón' }}
+                        </button>
+                      </div>
+                      <div class="form-text mt-1">
+                        Cuando está activado, abre el cajón conectado por RJ11 a la impresora térmica al cobrar en efectivo, depositar o retirar de caja.
+                      </div>
+                      <div class="mt-2 pt-2 border-top" *ngIf="configImpresoraLocal.abrirCajonAuto" style="max-width: 280px;">
+                        <label class="form-label small fw-semibold text-secondary mb-1">Pin del cajón (RJ11)</label>
+                        <select class="form-select form-select-sm"
+                                [(ngModel)]="configImpresoraLocal.cajonPin"
+                                [ngModelOptions]="{standalone: true}"
+                                (ngModelChange)="guardarConfigImpresoraLocal()">
+                          <option [ngValue]="2">Pin 2 — Estándar (recomendado)</option>
+                          <option [ngValue]="5">Pin 5 — Alternativo</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>

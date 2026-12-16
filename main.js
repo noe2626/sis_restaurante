@@ -593,10 +593,142 @@ ipcMain.on('license-close', () => {
 });
 
 // =========================================================================
-// IPC: IMPRESIÓN SILENCIOSA DE TICKETS TÉRMICOS (CONSERVADO INTACTO)
+// IPC: IMPRESIÓN SILENCIOSA, LISTA DE IMPRESORAS Y APERTURA DE CAJÓN ESC/POS
 // =========================================================================
-ipcMain.on('print-silent', (_event, htmlContent) => {
-  console.log('[Electron main] print-silent event received. HTML Content length:', htmlContent.length);
+async function getInstalledPrintersSafe() {
+  const targetWin = (mainWindow && !mainWindow.isDestroyed()) ? mainWindow : null;
+  if (targetWin) {
+    try {
+      return await targetWin.webContents.getPrintersAsync();
+    } catch (e) {
+      console.error('[Electron main] Error listing printers from mainWindow:', e);
+    }
+  }
+  return [];
+}
+
+function sendRawBytesToWindowsPrinter(printerName, bytesArray) {
+  return new Promise((resolve) => {
+    if (process.platform !== 'win32') {
+      resolve({ ok: false, message: 'La apertura directa de cajón vía spooler solo está disponible en Windows.' });
+      return;
+    }
+
+    const { execFile } = require('child_process');
+    const safePrinter = String(printerName || '').replace(/'/g, "''");
+    const bytesCsv = bytesArray.map((b) => Number(b) & 0xff).join(',');
+
+    const psScript = `
+$ErrorActionPreference = 'Stop'
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public class RawPrinterHelper {
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+  public class DOCINFOA {
+    [MarshalAs(UnmanagedType.LPWStr)] public string pDocName;
+    [MarshalAs(UnmanagedType.LPWStr)] public string pOutputFile;
+    [MarshalAs(UnmanagedType.LPWStr)] public string pDataType;
+  }
+  [DllImport("winspool.Drv", EntryPoint = "OpenPrinterW", SetLastError = true, CharSet = CharSet.Unicode)]
+  public static extern bool OpenPrinter(string szPrinter, out IntPtr hPrinter, IntPtr pd);
+  [DllImport("winspool.Drv", EntryPoint = "ClosePrinter", SetLastError = true)]
+  public static extern bool ClosePrinter(IntPtr hPrinter);
+  [DllImport("winspool.Drv", EntryPoint = "StartDocPrinterW", SetLastError = true, CharSet = CharSet.Unicode)]
+  public static extern bool StartDocPrinter(IntPtr hPrinter, int level, [In] DOCINFOA di);
+  [DllImport("winspool.Drv", EntryPoint = "EndDocPrinter", SetLastError = true)]
+  public static extern bool EndDocPrinter(IntPtr hPrinter);
+  [DllImport("winspool.Drv", EntryPoint = "StartPagePrinter", SetLastError = true)]
+  public static extern bool StartPagePrinter(IntPtr hPrinter);
+  [DllImport("winspool.Drv", EntryPoint = "EndPagePrinter", SetLastError = true)]
+  public static extern bool EndPagePrinter(IntPtr hPrinter);
+  [DllImport("winspool.Drv", EntryPoint = "WritePrinter", SetLastError = true)]
+  public static extern bool WritePrinter(IntPtr hPrinter, byte[] pBytes, int dwCount, out int dwWritten);
+
+  public static bool SendBytes(string printerName, byte[] bytes) {
+    IntPtr hPrinter;
+    if (!OpenPrinter(printerName, out hPrinter, IntPtr.Zero)) return false;
+    try {
+      DOCINFOA di = new DOCINFOA { pDocName = "POSComandex Cash Drawer", pDataType = "RAW" };
+      if (!StartDocPrinter(hPrinter, 1, di)) return false;
+      try {
+        if (!StartPagePrinter(hPrinter)) return false;
+        try {
+          int written = 0;
+          return WritePrinter(hPrinter, bytes, bytes.Length, out written) && written == bytes.Length;
+        } finally { EndPagePrinter(hPrinter); }
+      } finally { EndDocPrinter(hPrinter); }
+    } finally { ClosePrinter(hPrinter); }
+  }
+}
+"@
+$bytes = [byte[]]@(${bytesCsv})
+$ok = [RawPrinterHelper]::SendBytes('${safePrinter}', $bytes)
+if (-not $ok) { throw "No se pudo enviar el pulso de apertura a la impresora '${safePrinter}'." }
+Write-Output "OK"
+`;
+
+    execFile(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', psScript],
+      { windowsHide: true, timeout: 10000 },
+      (err, stdout, stderr) => {
+        if (err) {
+          resolve({ ok: false, message: (stderr || err.message || 'Error al abrir cajón').trim() });
+        } else {
+          resolve({ ok: true, printer: printerName });
+        }
+      }
+    );
+  });
+}
+
+ipcMain.handle('get-printers', async () => {
+  const printers = await getInstalledPrintersSafe();
+  return printers.map((p) => ({
+    name: p.name,
+    displayName: p.displayName || p.name,
+    isDefault: Boolean(p.isDefault),
+    status: p.status
+  }));
+});
+
+ipcMain.handle('open-cash-drawer', async (_event, options = {}) => {
+  try {
+    const printers = await getInstalledPrintersSafe();
+    const requestedName = options && options.deviceName ? String(options.deviceName).trim() : '';
+    let targetPrinter = '';
+
+    if (requestedName && printers.some((p) => p.name === requestedName)) {
+      targetPrinter = requestedName;
+    } else {
+      const def = printers.find((p) => p.isDefault) || printers[0];
+      targetPrinter = def ? def.name : requestedName;
+    }
+
+    if (!targetPrinter) {
+      return { ok: false, message: 'No se encontró ninguna impresora instalada en Windows para abrir el cajón.' };
+    }
+
+    // ESC p m t1 t2 (m = 0 para Pin 2 estándar, m = 1 para Pin 5 alternativo)
+    const pinSelector = Number(options && options.pin) === 5 ? 0x01 : 0x00;
+    const escPosPulse = [0x1B, 0x70, pinSelector, 0x19, 0xFA];
+
+    return await sendRawBytesToWindowsPrinter(targetPrinter, escPosPulse);
+  } catch (err) {
+    console.error('[Electron main] open-cash-drawer error:', err);
+    return { ok: false, message: err.message || 'Error inesperado al abrir el cajón.' };
+  }
+});
+
+ipcMain.on('print-silent', (_event, payload) => {
+  const htmlContent = typeof payload === 'string' ? payload : String(payload?.html || '');
+  const requestedDeviceName = (typeof payload === 'object' && payload && payload.deviceName)
+    ? String(payload.deviceName).trim()
+    : '';
+
+  if (!htmlContent) return;
+  console.log('[Electron main] print-silent event received. HTML Content length:', htmlContent.length, 'device:', requestedDeviceName || '(default)');
 
   let workerWindow = new BrowserWindow({
     show: false,
@@ -615,12 +747,29 @@ ipcMain.on('print-silent', (_event, htmlContent) => {
       document.close();
     `).then(() => {
       // Breve espera para asegurar que cargue el logo remoto/local antes de imprimir
-      setTimeout(() => {
+      setTimeout(async () => {
         if (!workerWindow || workerWindow.isDestroyed()) return;
-        workerWindow.webContents.print({
+
+        const printOpts = {
           silent: true,
           printBackground: true
-        }, (success, failureReason) => {
+        };
+
+        if (requestedDeviceName) {
+          try {
+            const printers = await workerWindow.webContents.getPrintersAsync();
+            if (printers.some((p) => p.name === requestedDeviceName)) {
+              printOpts.deviceName = requestedDeviceName;
+            } else {
+              console.warn(`[Electron main] Impresora "${requestedDeviceName}" no encontrada; usando predeterminada.`);
+            }
+          } catch (e) {
+            console.warn('[Electron main] No se pudo verificar impresora solicitada:', e.message);
+          }
+        }
+
+        if (!workerWindow || workerWindow.isDestroyed()) return;
+        workerWindow.webContents.print(printOpts, (success, failureReason) => {
           if (!success) {
             console.error('[Electron main] Silent print failure reason:', failureReason);
           }

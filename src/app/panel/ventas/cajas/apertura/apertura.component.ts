@@ -52,6 +52,9 @@ export class AperturaComponent implements OnInit {
           this.cajaService.verificarCajas(this.idCaja).subscribe({
             next: (data: any) => {
               if (data && data.success) {
+                if (data.data?.ancho_ticket_px) {
+                  localStorage.setItem('anchoTicketCaja', String(data.data.ancho_ticket_px));
+                }
                 this.cargando = false;
                 Swal.fire({
                   icon: "success",
@@ -62,6 +65,7 @@ export class AperturaComponent implements OnInit {
               } else {
                 localStorage.removeItem('idCaja');
                 localStorage.removeItem('caja');
+                localStorage.removeItem('anchoTicketCaja');
                 this.idCaja = 0;
                 this.recuperarOSeleccionarCaja();
               }
@@ -117,6 +121,9 @@ export class AperturaComponent implements OnInit {
           const encryptedIdCaja = CryptoJS.AES.encrypt(res.data.idCaja.toString(), environment.secretKey).toString();
           localStorage.setItem("idCaja", encryptedIdCaja);
           localStorage.setItem("caja", res.data.caja);
+          if (res.data.ancho_ticket_px) {
+            localStorage.setItem("anchoTicketCaja", String(res.data.ancho_ticket_px));
+          }
           this.cargando = false;
           Swal.fire({
             icon: "success",
@@ -185,6 +192,9 @@ export class AperturaComponent implements OnInit {
           const encryptedIdCaja = CryptoJS.AES.encrypt(this.idCaja.toString(), environment.secretKey).toString();
           localStorage.setItem("idCaja", encryptedIdCaja);
           localStorage.setItem("caja", data.data.caja);
+          if (data.data?.ancho_ticket_px) {
+            localStorage.setItem("anchoTicketCaja", String(data.data.ancho_ticket_px));
+          }
           Swal.fire({
             icon: "success",
             title: "Sesión creada",
@@ -271,6 +281,7 @@ export class AperturaComponent implements OnInit {
       localStorage.removeItem('manejaIva');
       localStorage.removeItem('idCaja');
       localStorage.removeItem('caja');
+      localStorage.removeItem('anchoTicketCaja');
     }
     this.router.navigate(['/login']);
   }

@@ -1047,7 +1047,17 @@ export class VentasComponent implements OnInit, OnDestroy{
             this.printService.imprimirComanda(printData);
           }
 
-          // 2. Imprimir ticket de venta solo si es Completada (1) o Crédito (3)
+          // 2. Abrir cajón físico (si está habilitado en este equipo) cuando el cobro incluya efectivo
+          if (this.estatusVenta === 1) {
+            const incluyeEfectivo = this.esPagoDividido
+              ? this.pagosDivididos.some((p: any) => p.metodo_pago === 'efectivo' && Number(p.monto) > 0)
+              : this.metodoPago === 'efectivo';
+            if (incluyeEfectivo) {
+              this.printService.abrirCajonFisico(false);
+            }
+          }
+
+          // 3. Imprimir ticket de venta solo si es Completada (1) o Crédito (3)
           if (this.imprimeTicket && (this.estatusVenta === 1 || this.estatusVenta === 3)) {
             setTimeout(() => {
               this.printService.imprimirTicket(printData);
@@ -1565,6 +1575,9 @@ export class VentasComponent implements OnInit, OnDestroy{
               promocion: prod.pivot.promocion
             }))
           };
+          if (this.metodoPagoEntregaPos === 'efectivo') {
+            this.printService.abrirCajonFisico(false);
+          }
           this.printService.imprimirTicket(printData);
         } catch (printErr) {
           console.error('Error al imprimir ticket de entrega en POS:', printErr);

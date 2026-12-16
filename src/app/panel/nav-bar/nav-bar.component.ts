@@ -7,6 +7,7 @@ import { AuthService } from '../../services/auth.service';
 import { SucursalesService } from '../../services/sucursales.service';
 import { ConfiguracionSistemaService } from '../../services/configuracion-sistema.service';
 import { PermisosService } from '../../services/permisos.service';
+import { ManualAyudaService } from '../../services/manual-ayuda.service';
 import Swal from 'sweetalert2';
 import CryptoJS from 'crypto-js';
 import { environment } from '../../../environments/environment';
@@ -57,9 +58,15 @@ export class NavBarComponent implements OnInit, OnDestroy {
     private sucursalesService: SucursalesService,
     private configService: ConfiguracionSistemaService,
     private permisosService: PermisosService,
+    private manualAyudaService: ManualAyudaService,
     private elementRef: ElementRef,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {}
+
+  abrirAyuda(): void {
+    this.cerrarMenu();
+    this.manualAyudaService.abrirManualContextual();
+  }
 
   ngOnInit(): void {
     this.currentUrl = this.router.url || '';
@@ -401,6 +408,7 @@ export class NavBarComponent implements OnInit, OnDestroy {
           localStorage.setItem('bloqueoStock', suc.bloqueoStock || 'estricto');
           localStorage.removeItem('idCaja');
           localStorage.removeItem('caja');
+          localStorage.removeItem('anchoTicketCaja');
           const destino = this.permisosService.getDefaultRoute();
           this.router.navigate([destino]).then(() => {
             window.location.reload();

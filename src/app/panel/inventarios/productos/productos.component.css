@@ -100,3 +100,14 @@ table{
 tr {
     height: 40px;
 }
+
+.excel-drop-box {
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 12px;
+  padding: 0.75rem 0.9rem;
+  background: #f8fafc;
+}
+
+.excel-preview-table > :not(caption) > * > * {
+  padding: 0.48rem 0.65rem !important;
+}

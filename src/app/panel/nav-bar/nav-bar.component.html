@@ -61,6 +61,15 @@
 
       <span class="pcx-divider d-none d-sm-inline-block" *ngIf="sucursalNombre"></span>
 
+      <!-- Botón de Ayuda / Manual Dinámico -->
+      <button class="pcx-top-chip pcx-help-trigger"
+              type="button"
+              (click)="abrirAyuda()"
+              title="Manual de operación y recorrido guiado">
+        <i class="bi bi-question-circle-fill text-warning"></i>
+        <span class="d-none d-lg-inline">Ayuda</span>
+      </button>
+
       <!-- Usuario / Rol + Cerrar sesión -->
       <div class="dropdown">
         <button class="pcx-top-chip dropdown-toggle" id="pcxUserMenu" type="button" data-bs-toggle="dropdown"

@@ -53,6 +53,31 @@ export class ProductosComponent implements OnInit {
   procesandoImagen: boolean = false;
   imagenPreviewError: boolean = false;
 
+  // Carga masiva desde Excel (.xlsx / .csv)
+  @ViewChild('inputExcelFile') inputExcelFile: ElementRef<HTMLInputElement> | null = null;
+  excelArchivo: File | null = null;
+  excelModoDuplicados: 'omitir' | 'actualizar' = 'omitir';
+  excelDescargandoPlantilla: boolean = false;
+  excelAnalizando: boolean = false;
+  excelImportando: boolean = false;
+  excelPreviewData: {
+    archivo: string;
+    sucursales_count: number;
+    sucursales_nombres: string[];
+    resumen: { total_filas: number; nuevos: number; duplicados: number; errores: number };
+    filas: Array<{
+      fila: number;
+      nombre: string;
+      codigo: string;
+      unidad_medida: string;
+      inventariar: boolean;
+      se_vende: boolean;
+      se_compra: boolean;
+      estado: 'nuevo' | 'duplicado' | 'error';
+      mensaje: string;
+    }>;
+  } | null = null;
+
   constructor(
     private fb: FormBuilder,
     private productoService: ProductosService,
@@ -827,5 +852,148 @@ export class ProductosComponent implements OnInit {
   getUnidadMedidaIngrediente(): string {
     const prod = this.productos.find(p => p.id == this.idIngrediente);
     return prod ? prod.unidad_medida : '';
+  }
+
+  // ---------------------------------------------------------------------------
+  // Carga masiva de productos desde Excel (.xlsx / .csv)
+  // ---------------------------------------------------------------------------
+
+  abrirModalImportarExcel(): void {
+    this.limpiarImportacionExcel();
+  }
+
+  limpiarImportacionExcel(): void {
+    this.excelArchivo = null;
+    this.excelPreviewData = null;
+    this.excelAnalizando = false;
+    this.excelImportando = false;
+    if (this.inputExcelFile?.nativeElement) {
+      this.inputExcelFile.nativeElement.value = '';
+    }
+  }
+
+  descargarPlantillaExcel(): void {
+    if (this.excelDescargandoPlantilla) return;
+    this.excelDescargandoPlantilla = true;
+
+    this.productoService.descargarPlantillaExcel().subscribe({
+      next: (res) => {
+        this.excelDescargandoPlantilla = false;
+        const blob = res.body;
+        if (!blob) {
+          Swal.fire('Error', 'No se pudo descargar la plantilla.', 'error');
+          return;
+        }
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Plantilla_Productos_POSComandex.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => window.URL.revokeObjectURL(url), 1500);
+      },
+      error: (err) => {
+        this.excelDescargandoPlantilla = false;
+        console.error('Error al descargar plantilla Excel:', err);
+        Swal.fire('Error', 'No se pudo generar la plantilla de Excel.', 'error');
+      }
+    });
+  }
+
+  onArchivoExcelSeleccionado(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) return;
+
+    const file = input.files[0];
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    if (ext !== 'xlsx' && ext !== 'csv') {
+      Swal.fire('Formato inválido', 'Por favor selecciona un archivo Excel (.xlsx) o CSV (.csv).', 'warning');
+      input.value = '';
+      return;
+    }
+
+    this.excelArchivo = file;
+    this.previsualizarExcel();
+  }
+
+  onCambioModoDuplicadosExcel(): void {
+    if (this.excelArchivo) {
+      this.previsualizarExcel();
+    }
+  }
+
+  previsualizarExcel(): void {
+    if (!this.excelArchivo) return;
+    this.excelAnalizando = true;
+    this.excelPreviewData = null;
+
+    this.productoService.importarExcelProductos(this.excelArchivo, true, this.excelModoDuplicados).subscribe({
+      next: (res: any) => {
+        this.excelAnalizando = false;
+        if (res && res.success && res.data) {
+          this.excelPreviewData = res.data;
+        } else {
+          Swal.fire('Atención', res?.message || 'No se pudo analizar el archivo Excel.', 'warning');
+          this.limpiarImportacionExcel();
+        }
+      },
+      error: (err) => {
+        this.excelAnalizando = false;
+        console.error('Error al previsualizar Excel:', err);
+        Swal.fire('Error al leer Excel', err?.error?.message || 'No se pudo procesar el archivo.', 'error');
+        this.limpiarImportacionExcel();
+      }
+    });
+  }
+
+  get cantidadAccionableExcel(): number {
+    if (!this.excelPreviewData) return 0;
+    const nuevos = this.excelPreviewData.resumen.nuevos || 0;
+    const duplicados = this.excelPreviewData.resumen.duplicados || 0;
+    return this.excelModoDuplicados === 'actualizar' ? (nuevos + duplicados) : nuevos;
+  }
+
+  confirmarImportacionExcel(): void {
+    if (!this.excelArchivo || !this.excelPreviewData || this.excelImportando) return;
+    if (this.cantidadAccionableExcel === 0) {
+      Swal.fire('Sin cambios por aplicar', 'No hay productos nuevos ni actualizables en el archivo.', 'info');
+      return;
+    }
+
+    this.excelImportando = true;
+    this.productoService.importarExcelProductos(this.excelArchivo, false, this.excelModoDuplicados).subscribe({
+      next: (res: any) => {
+        this.excelImportando = false;
+        if (res && res.success && res.data) {
+          const d = res.data;
+          document.getElementById('btnCerrarImportarExcelModal')?.click();
+          this.limpiarImportacionExcel();
+          this.listarProductos();
+
+          Swal.fire({
+            icon: 'success',
+            title: 'Importación completada',
+            html: `
+              <div class="text-start small">
+                • Productos creados: <strong>${d.creados}</strong><br>
+                ${d.actualizados > 0 ? `• Productos actualizados: <strong>${d.actualizados}</strong><br>` : ''}
+                ${d.omitidos > 0 ? `• Duplicados omitidos: <strong>${d.omitidos}</strong><br>` : ''}
+                ${d.errores > 0 ? `• Filas con error omitidas: <strong>${d.errores}</strong><br>` : ''}
+                • Aplicado a <strong>${d.sucursales_count}</strong> ${d.sucursales_count === 1 ? 'sucursal' : 'sucursales'}.
+              </div>
+            `,
+            confirmButtonColor: '#0b1e3d'
+          });
+        } else {
+          Swal.fire('Atención', res?.message || 'No se pudo completar la importación.', 'warning');
+        }
+      },
+      error: (err) => {
+        this.excelImportando = false;
+        console.error('Error al importar Excel:', err);
+        Swal.fire('Error', err?.error?.message || 'Ocurrió un error durante la importación.', 'error');
+      }
+    });
   }
 }

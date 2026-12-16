@@ -1,6 +1,21 @@
 import { Injectable } from '@angular/core';
 import { ConfiguracionSistemaService } from './configuracion-sistema.service';
 
+export interface LocalPrinterConfig {
+  deviceName: string;      // '' = Impresora predeterminada de Windows
+  abrirCajonAuto: boolean; // true = enviar pulso ESC/POS al cobrar efectivo / depósito / retiro
+  cajonPin: 2 | 5;         // 2 = estándar (mayoría de impresoras), 5 = alternativo
+}
+
+export interface LocalPrinterDevice {
+  name: string;
+  displayName: string;
+  isDefault: boolean;
+  status?: number;
+}
+
+const LOCAL_PRINTER_STORAGE_KEY = 'pcx_printer_config';
+
 export interface TicketItem {
   nombre: string;
   cantidad: number;
@@ -57,7 +72,8 @@ export class PrintService {
     const sucursalNombre = localStorage.getItem('sucursal') || '';
     const sucursalDireccion = localStorage.getItem('direccionSucursal') || '';
     const sucursalTelefono = localStorage.getItem('telefonoSucursal') || '';
-    const anchoPx = cfg.ancho_ticket_px || 170;
+    const anchoCaja = Number(localStorage.getItem('anchoTicketCaja') || 0);
+    const anchoPx = (anchoCaja >= 140 && anchoCaja <= 320) ? anchoCaja : (cfg.ancho_ticket_px || 170);
     const logoUrl = cfg.ticket_mostrar_logo ? (cfg.logo_url_resuelta || null) : null;
     const rfc = cfg.rfc || '';
     const mensajePie = cfg.ticket_mensaje_pie || '¡Gracias por su preferencia!\nVuelve pronto';
@@ -104,7 +120,8 @@ export class PrintService {
   private imprimirHtml(htmlContent: string): void {
     const win = window as any;
     if (win.electronAPI && win.electronAPI.printSilent) {
-      win.electronAPI.printSilent(htmlContent);
+      const cfg = this.getLocalPrinterConfig();
+      win.electronAPI.printSilent(htmlContent, { deviceName: cfg.deviceName || '' });
       return;
     }
 
@@ -121,6 +138,120 @@ export class PrintService {
         target.iframe.contentWindow.print();
       }
     }, 350);
+  }
+
+  isElectronDesktop(): boolean {
+    if (typeof window === 'undefined') return false;
+    const win = window as any;
+    return Boolean(win.electronAPI && typeof win.electronAPI.isElectron === 'function' && win.electronAPI.isElectron());
+  }
+
+  getLocalPrinterConfig(): LocalPrinterConfig {
+    const defaults: LocalPrinterConfig = {
+      deviceName: '',
+      abrirCajonAuto: false,
+      cajonPin: 2
+    };
+    if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
+      return defaults;
+    }
+    try {
+      const raw = localStorage.getItem(LOCAL_PRINTER_STORAGE_KEY);
+      if (!raw) return defaults;
+      const parsed = JSON.parse(raw);
+      return {
+        deviceName: typeof parsed?.deviceName === 'string' ? parsed.deviceName : '',
+        abrirCajonAuto: Boolean(parsed?.abrirCajonAuto),
+        cajonPin: Number(parsed?.cajonPin) === 5 ? 5 : 2
+      };
+    } catch {
+      return defaults;
+    }
+  }
+
+  saveLocalPrinterConfig(partial: Partial<LocalPrinterConfig>): LocalPrinterConfig {
+    const merged: LocalPrinterConfig = {
+      ...this.getLocalPrinterConfig(),
+      ...partial
+    };
+    merged.cajonPin = Number(merged.cajonPin) === 5 ? 5 : 2;
+    merged.abrirCajonAuto = Boolean(merged.abrirCajonAuto);
+    merged.deviceName = typeof merged.deviceName === 'string' ? merged.deviceName : '';
+
+    if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem(LOCAL_PRINTER_STORAGE_KEY, JSON.stringify(merged));
+      } catch {}
+    }
+    return merged;
+  }
+
+  async listarImpresorasLocales(): Promise<LocalPrinterDevice[]> {
+    if (!this.isElectronDesktop()) return [];
+    const win = window as any;
+    if (!win.electronAPI?.getPrinters) return [];
+    try {
+      const list = await win.electronAPI.getPrinters();
+      return Array.isArray(list) ? list : [];
+    } catch (e) {
+      console.error('Error al listar impresoras locales:', e);
+      return [];
+    }
+  }
+
+  async abrirCajonFisico(forzar: boolean = false): Promise<{ ok: boolean; message?: string; printer?: string }> {
+    if (!this.isElectronDesktop()) {
+      return { ok: false, message: 'La apertura directa de cajón físico solo está disponible en la app de escritorio (Windows).' };
+    }
+    const cfg = this.getLocalPrinterConfig();
+    if (!forzar && !cfg.abrirCajonAuto) {
+      return { ok: false, message: 'Apertura automática de cajón deshabilitada.' };
+    }
+    const win = window as any;
+    if (!win.electronAPI?.openCashDrawer) {
+      return { ok: false, message: 'Tu versión de escritorio no soporta apertura directa de cajón.' };
+    }
+    try {
+      return await win.electronAPI.openCashDrawer({
+        deviceName: cfg.deviceName || '',
+        pin: cfg.cajonPin
+      });
+    } catch (err: any) {
+      return { ok: false, message: err?.message || 'Error al enviar pulso de apertura al cajón.' };
+    }
+  }
+
+  imprimirTicketPrueba(): void {
+    const brand = this.getBrandContext();
+    const localCfg = this.getLocalPrinterConfig();
+    const ahora = new Date().toLocaleString('es-MX');
+    const html = `
+      <!doctype html>
+      <html>
+      <head>
+        <meta charset="utf-8" />
+        <style>
+          @page { margin: 0; }
+          body { margin: 0; padding: 6px; font-family: Arial, Helvetica, sans-serif; width: ${brand.anchoPx}px; color: #000; font-size: 11px; }
+          .c { text-align: center; }
+          .b { font-weight: bold; }
+          .hr { border-top: 1px dashed #000; margin: 6px 0; }
+        </style>
+      </head>
+      <body>
+        <div class="c b" style="font-size: 13px;">${this.escapeHtml(brand.nombreNegocio)}</div>
+        <div class="c">TICKET DE PRUEBA</div>
+        <div class="hr"></div>
+        <div><strong>Impresora:</strong> ${this.escapeHtml(localCfg.deviceName || 'Predeterminada de Windows')}</div>
+        <div><strong>Ancho:</strong> ${brand.anchoPx} px</div>
+        <div><strong>Cajón físico:</strong> ${localCfg.abrirCajonAuto ? ('Habilitado (Pin ' + localCfg.cajonPin + ')') : 'Deshabilitado'}</div>
+        <div><strong>Fecha:</strong> ${this.escapeHtml(ahora)}</div>
+        <div class="hr"></div>
+        <div class="c">Impresión configurada correctamente.</div>
+      </body>
+      </html>
+    `;
+    this.imprimirHtml(html);
   }
 
   imprimirTicket(ticketData: TicketData): void {

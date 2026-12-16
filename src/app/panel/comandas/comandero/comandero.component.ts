@@ -7,6 +7,7 @@ import CryptoJS from 'crypto-js';
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../services/auth.service';
 import { PermisosService } from '../../../services/permisos.service';
+import { ManualAyudaService } from '../../../services/manual-ayuda.service';
 import { ComandasService } from '../../../services/comandas.service';
 import { PosCacheService } from '../../../services/pos-cache.service';
 import { ProductosService } from '../../../services/productos.service';
@@ -140,9 +141,14 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     private configService: ConfiguracionSistemaService,
     private authService: AuthService,
     private permisosService: PermisosService,
+    private manualAyudaService: ManualAyudaService,
     private router: Router,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {}
+
+  abrirAyuda(): void {
+    this.manualAyudaService.abrirManualContextual('comandero');
+  }
 
   get homeRoute(): string | null {
     return this.permisosService.getHomeRouteFromFullscreen('comandero');

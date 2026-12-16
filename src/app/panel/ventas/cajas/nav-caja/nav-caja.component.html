@@ -27,6 +27,21 @@
 
         <div class="collapse navbar-collapse justify-content-end" id="navCajaContent">
             <div class="d-flex flex-column flex-lg-row gap-2 mt-2 mt-lg-0">
+                <button *ngIf="esElectron"
+                        class="btn btn-sm fw-semibold rounded-pill px-3"
+                        type="button"
+                        (click)="abrirModalImpresoraLocal()"
+                        title="Configurar impresora térmica y cajón de dinero en este equipo"
+                        style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #f8fafc;">
+                    <i class="bi bi-printer-fill text-info me-1"></i>Impresora / Cajón
+                </button>
+                <button class="btn btn-sm fw-semibold rounded-pill px-3 pcx-help-trigger"
+                        type="button"
+                        (click)="abrirAyuda()"
+                        title="Manual y recorrido del Punto de Venta"
+                        style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #f8fafc;">
+                    <i class="bi bi-question-circle-fill text-warning me-1"></i>Ayuda
+                </button>
                 <button class="btn btn-sm fw-semibold rounded-pill px-3"
                         type="button"
                         (click)="depositarAlert()"
@@ -310,6 +325,80 @@
                     (click)="confirmarCierre()">
                     <i class="bi bi-check2-circle me-1"></i> Cerrar Caja Definitivamente
                 </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Configuración Local de Impresora Térmica y Cajón Físico (Este Equipo) -->
+<div class="modal fade" id="configImpresoraPosModal" tabindex="-1" aria-labelledby="configImpresoraPosModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header text-white py-3 rounded-top-4" style="background: linear-gradient(90deg, #071429, #0B1E3D);">
+                <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="configImpresoraPosModalLabel">
+                    <i class="bi bi-printer-fill text-warning"></i>
+                    <span>Impresora y Cajón Físico (Este Equipo)</span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4 bg-light">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label class="form-label fw-bold text-dark small mb-0">Impresora de Tickets</label>
+                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" (click)="cargarImpresorasLocales()" [disabled]="cargandoImpresoras">
+                            <i class="bi bi-arrow-clockwise me-1"></i>Actualizar lista
+                        </button>
+                    </div>
+                    <select class="form-select" [(ngModel)]="configImpresoraLocal.deviceName" (ngModelChange)="guardarConfigImpresoraLocal()">
+                        <option value="">Impresora predeterminada de Windows</option>
+                        <option *ngFor="let p of impresorasLocales" [value]="p.name">
+                            {{ p.displayName }}{{ p.isDefault ? ' (Predeterminada)' : '' }}
+                        </option>
+                    </select>
+                    <div class="form-text small">
+                        Se guarda únicamente en esta computadora para evitar que los tickets salgan en otra impresora o en PDF.
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm rounded-3 p-3 bg-white mb-3">
+                    <div class="form-check form-switch mb-1">
+                        <input class="form-check-input" type="checkbox" id="chkAbrirCajonPos"
+                               [(ngModel)]="configImpresoraLocal.abrirCajonAuto"
+                               (ngModelChange)="guardarConfigImpresoraLocal()">
+                        <label class="form-check-label fw-bold text-dark small" for="chkAbrirCajonPos">
+                            <i class="bi bi-safe2-fill text-success me-1"></i>Habilitar apertura automática de caja registradora física
+                        </label>
+                    </div>
+                    <div class="text-muted" style="font-size: 0.76rem;">
+                        Envía el pulso ESC/POS al cajón conectado por RJ11 a la impresora térmica cuando se cobra en efectivo, se registra un depósito o un retiro.
+                    </div>
+
+                    <div class="mt-3 pt-2 border-top" *ngIf="configImpresoraLocal.abrirCajonAuto">
+                        <label class="form-label fw-semibold text-secondary small mb-1">Conector / Pin del cajón (RJ11)</label>
+                        <select class="form-select form-select-sm"
+                                [(ngModel)]="configImpresoraLocal.cajonPin"
+                                (ngModelChange)="guardarConfigImpresoraLocal()">
+                            <option [ngValue]="2">Pin 2 — Estándar (recomendado)</option>
+                            <option [ngValue]="5">Pin 5 — Alternativo</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold flex-fill" (click)="probarTicketLocal()">
+                        <i class="bi bi-receipt me-1"></i>Imprimir ticket de prueba
+                    </button>
+                    <button *ngIf="configImpresoraLocal.abrirCajonAuto"
+                            type="button"
+                            class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold flex-fill"
+                            (click)="probarCajonLocal()"
+                            [disabled]="probandoCajon">
+                        <i class="bi bi-unlock-fill me-1"></i>{{ probandoCajon ? 'Enviando pulso...' : 'Probar apertura de cajón' }}
+                    </button>
+                </div>
+            </div>
+            <div class="modal-footer border-0 bg-white py-2.5">
+                <button type="button" class="btn btn-pcx-navy btn-sm rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">Listo</button>
             </div>
         </div>
     </div>

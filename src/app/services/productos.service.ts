@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { PLATFORM_ID, Inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
@@ -203,6 +203,31 @@ export class ProductosService {
       }
     return this.http.delete(`${this.apiUrl}inventario/productos/receta/${idReceta}`, header);
   }
-  
+
+  descargarPlantillaExcel(): Observable<HttpResponse<Blob>> {
+    const token = isPlatformBrowser(this.platformId) ? (localStorage.getItem('userToken') || '') : '';
+    const headers = new HttpHeaders().set('Authorization', `Bearer ${token}`);
+    return this.http.get(`${this.apiUrl}inventario/productos/plantilla-excel`, {
+      headers,
+      responseType: 'blob',
+      observe: 'response'
+    });
+  }
+
+  importarExcelProductos(archivo: File, preview: boolean, modoDuplicados: 'omitir' | 'actualizar' = 'omitir'): Observable<any> {
+    const token = isPlatformBrowser(this.platformId) ? (localStorage.getItem('userToken') || '') : '';
+    const idSucursal = isPlatformBrowser(this.platformId) ? (localStorage.getItem('idSucursal') || '') : '';
+    const headers = new HttpHeaders().set('Authorization', `Bearer ${token}`);
+
+    const formData = new FormData();
+    formData.append('archivo', archivo, archivo.name);
+    formData.append('preview', preview ? '1' : '0');
+    formData.append('modo_duplicados', modoDuplicados);
+    if (idSucursal) {
+      formData.append('idSucursal', idSucursal);
+    }
+
+    return this.http.post(`${this.apiUrl}inventario/productos/importar-excel`, formData, { headers });
+  }
 
 }

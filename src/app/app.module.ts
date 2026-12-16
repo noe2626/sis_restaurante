@@ -53,6 +53,7 @@ import { ReservacionesComponent } from './panel/reservaciones/reservaciones.comp
 import { ConfiguracionSistemaComponent } from './panel/configuracion-sistema/configuracion-sistema.component';
 import { ComanderoComponent } from './panel/comandas/comandero/comandero.component';
 import { CocinaComponent } from './panel/comandas/cocina/cocina.component';
+import { ManualAyudaComponent } from './shared/manual-ayuda/manual-ayuda.component';
 import { A11yModule } from "@angular/cdk/a11y";
 
 @NgModule({
@@ -100,6 +101,7 @@ import { A11yModule } from "@angular/cdk/a11y";
     ConfiguracionSistemaComponent,
     ComanderoComponent,
     CocinaComponent,
+    ManualAyudaComponent,
   ],
   imports: [
     BrowserModule,

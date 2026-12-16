@@ -14,6 +14,10 @@
         <span class="input-group-text bg-white border-0"><i class="bi bi-search text-muted"></i></span>
         <input class="form-control border-0 py-2 fs-7 ps-0" type="text" placeholder="Buscar producto o código..." (input)="onSearch($event)" />
       </div>
+      <button class="btn btn-outline-success d-inline-flex align-items-center gap-2 shadow-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#importarProductosModal" (click)="abrirModalImportarExcel()">
+        <i class="bi bi-file-earmark-spreadsheet-fill fs-5"></i>
+        Importar Excel
+      </button>
       <button class="btn btn-primary d-inline-flex align-items-center gap-2 shadow-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#productosModal" (click)="nuevoProducto()">
         <i class="bi bi-plus-circle-fill fs-5"></i>
         Nuevo Producto
@@ -657,6 +661,208 @@
       
       <div class="modal-footer border-top-0 bg-white py-3 rounded-bottom-4 justify-content-end">
         <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Carga Masiva de Productos desde Excel -->
+<div class="modal fade" id="importarProductosModal" tabindex="-1" aria-labelledby="importarProductosModalLabel" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <div class="modal-header text-white py-3 rounded-top-4" style="background: linear-gradient(90deg, #071429 0%, #0B1E3D 60%, #10284F 100%);">
+        <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="importarProductosModalLabel">
+          <i class="bi bi-file-earmark-spreadsheet-fill text-warning"></i>
+          <span>Carga Masiva de Productos desde Excel</span>
+        </h5>
+        <button type="button" id="btnCerrarImportarExcelModal" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close" [disabled]="excelImportando"></button>
+      </div>
+
+      <div class="modal-body p-4 bg-light">
+        <!-- Paso 1 y Paso 2 -->
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-lg-5">
+            <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
+              <div class="d-flex align-items-center gap-2 fw-bold text-dark small mb-2">
+                <span class="badge rounded-pill bg-primary">1</span>
+                <span>Descarga la plantilla oficial</span>
+              </div>
+              <p class="text-muted mb-3" style="font-size: 0.78rem;">
+                Columnas: <strong>Nombre</strong>, <strong>Clave</strong>, <strong>UM</strong> (<code>Pza</code>, <code>Kg</code>, <code>Lts</code>), <strong>Inventariar</strong>, <strong>Vender</strong> y <strong>Comprar</strong> (<code>Si</code>/<code>No</code>).
+              </p>
+              <button type="button"
+                      class="btn btn-outline-success btn-sm rounded-pill fw-semibold w-100 mt-auto"
+                      (click)="descargarPlantillaExcel()"
+                      [disabled]="excelDescargandoPlantilla">
+                <span *ngIf="excelDescargandoPlantilla" class="spinner-border spinner-border-sm me-1"></span>
+                <i *ngIf="!excelDescargandoPlantilla" class="bi bi-download me-1"></i>
+                {{ excelDescargandoPlantilla ? 'Generando plantilla...' : 'Descargar Plantilla (.xlsx)' }}
+              </button>
+            </div>
+          </div>
+
+          <div class="col-12 col-lg-7">
+            <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div class="d-flex align-items-center gap-2 fw-bold text-dark small">
+                  <span class="badge rounded-pill bg-primary">2</span>
+                  <span>Sube tu archivo Excel (.xlsx o .csv)</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="small text-muted fw-semibold">Si ya existe:</span>
+                  <select class="form-select form-select-sm" style="width: auto; font-size: 0.78rem;"
+                          [(ngModel)]="excelModoDuplicados"
+                          (ngModelChange)="onCambioModoDuplicadosExcel()"
+                          [disabled]="excelAnalizando || excelImportando">
+                    <option value="omitir">Omitir duplicados</option>
+                    <option value="actualizar">Actualizar en todas las sucursales</option>
+                  </select>
+                </div>
+              </div>
+
+              <input #inputExcelFile type="file" class="d-none" accept=".xlsx,.csv" (change)="onArchivoExcelSeleccionado($event)">
+
+              <div class="excel-drop-box d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2 overflow-hidden">
+                  <i class="bi bi-file-earmark-excel-fill text-success fs-3 flex-shrink-0"></i>
+                  <div class="text-truncate">
+                    <div class="fw-semibold text-dark small text-truncate">
+                      {{ excelArchivo ? excelArchivo.name : 'Ningún archivo seleccionado' }}
+                    </div>
+                    <div class="text-muted" style="font-size: 0.74rem;">
+                      {{ excelArchivo ? 'Archivo cargado — revisa la vista previa abajo antes de confirmar.' : 'Selecciona tu archivo para validar y previsualizar cada fila.' }}
+                    </div>
+                  </div>
+                </div>
+                <div class="d-flex gap-2">
+                  <button type="button"
+                          class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold"
+                          (click)="inputExcelFile.click()"
+                          [disabled]="excelAnalizando || excelImportando">
+                    <i class="bi bi-folder2-open me-1"></i>{{ excelArchivo ? 'Cambiar' : 'Elegir archivo' }}
+                  </button>
+                  <button *ngIf="excelArchivo"
+                          type="button"
+                          class="btn btn-outline-secondary btn-sm rounded-pill px-2"
+                          (click)="limpiarImportacionExcel()"
+                          [disabled]="excelAnalizando || excelImportando"
+                          title="Quitar archivo">
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Aviso global sucursales -->
+        <div class="alert alert-info border-0 rounded-3 py-2 px-3 small d-flex align-items-center gap-2 mb-3">
+          <i class="bi bi-shop text-primary fs-5"></i>
+          <div>
+            La configuración de <strong>Inventariar</strong>, el stock inicial (<code>0</code>) y el precio inicial (<code>$0.00</code>) se aplicarán automáticamente a <strong>todas las sucursales</strong>
+            <span *ngIf="excelPreviewData"> ({{ excelPreviewData.sucursales_count }}: {{ excelPreviewData.sucursales_nombres.join(', ') }})</span>.
+          </div>
+        </div>
+
+        <!-- Loader análisis -->
+        <div *ngIf="excelAnalizando" class="text-center py-5 bg-white rounded-3 shadow-sm">
+          <div class="spinner-border text-primary" role="status"></div>
+          <div class="small text-muted mt-2">Leyendo y validando filas del archivo...</div>
+        </div>
+
+        <!-- Vista previa -->
+        <div *ngIf="!excelAnalizando && excelPreviewData" class="card border-0 shadow-sm rounded-3 bg-white overflow-hidden">
+          <div class="card-header bg-white py-2.5 px-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="fw-bold text-dark small">
+              <i class="bi bi-table text-primary me-1"></i>Vista previa ({{ excelPreviewData.resumen.total_filas }} filas detectadas)
+            </span>
+            <div class="d-flex flex-wrap gap-2">
+              <span class="badge rounded-pill bg-success-subtle text-success px-2.5 py-1">
+                <i class="bi bi-plus-circle-fill me-1"></i>Nuevos: {{ excelPreviewData.resumen.nuevos }}
+              </span>
+              <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis px-2.5 py-1">
+                <i class="bi bi-copy me-1"></i>Ya existen: {{ excelPreviewData.resumen.duplicados }}
+              </span>
+              <span class="badge rounded-pill bg-danger-subtle text-danger px-2.5 py-1" *ngIf="excelPreviewData.resumen.errores > 0">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>Errores: {{ excelPreviewData.resumen.errores }}
+              </span>
+            </div>
+          </div>
+
+          <div class="table-responsive" style="max-height: 360px; overflow-y: auto;">
+            <table class="table table-sm table-hover align-middle mb-0 small excel-preview-table">
+              <thead class="table-light sticky-top">
+                <tr>
+                  <th class="ps-3" style="width: 55px;">Fila</th>
+                  <th>Nombre</th>
+                  <th>Clave</th>
+                  <th class="text-center">UM</th>
+                  <th class="text-center">Inventariar</th>
+                  <th class="text-center">Vender</th>
+                  <th class="text-center">Comprar</th>
+                  <th class="pe-3">Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let f of excelPreviewData.filas"
+                    [ngClass]="{
+                      'table-danger': f.estado === 'error',
+                      'table-warning': f.estado === 'duplicado'
+                    }">
+                  <td class="ps-3 text-muted fw-semibold">{{ f.fila }}</td>
+                  <td class="fw-semibold text-dark">{{ f.nombre || '—' }}</td>
+                  <td><code *ngIf="f.codigo" class="text-primary">{{ f.codigo }}</code><span *ngIf="!f.codigo" class="text-muted">—</span></td>
+                  <td class="text-center"><span class="badge bg-light text-dark border">{{ f.unidad_medida }}</span></td>
+                  <td class="text-center">
+                    <span class="badge rounded-pill" [ngClass]="f.inventariar ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'">
+                      {{ f.inventariar ? 'Sí' : 'No' }}
+                    </span>
+                  </td>
+                  <td class="text-center">
+                    <span class="badge rounded-pill" [ngClass]="f.se_vende ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'">
+                      {{ f.se_vende ? 'Sí' : 'No' }}
+                    </span>
+                  </td>
+                  <td class="text-center">
+                    <span class="badge rounded-pill" [ngClass]="f.se_compra ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'">
+                      {{ f.se_compra ? 'Sí' : 'No' }}
+                    </span>
+                  </td>
+                  <td class="pe-3">
+                    <span class="badge rounded-pill px-2 py-1"
+                          [ngClass]="{
+                            'bg-success text-white': f.estado === 'nuevo',
+                            'bg-warning text-dark': f.estado === 'duplicado',
+                            'bg-danger text-white': f.estado === 'error'
+                          }">
+                      {{ f.estado === 'nuevo' ? 'Nuevo' : (f.estado === 'duplicado' ? (excelModoDuplicados === 'actualizar' ? 'Actualizar' : 'Omitir') : 'Error') }}
+                    </span>
+                    <div *ngIf="f.estado === 'error'" class="text-danger mt-0.5" style="font-size: 0.72rem;">{{ f.mensaje }}</div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer border-top-0 bg-white py-3 rounded-bottom-4 justify-content-between">
+        <div class="small text-muted">
+          <span *ngIf="excelPreviewData && excelPreviewData.resumen.errores > 0">
+            <i class="bi bi-info-circle text-danger me-1"></i>Las filas marcadas en rojo se omitirán automáticamente.
+          </span>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal" [disabled]="excelImportando">Cancelar</button>
+          <button type="button"
+                  class="btn btn-success rounded-pill px-4 fw-semibold shadow-sm"
+                  (click)="confirmarImportacionExcel()"
+                  [disabled]="!excelPreviewData || cantidadAccionableExcel === 0 || excelAnalizando || excelImportando">
+            <span *ngIf="excelImportando" class="spinner-border spinner-border-sm me-2"></span>
+            <i *ngIf="!excelImportando" class="bi bi-check-circle-fill me-1"></i>
+            {{ excelImportando ? 'Importando...' : ('Importar ' + cantidadAccionableExcel + (cantidadAccionableExcel === 1 ? ' Producto' : ' Productos')) }}
+          </button>
+        </div>
       </div>
     </div>
   </div>

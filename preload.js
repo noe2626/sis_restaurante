@@ -1,7 +1,14 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
-  printSilent: (html) => ipcRenderer.send('print-silent', html),
+  printSilent: (html, options) => {
+    const payload = typeof html === 'string'
+      ? { html, deviceName: options && options.deviceName ? String(options.deviceName) : '' }
+      : html;
+    ipcRenderer.send('print-silent', payload);
+  },
+  getPrinters: () => ipcRenderer.invoke('get-printers'),
+  openCashDrawer: (options) => ipcRenderer.invoke('open-cash-drawer', options || {}),
   isElectron: () => true,
   getApiUrlSync: () => ipcRenderer.sendSync('get-api-url-sync'),
   getDesktopInfo: () => ipcRenderer.invoke('get-desktop-info'),

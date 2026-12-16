@@ -41,11 +41,12 @@
           <thead class="table-light text-uppercase fs-7 text-secondary">
             <tr>
               <th class="ps-4" style="width: 5%;">ID</th>
-              <th style="width: 20%;">Nombre de la Caja</th>
-              <th style="width: 20%;">Sucursal</th>
-              <th style="width: 15%;">Efectivo Actual</th>
-              <th style="width: 20%;">Predeterminado POS</th>
-              <th style="width: 10%;">Estado</th>
+              <th style="width: 18%;">Nombre de la Caja</th>
+              <th style="width: 17%;">Sucursal</th>
+              <th style="width: 12%;">Efectivo Actual</th>
+              <th style="width: 15%;">Predeterminado POS</th>
+              <th style="width: 15%;">Impresora</th>
+              <th style="width: 8%;">Estado</th>
               <th class="pe-4 text-end" style="width: 10%;">Acciones</th>
             </tr>
           </thead>
@@ -81,6 +82,11 @@
                 </span>
               </td>
               <td>
+                <span class="badge bg-light text-dark border rounded-pill px-2.5 py-1.5 fw-semibold fs-8">
+                  <i class="bi bi-printer-fill text-primary me-1"></i>{{ getEtiquetaImpresora(caja.ancho_ticket_px) }}
+                </span>
+              </td>
+              <td>
                 <span class="badge rounded-pill px-2.5 py-1.5 fw-semibold fs-8"
                   [ngClass]="caja.idStatus == 1 ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'">
                   <i class="bi me-1" [ngClass]="caja.idStatus == 1 ? 'bi-check-circle-fill' : 'bi-dash-circle-fill'"></i>
@@ -103,7 +109,7 @@
               </td>
             </tr>
             <tr *ngIf="cajasFiltradas.length === 0">
-              <td colspan="6" class="text-center py-5 text-muted">
+              <td colspan="8" class="text-center py-5 text-muted">
                 <i class="bi bi-cash-coin fs-1 d-block mb-2 text-secondary"></i>
                 No se encontraron cajas registradas.
               </td>
@@ -191,6 +197,20 @@
               </ng-select>
             </div>
             <small class="text-muted d-block mt-1">El tipo de venta que se auto-seleccionará inicialmente al abrir el POS desde esta terminal.</small>
+          </div>
+
+          <!-- Ancho de Impresora Térmica -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold text-secondary">Ancho de Impresora Térmica</label>
+            <div class="input-group shadow-sm rounded-3">
+              <span class="input-group-text bg-white border-0"><i class="bi bi-printer-fill text-muted"></i></span>
+              <select class="form-select border-0 py-2" formControlName="ancho_ticket_px">
+                <option [ngValue]="170">58 mm — Estándar compacto (170 px)</option>
+                <option [ngValue]="200">58 mm — Amplio (200 px)</option>
+                <option [ngValue]="260">80 mm — Impresora ancha (260 px)</option>
+              </select>
+            </div>
+            <small class="text-muted d-block mt-1">Ancho de papel térmico utilizado por la impresora conectada a esta caja.</small>
           </div>
 
           <!-- Estado (Activo/Inactivo) - Solo al editar -->

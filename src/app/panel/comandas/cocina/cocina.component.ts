@@ -9,6 +9,7 @@ import { AuthService } from '../../../services/auth.service';
 import { ComandasService } from '../../../services/comandas.service';
 import { ConfiguracionSistemaService } from '../../../services/configuracion-sistema.service';
 import { PermisosService } from '../../../services/permisos.service';
+import { ManualAyudaService } from '../../../services/manual-ayuda.service';
 
 @Component({
   selector: 'app-cocina',
@@ -43,9 +44,14 @@ export class CocinaComponent implements OnInit, OnDestroy {
     private configService: ConfiguracionSistemaService,
     private authService: AuthService,
     private permisosService: PermisosService,
+    private manualAyudaService: ManualAyudaService,
     private router: Router,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {}
+
+  abrirAyuda(): void {
+    this.manualAyudaService.abrirManualContextual('preparacion');
+  }
 
   get homeRoute(): string | null {
     return this.permisosService.getHomeRouteFromFullscreen('preparacion');

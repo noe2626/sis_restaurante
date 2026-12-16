@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import Swal from 'sweetalert2';
 import { ConfiguracionSistema, ConfiguracionSistemaService } from '../../services/configuracion-sistema.service';
 import { RespaldoInfo, RespaldosService } from '../../services/respaldos.service';
+import { LocalPrinterConfig, LocalPrinterDevice, PrintService } from '../../services/print.service';
 
 @Component({
   selector: 'app-configuracion-sistema',
@@ -26,6 +27,17 @@ export class ConfiguracionSistemaComponent implements OnInit {
   respaldoInfo: RespaldoInfo | null = null;
   archivoRespaldoSeleccionado: File | null = null;
 
+  // Impresora y Cajón físico (configuración local de este equipo en Electron)
+  esElectron: boolean = false;
+  impresorasLocales: LocalPrinterDevice[] = [];
+  cargandoImpresoras: boolean = false;
+  probandoCajon: boolean = false;
+  configImpresoraLocal: LocalPrinterConfig = {
+    deviceName: '',
+    abrirCajonAuto: false,
+    cajonPin: 2
+  };
+
   logoTipo: 'ninguno' | 'servidor' | 'url' = 'ninguno';
   logoUrlInput: string = '';
   archivoLogoSeleccionado: File | null = null;
@@ -37,6 +49,7 @@ export class ConfiguracionSistemaComponent implements OnInit {
     private fb: FormBuilder,
     private configService: ConfiguracionSistemaService,
     private respaldosService: RespaldosService,
+    private printService: PrintService,
     private router: Router,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {
@@ -55,7 +68,52 @@ export class ConfiguracionSistemaComponent implements OnInit {
   ngOnInit(): void {
     if (isPlatformBrowser(this.platformId)) {
       this.cargar();
+      this.esElectron = this.printService.isElectronDesktop();
+      this.configImpresoraLocal = this.printService.getLocalPrinterConfig();
+      if (this.esElectron) {
+        this.cargarImpresorasLocales();
+      }
     }
+  }
+
+  cargarImpresorasLocales(): void {
+    if (!this.esElectron) return;
+    this.cargandoImpresoras = true;
+    this.printService.listarImpresorasLocales().then((list) => {
+      this.impresorasLocales = list;
+      this.cargandoImpresoras = false;
+    }).catch(() => {
+      this.cargandoImpresoras = false;
+    });
+  }
+
+  guardarConfigImpresoraLocal(): void {
+    this.configImpresoraLocal = this.printService.saveLocalPrinterConfig(this.configImpresoraLocal);
+  }
+
+  probarTicketLocal(): void {
+    this.guardarConfigImpresoraLocal();
+    this.printService.imprimirTicketPrueba();
+  }
+
+  probarCajonLocal(): void {
+    this.guardarConfigImpresoraLocal();
+    if (this.probandoCajon) return;
+    this.probandoCajon = true;
+    this.printService.abrirCajonFisico(true).then((res) => {
+      this.probandoCajon = false;
+      if (res.ok) {
+        Swal.fire({
+          icon: 'success',
+          title: 'Pulso enviado al cajón',
+          text: `Se envió la señal de apertura a "${res.printer || 'impresora predeterminada'}".`,
+          timer: 1800,
+          showConfirmButton: false
+        });
+      } else {
+        Swal.fire('No se pudo abrir el cajón', res.message || 'Verifica que la impresora térmica esté encendida y conectada.', 'warning');
+      }
+    });
   }
 
   cargar(): void {

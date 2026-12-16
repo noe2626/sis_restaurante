@@ -31,7 +31,8 @@ export class CajasAdminComponent implements OnInit {
       idSucursal: [null, Validators.required],
       efectivo: [0.00, [Validators.required, Validators.min(0)]],
       idStatus: [1, Validators.required],
-      estatus_predeterminado: [1, Validators.required]
+      estatus_predeterminado: [1, Validators.required],
+      ancho_ticket_px: [170, [Validators.required, Validators.min(140), Validators.max(320)]]
     });
   }
 
@@ -89,7 +90,8 @@ export class CajasAdminComponent implements OnInit {
       idSucursal: null,
       efectivo: 0.00,
       idStatus: 1,
-      estatus_predeterminado: 1
+      estatus_predeterminado: 1,
+      ancho_ticket_px: 170
     });
     this.cajaForm.get('efectivo')?.enable();
 
@@ -105,7 +107,8 @@ export class CajasAdminComponent implements OnInit {
       idSucursal: caja.idSucursal,
       efectivo: caja.efectivo,
       idStatus: caja.idStatus,
-      estatus_predeterminado: caja.estatus_predeterminado || 1
+      estatus_predeterminado: caja.estatus_predeterminado || 1,
+      ancho_ticket_px: Number(caja.ancho_ticket_px) || 170
     });
     // Deshabilitar efectivo para edición ya que el backend no lo actualiza por seguridad
     this.cajaForm.get('efectivo')?.disable();
@@ -125,7 +128,8 @@ export class CajasAdminComponent implements OnInit {
     const payload: any = {
       caja: formValue.caja,
       idSucursal: parseInt(formValue.idSucursal, 10),
-      estatus_predeterminado: parseInt(formValue.estatus_predeterminado, 10)
+      estatus_predeterminado: parseInt(formValue.estatus_predeterminado, 10),
+      ancho_ticket_px: parseInt(formValue.ancho_ticket_px, 10) || 170
     };
 
     if (!this.isEditMode) {
@@ -212,6 +216,7 @@ export class CajasAdminComponent implements OnInit {
           const payload = {
             caja: caja.caja,
             idSucursal: caja.idSucursal,
+            ancho_ticket_px: Number(caja.ancho_ticket_px) || 170,
             idStatus: 1
           };
           this.cajasService.updateCaja(caja.id, payload).subscribe({
@@ -231,5 +236,12 @@ export class CajasAdminComponent implements OnInit {
         }
       }
     });
+  }
+
+  getEtiquetaImpresora(anchoPx: any): string {
+    const px = Number(anchoPx) || 170;
+    if (px >= 240) return `80 mm (${px} px)`;
+    if (px >= 195) return `58 mm Amplio (${px} px)`;
+    return `58 mm (${px} px)`;
   }
 }

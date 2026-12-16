@@ -7,6 +7,8 @@ import Swal from 'sweetalert2';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../../services/auth.service';
 import { PermisosService } from '../../../../services/permisos.service';
+import { ManualAyudaService } from '../../../../services/manual-ayuda.service';
+import { LocalPrinterConfig, LocalPrinterDevice, PrintService } from '../../../../services/print.service';
 declare var bootstrap: any;
 
 @Component({
@@ -45,14 +47,82 @@ export class NavCajaComponent {
   retiroCierre: number = 0;
   fondoRestante: number = 0;
 
+  // Configuración local de impresora y cajón físico (solo Electron Windows)
+  esElectron: boolean = false;
+  impresorasLocales: LocalPrinterDevice[] = [];
+  cargandoImpresoras: boolean = false;
+  probandoCajon: boolean = false;
+  configImpresoraLocal: LocalPrinterConfig = {
+    deviceName: '',
+    abrirCajonAuto: false,
+    cajonPin: 2
+  };
+
   constructor(
     private service: CajasService,
     private router: Router,
     private authService: AuthService,
     private permisosService: PermisosService,
+    private manualAyudaService: ManualAyudaService,
+    private printService: PrintService,
     @Inject(PLATFORM_ID) private platformId: Object
   ){
+    this.esElectron = this.printService.isElectronDesktop();
+    this.configImpresoraLocal = this.printService.getLocalPrinterConfig();
+  }
 
+  abrirModalImpresoraLocal(): void {
+    this.configImpresoraLocal = this.printService.getLocalPrinterConfig();
+    this.cargarImpresorasLocales();
+    const modalEl = document.getElementById('configImpresoraPosModal');
+    if (modalEl) {
+      const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+      modal.show();
+    }
+  }
+
+  cargarImpresorasLocales(): void {
+    if (!this.esElectron) return;
+    this.cargandoImpresoras = true;
+    this.printService.listarImpresorasLocales().then((list) => {
+      this.impresorasLocales = list;
+      this.cargandoImpresoras = false;
+    }).catch(() => {
+      this.cargandoImpresoras = false;
+    });
+  }
+
+  guardarConfigImpresoraLocal(): void {
+    this.configImpresoraLocal = this.printService.saveLocalPrinterConfig(this.configImpresoraLocal);
+  }
+
+  probarTicketLocal(): void {
+    this.guardarConfigImpresoraLocal();
+    this.printService.imprimirTicketPrueba();
+  }
+
+  probarCajonLocal(): void {
+    this.guardarConfigImpresoraLocal();
+    if (this.probandoCajon) return;
+    this.probandoCajon = true;
+    this.printService.abrirCajonFisico(true).then((res) => {
+      this.probandoCajon = false;
+      if (res.ok) {
+        Swal.fire({
+          icon: 'success',
+          title: 'Pulso enviado al cajón',
+          text: `Se envió la señal de apertura a "${res.printer || 'impresora predeterminada'}".`,
+          timer: 1800,
+          showConfirmButton: false
+        });
+      } else {
+        Swal.fire('No se pudo abrir el cajón', res.message || 'Verifica que la impresora térmica esté encendida y conectada.', 'warning');
+      }
+    });
+  }
+
+  abrirAyuda(): void {
+    this.manualAyudaService.abrirManualContextual('pos');
   }
 
   get homeRoute(): string | null {
@@ -87,6 +157,7 @@ export class NavCajaComponent {
     this.service.depositar(idCaja,idUsuario,this.cantidadDeposito).subscribe({
       next: (data: any) => {
         if (data.success) {
+          this.printService.abrirCajonFisico(false);
           Swal.fire({
             icon: "success",
             title: "Deposito exitoso",
@@ -191,6 +262,7 @@ export class NavCajaComponent {
     this.service.retirar(idCaja, idUsuario, cantidad, usuario, pass, concepto).subscribe({
       next: (data: any) => {
         if (data.success) {
+          this.printService.abrirCajonFisico(false);
           Swal.fire({
             icon: "success",
             title: "Retiro exitoso",
@@ -376,6 +448,7 @@ export class NavCajaComponent {
 
           localStorage.removeItem('idCaja');
           localStorage.removeItem('caja');
+          localStorage.removeItem('anchoTicketCaja');
 
           Swal.fire({
             icon: 'success',

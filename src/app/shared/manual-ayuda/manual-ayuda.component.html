@@ -1,0 +1,250 @@
+<!-- ====================================================================== -->
+<!-- CENTRO DE AYUDA DINÁMICO (MODAL CONTEXTUAL)                            -->
+<!-- ====================================================================== -->
+<div class="pcx-manual-backdrop" *ngIf="abierto" (click)="cerrar()">
+  <div class="pcx-manual-dialog" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Manual de Operación">
+    <!-- Cabecera POSComandex -->
+    <div class="pcx-manual-header">
+      <div class="d-flex align-items-center gap-3 overflow-hidden">
+        <span class="pcx-manual-badge-icon">
+          <i class="bi bi-book-half"></i>
+        </span>
+        <div class="overflow-hidden">
+          <h5 class="mb-0 fw-bold text-white text-truncate">
+            Manual Dinámico · <span style="color: #FF9F0A;">{{ nombreNegocio }}</span>
+          </h5>
+          <div class="text-white-50 small text-truncate">
+            Guía interactiva adaptada a tus módulos y pantalla actual
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <button type="button"
+                class="btn btn-sm rounded-pill px-3 fw-semibold d-none d-sm-inline-flex align-items-center gap-1"
+                style="background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.22); color: #f8fafc;"
+                (click)="imprimirGuiaActual()"
+                [disabled]="!seccionActiva"
+                title="Imprimir o guardar esta guía en PDF">
+          <i class="bi bi-printer-fill"></i>
+          <span>Imprimir / PDF</span>
+        </button>
+        <button type="button" class="btn-close btn-close-white" (click)="cerrar()" aria-label="Cerrar manual"></button>
+      </div>
+    </div>
+
+    <!-- Barra de búsqueda -->
+    <div class="pcx-manual-searchbar">
+      <div class="input-group input-group-sm">
+        <span class="input-group-text bg-white border-end-0 text-muted">
+          <i class="bi bi-search"></i>
+        </span>
+        <input type="text"
+               class="form-control border-start-0 shadow-none"
+               [(ngModel)]="searchText"
+               placeholder="Buscar tema, paso o palabra clave (ej. arqueo, dividir, excel, respaldo, permisos)...">
+        <button *ngIf="searchText" type="button" class="btn btn-outline-secondary" (click)="searchText = ''">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Cuerpo en 2 columnas -->
+    <div class="pcx-manual-body">
+      <!-- Índice lateral -->
+      <aside class="pcx-manual-nav">
+        <div *ngIf="categoriasAgrupadas.length === 0" class="text-center text-muted small py-4 px-2">
+          <i class="bi bi-search fs-3 d-block mb-2 opacity-50"></i>
+          Sin coincidencias para "{{ searchText }}".
+        </div>
+
+        <div class="pcx-manual-cat" *ngFor="let grp of categoriasAgrupadas">
+          <div class="pcx-manual-cat-title">
+            <i class="bi" [ngClass]="grp.icon"></i>
+            <span>{{ grp.category }}</span>
+          </div>
+          <button type="button"
+                  class="pcx-manual-nav-item"
+                  *ngFor="let sec of grp.items"
+                  [class.active]="seccionActiva?.id === sec.id"
+                  (click)="seleccionar(sec)">
+            <i class="bi flex-shrink-0" [ngClass]="sec.icon" [style.color]="seccionActiva?.id === sec.id ? '#ffffff' : sec.iconColor"></i>
+            <span class="text-truncate flex-grow-1 text-start">{{ sec.title }}</span>
+            <span *ngIf="sec.id === seccionRutaActualId"
+                  class="pcx-current-pill"
+                  title="Pantalla en la que te encuentras actualmente">
+              Actual
+            </span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Detalle de la guía seleccionada -->
+      <section class="pcx-manual-content">
+        <ng-container *ngIf="seccionActiva as sec; else sinResultados">
+          <!-- Hero de la sección -->
+          <div class="pcx-guide-hero">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+              <div>
+                <span class="badge rounded-pill bg-primary-subtle text-primary fw-semibold mb-2 px-2.5 py-1">
+                  <i class="bi me-1" [ngClass]="sec.categoryIcon"></i>{{ sec.category }}
+                </span>
+                <h4 class="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
+                  <i class="bi" [ngClass]="sec.icon" [style.color]="sec.iconColor"></i>
+                  <span>{{ sec.title }}</span>
+                </h4>
+                <p class="text-muted small mb-0">{{ sec.summary }}</p>
+              </div>
+
+              <div class="d-flex flex-wrap gap-2">
+                <button *ngIf="manualService.puedeEjecutarTour(sec.tourId)"
+                        type="button"
+                        class="btn btn-pcx-orange btn-sm rounded-pill px-3 py-2 fw-bold shadow-sm"
+                        (click)="iniciarTourActual(sec.tourId)">
+                  <i class="bi bi-play-circle-fill me-1"></i>Recorrido en pantalla
+                </button>
+                <button *ngIf="puedeMostrarBotonIr"
+                        type="button"
+                        class="btn btn-outline-dark btn-sm rounded-pill px-3 py-2 fw-semibold"
+                        (click)="irASeccion(sec)">
+                  Ir a esta pantalla <i class="bi bi-arrow-right ms-1"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pasos numerados -->
+          <div class="mb-4">
+            <h6 class="pcx-sub-heading">
+              <i class="bi bi-list-check text-primary me-2"></i>Cómo usarlo paso a paso
+            </h6>
+            <div class="pcx-steps-list">
+              <div class="pcx-step-card" *ngFor="let st of sec.steps; let i = index">
+                <div class="pcx-step-num">{{ i + 1 }}</div>
+                <div class="flex-grow-1">
+                  <div class="fw-bold text-dark small mb-1">{{ st.title }}</div>
+                  <div class="text-secondary" style="font-size: 0.84rem; line-height: 1.5;">{{ st.detail }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Consejos y advertencias -->
+          <div class="mb-4" *ngIf="sec.tips.length > 0">
+            <h6 class="pcx-sub-heading">
+              <i class="bi bi-lightbulb-fill text-warning me-2"></i>Consejos y puntos clave
+            </h6>
+            <div class="d-flex flex-column gap-2">
+              <div *ngFor="let tip of sec.tips"
+                   class="pcx-tip-box"
+                   [ngClass]="{
+                     'pcx-tip-success': tip.type === 'tip',
+                     'pcx-tip-warning': tip.type === 'warning',
+                     'pcx-tip-info': tip.type === 'info'
+                   }">
+                <i class="bi fs-6 flex-shrink-0"
+                   [ngClass]="{
+                     'bi-check-circle-fill': tip.type === 'tip',
+                     'bi-exclamation-triangle-fill': tip.type === 'warning',
+                     'bi-info-circle-fill': tip.type === 'info'
+                   }"></i>
+                <span>{{ tip.text }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Preguntas frecuentes -->
+          <div *ngIf="sec.faqs.length > 0">
+            <h6 class="pcx-sub-heading">
+              <i class="bi bi-question-circle-fill text-primary me-2"></i>Preguntas frecuentes
+            </h6>
+            <div class="d-flex flex-column gap-2">
+              <div class="pcx-faq-item" *ngFor="let faq of sec.faqs; let fi = index">
+                <button type="button" class="pcx-faq-q" (click)="toggleFaq(fi)">
+                  <span>{{ faq.question }}</span>
+                  <i class="bi" [ngClass]="faqAbiertaIndex === fi ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+                </button>
+                <div class="pcx-faq-a" *ngIf="faqAbiertaIndex === fi">
+                  {{ faq.answer }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+
+        <ng-template #sinResultados>
+          <div class="text-center py-5 text-muted">
+            <i class="bi bi-journal-x fs-1 d-block mb-2 opacity-50"></i>
+            <div class="fw-semibold mb-1">No se encontraron temas con "{{ searchText }}"</div>
+            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill mt-2" (click)="searchText = ''">
+              Mostrar todas las guías
+            </button>
+          </div>
+        </ng-template>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ====================================================================== -->
+<!-- TOUR GUIADO INTERACTIVO (SPOTLIGHT EN PANTALLA)                        -->
+<!-- ====================================================================== -->
+<div class="pcx-tour-layer" *ngIf="tourState && tourStepActual">
+  <!-- Fondo oscuro si no hay elemento visible (modo centrado) -->
+  <div class="pcx-tour-dim" *ngIf="!spotlightRect" (click)="manualService.finalizarTour()"></div>
+
+  <!-- Marco iluminado sobre el elemento real -->
+  <div class="pcx-tour-spotlight"
+       *ngIf="spotlightRect"
+       [style.top.px]="spotlightRect.top"
+       [style.left.px]="spotlightRect.left"
+       [style.width.px]="spotlightRect.width"
+       [style.height.px]="spotlightRect.height">
+  </div>
+
+  <!-- Tarjeta flotante explicativa -->
+  <div class="pcx-tour-card" [ngStyle]="tooltipStyle" (click)="$event.stopPropagation()">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <span class="badge rounded-pill px-2.5 py-1 fw-bold"
+            style="background: rgba(249,115,22,0.14); color: #c2410c; font-size: 0.72rem;">
+        <i class="bi bi-compass-fill me-1"></i>
+        Paso {{ tourState.stepIndex + 1 }} de {{ tourState.tour.steps.length }}
+      </span>
+      <button type="button"
+              class="btn-close btn-sm"
+              style="font-size: 0.72rem;"
+              (click)="manualService.finalizarTour()"
+              title="Cerrar recorrido (Esc)"></button>
+    </div>
+
+    <h6 class="fw-bold text-dark mb-1">{{ tourStepActual.title }}</h6>
+    <p class="text-secondary small mb-3" style="line-height: 1.5;">{{ tourStepActual.description }}</p>
+
+    <!-- Barra de progreso -->
+    <div class="pcx-tour-progress mb-3">
+      <div class="pcx-tour-progress-bar" [style.width.%]="tourProgresoPct"></div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center gap-2">
+      <button type="button"
+              class="btn btn-link btn-sm text-muted text-decoration-none px-1"
+              (click)="manualService.finalizarTour()">
+        Omitir
+      </button>
+      <div class="d-flex gap-2">
+        <button type="button"
+                class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold"
+                *ngIf="tourState.stepIndex > 0"
+                (click)="manualService.anteriorPasoTour()">
+          Anterior
+        </button>
+        <button type="button"
+                class="btn btn-pcx-orange btn-sm rounded-pill px-3 fw-bold"
+                (click)="manualService.siguientePasoTour()">
+          {{ (tourState.stepIndex + 1 === tourState.tour.steps.length) ? 'Finalizar' : 'Siguiente' }}
+          <i class="bi ms-1" [ngClass]="(tourState.stepIndex + 1 === tourState.tour.steps.length) ? 'bi-check-lg' : 'bi-arrow-right'"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
