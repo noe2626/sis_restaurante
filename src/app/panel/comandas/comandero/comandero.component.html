@@ -1,113 +1,228 @@
-<div class="bg-light min-vh-100 p-3 p-md-4">
-  <!-- Encabezado -->
-  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-3 border-bottom">
-    <div>
-      <h4 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
-        <i class="bi bi-journal-check text-primary fs-3"></i>
-        <span>Comandero / Mesas</span>
-        <span class="badge bg-primary-subtle text-primary fs-7 rounded-pill" *ngIf="sucursalNombre">{{ sucursalNombre }}</span>
-      </h4>
-      <div class="text-muted small mt-1 d-flex align-items-center gap-2 flex-wrap">
-        <span class="live-dot"></span>
-        <span>Sincronización silenciosa cada {{ syncSegundos }}s</span>
-        <span *ngIf="ultimaActualizacion">• Actualizado: {{ ultimaActualizacion | date:'HH:mm:ss' }}</span>
-      </div>
-    </div>
-
-    <div class="d-flex flex-wrap align-items-center gap-2">
-      <button *ngIf="reservacionesHoy.length > 0"
-              class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-bold shadow-sm"
-              (click)="abrirModalReservacionesHoy()"
-              title="Ver reservaciones pendientes/confirmadas de hoy y abrir su cuenta">
-        <i class="bi bi-calendar2-check-fill me-1"></i>
-        Reservaciones Hoy
-        <span class="badge bg-danger text-white rounded-pill ms-1">{{ reservacionesHoy.length }}</span>
-      </button>
-      <button class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold shadow-sm"
-              [disabled]="cargandoCatalogo"
-              (click)="cargarCatalogo(true)"
-              title="Recargar productos, precios y promociones">
-        <i class="bi bi-arrow-clockwise me-1" [class.spin-icon]="cargandoCatalogo"></i>
-        {{ cargandoCatalogo ? 'Recargando...' : 'Recargar catálogo' }}
-      </button>
-      <button class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm"
-              [disabled]="!cajaAbierta"
-              (click)="abrirModalNuevaCuenta(null)">
-        <i class="bi bi-plus-circle-fill me-1"></i> Nueva Cuenta Libre
-      </button>
-    </div>
-  </div>
-
-  <!-- Aviso si no hay ninguna caja abierta en la sucursal -->
-  <div *ngIf="!cajaAbierta" class="alert alert-warning border-warning shadow-sm rounded-4 d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+<!-- Barra superior pantalla completa estilo POSComandex -->
+<nav class="navbar navbar-dark navbar-expand-lg px-3 position-relative"
+     style="background: linear-gradient(90deg, #071429 0%, #0B1E3D 55%, #10284F 100%); min-height: 60px; box-shadow: 0 3px 14px rgba(7, 20, 41, 0.25); z-index: 1030;">
+  <div class="container-fluid px-0 position-relative" style="z-index: 2;">
     <div class="d-flex align-items-center gap-2">
-      <i class="bi bi-exclamation-triangle-fill fs-4 text-warning-emphasis"></i>
-      <div>
-        <div class="fw-bold text-dark">No hay ninguna caja abierta en esta sucursal</div>
-        <div class="small text-muted">Para abrir cuentas o enviar nuevas comandas a preparación, primero se debe abrir una caja en el Punto de Venta.</div>
-      </div>
+      <button *ngIf="roleId === 1 || roleId === 2 || roleId === 3"
+              class="btn btn-sm d-inline-flex align-items-center justify-content-center"
+              type="button"
+              routerLink="/panel/dashboard"
+              title="Volver al Panel Principal"
+              style="width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18); color: #ffffff;">
+        <i class="bi bi-house-fill fs-6"></i>
+      </button>
+      <span class="d-inline-flex align-items-center justify-content-center rounded-3 text-white ms-1"
+            style="width: 34px; height: 34px; background: linear-gradient(135deg, #FF9F0A, #EA580C); box-shadow: 0 3px 10px rgba(249,115,22,0.35);">
+        <i class="bi bi-journal-check"></i>
+      </span>
+      <span class="navbar-brand fw-bold mb-0 ms-1" style="font-size: 1.12rem; letter-spacing: -0.01em;">
+        Comandero <span style="color: #FF9500;">/ Mesas</span>
+      </span>
+      <span class="badge rounded-pill px-2.5 py-1 d-none d-sm-inline-flex align-items-center gap-1"
+            *ngIf="sucursalNombre"
+            style="background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #f8fafc; font-size: 0.78rem;">
+        <i class="bi bi-shop text-warning"></i>{{ sucursalNombre }}
+      </span>
     </div>
-    <button class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold" (click)="cargarTablero(true)">
-      <i class="bi bi-arrow-clockwise me-1"></i> Verificar de nuevo
+
+    <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse"
+            data-bs-target="#navComanderoContent" aria-controls="navComanderoContent" aria-expanded="false"
+            aria-label="Abrir accesos rápidos">
+      <span class="navbar-toggler-icon"></span>
     </button>
+
+    <div class="collapse navbar-collapse justify-content-end" id="navComanderoContent">
+      <div class="d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center gap-2 mt-2 mt-lg-0">
+        <a *ngIf="roleId === 1 || roleId === 2 || roleId === 3"
+           class="btn btn-sm fw-semibold rounded-pill px-3"
+           routerLink="/panel/preparacion"
+           style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #f8fafc;">
+          <i class="bi bi-fire text-warning me-1"></i>Preparación
+        </a>
+        <a *ngIf="roleId === 1 || roleId === 2 || roleId === 3"
+           class="btn btn-sm fw-semibold rounded-pill px-3"
+           routerLink="/panel/reservaciones"
+           style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #f8fafc;">
+          <i class="bi bi-calendar2-check text-info me-1"></i>Reservaciones
+        </a>
+        <a *ngIf="roleId === 1 || roleId === 2 || roleId === 3"
+           class="btn btn-sm fw-semibold rounded-pill px-3"
+           routerLink="/ventas"
+           style="background: rgba(249, 115, 22, 0.22); border: 1px solid rgba(251, 146, 60, 0.55); color: #ffedd5;">
+          <i class="bi bi-cart-fill me-1"></i>Punto de Venta
+        </a>
+        <span *ngIf="userName" class="text-white-50 small fw-semibold px-2 d-none d-xl-inline">
+          <i class="bi bi-person-circle me-1"></i>{{ userName }}
+        </span>
+        <button class="btn btn-sm fw-semibold rounded-pill px-3"
+                type="button"
+                (click)="logout()"
+                style="background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(248, 113, 113, 0.5); color: #fee2e2;">
+          <i class="bi bi-power me-1"></i>Salir
+        </button>
+      </div>
+    </div>
   </div>
 
-  <!-- Resumen superior -->
-  <div class="row g-3 mb-4">
-    <div class="col-4">
-      <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center">
-        <div class="text-muted small fw-semibold">Mesas Ocupadas</div>
-        <div class="fs-4 fw-bold text-primary">{{ totalMesasOcupadas }} / {{ mesas.length }}</div>
-      </div>
-    </div>
-    <div class="col-4">
-      <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center">
-        <div class="text-muted small fw-semibold">Cuentas Abiertas</div>
-        <div class="fs-4 fw-bold text-dark">{{ cuentasAbiertas.length }}</div>
-      </div>
-    </div>
-    <div class="col-4">
-      <div class="card border-0 shadow-sm rounded-4 p-3 text-center"
-           [ngClass]="totalComandasListas > 0 ? 'bg-success text-white' : 'bg-white'">
-        <div class="small fw-semibold" [ngClass]="totalComandasListas > 0 ? 'text-white-50' : 'text-muted'">Listas para Entregar</div>
-        <div class="fs-4 fw-bold">{{ totalComandasListas }}</div>
-      </div>
-    </div>
-  </div>
+  <svg viewBox="0 0 600 20" preserveAspectRatio="none" aria-hidden="true"
+       style="position: absolute; right: 0; bottom: 0; width: min(52%, 560px); height: 12px; pointer-events: none; z-index: 1;">
+    <path d="M0,20 C240,20 420,2 600,0 L600,20 Z" fill="url(#pcxComanderoWave)"></path>
+    <defs>
+      <linearGradient id="pcxComanderoWave" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#EA580C" />
+        <stop offset="55%" stop-color="#F97316" />
+        <stop offset="100%" stop-color="#FF9F0A" />
+      </linearGradient>
+    </defs>
+  </svg>
+</nav>
 
-  <!-- SECCIÓN 1: MESAS DE LA SUCURSAL -->
-  <div class="mb-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-      <h5 class="fw-bold text-dark mb-0"><i class="bi bi-grid-3x3-gap-fill text-primary me-2"></i>Mesas</h5>
-      <div class="d-flex gap-3 small">
-        <span><span class="badge text-success"><i class="fa-solid fa-circle"></i></span>Libre</span>
-        <span><span class="badge text-warning"><i class="fa-solid fa-circle"></i></span>Ocupada</span>
+<div class="cmd-page-wrap p-3 p-md-4">
+  <div class="cmd-content-inner">
+    <!-- Barra de acciones rápidas -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="cmd-section-title mb-0">Resumen del servicio</span>
+        <span class="cmd-pill-online" [title]="'Sincronización cada ' + syncSegundos + 's'">
+          <span class="cmd-online-dot"></span>
+          <span>En línea</span>
+          <span class="opacity-75 ms-1 d-none d-sm-inline" *ngIf="ultimaActualizacion">· {{ ultimaActualizacion | date:'HH:mm' }}</span>
+        </span>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <button *ngIf="reservacionesHoy.length > 0"
+                class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-bold shadow-sm bg-white"
+                (click)="abrirModalReservacionesHoy()"
+                title="Ver reservaciones pendientes/confirmadas de hoy y abrir su cuenta">
+          <i class="bi bi-calendar2-check-fill me-1"></i>
+          Reservaciones Hoy
+          <span class="badge bg-danger text-white rounded-pill ms-1">{{ reservacionesHoy.length }}</span>
+        </button>
+        <button class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold bg-white"
+                [disabled]="cargandoCatalogo"
+                (click)="cargarCatalogo(true)"
+                title="Recargar productos, precios y promociones">
+          <i class="bi bi-arrow-clockwise me-1" [class.spin-icon]="cargandoCatalogo"></i>
+          {{ cargandoCatalogo ? 'Recargando...' : 'Recargar catálogo' }}
+        </button>
+        <button class="btn btn-pcx-orange btn-sm rounded-pill px-3 py-2 fw-bold shadow-sm"
+                [disabled]="!cajaAbierta"
+                (click)="abrirModalNuevaCuenta(null)">
+          <i class="bi bi-plus-circle-fill me-1"></i> Nueva Cuenta Libre
+        </button>
       </div>
     </div>
 
-    <div *ngIf="mesas.length === 0 && !cargandoTablero" class="card border-0 shadow-sm rounded-4 p-4 text-center text-muted bg-white">
-      <i class="bi bi-grid-3x3-gap fs-2 mb-2 text-secondary"></i>
-      <div>No hay mesas configuradas en esta sucursal. Puedes crear mesas en <strong>Administración → Mesas</strong> o usar <strong>Nueva Cuenta Libre</strong>.</div>
+    <!-- Aviso si no hay ninguna caja abierta en la sucursal -->
+    <div *ngIf="!cajaAbierta" class="alert alert-warning border-warning shadow-sm rounded-4 d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-exclamation-triangle-fill fs-4 text-warning-emphasis"></i>
+        <div>
+          <div class="fw-bold text-dark">No hay ninguna caja abierta en esta sucursal</div>
+          <div class="small text-muted">Para abrir cuentas o enviar nuevas comandas a preparación, primero se debe abrir una caja en el Punto de Venta.</div>
+        </div>
+      </div>
+      <button class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold" (click)="cargarTablero(true)">
+        <i class="bi bi-arrow-clockwise me-1"></i> Verificar de nuevo
+      </button>
     </div>
 
-    <div class="row g-3" *ngIf="mesas.length > 0">
-      <div class="col-6 col-sm-4 col-md-3 col-lg-2" *ngFor="let mesa of mesas; trackBy: trackById">
-        <div class="card mesa-card border-0 shadow-sm rounded-4 h-100 p-3 d-flex flex-column justify-content-between"
-             [ngClass]="mesa.ocupada ? 'mesa-ocupada' : 'mesa-libre'"
+    <!-- KPIs Resumen del servicio (3 tarjetas pastel) -->
+    <div class="cmd-kpi-grid mb-4">
+      <div class="cmd-kpi-card cmd-kpi-amber">
+        <div class="cmd-kpi-value">{{ totalMesasOcupadas }}/{{ mesas.length }}</div>
+        <div class="cmd-kpi-label">Mesas ocupadas</div>
+      </div>
+      <div class="cmd-kpi-card cmd-kpi-green">
+        <div class="cmd-kpi-value">{{ cuentasAbiertas.length }}</div>
+        <div class="cmd-kpi-label">Cuentas abiertas</div>
+      </div>
+      <div class="cmd-kpi-card" [ngClass]="totalComandasListas > 0 ? 'cmd-kpi-ready-alert' : 'cmd-kpi-blue'">
+        <div class="cmd-kpi-value">{{ totalComandasListas }}</div>
+        <div class="cmd-kpi-label">Por entregar</div>
+      </div>
+    </div>
+
+    <hr class="cmd-divider">
+
+    <!-- SECCIÓN 1: MESAS DE LA SUCURSAL -->
+    <div class="mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="cmd-section-title mb-0">Mesas</h5>
+        <span class="cmd-pill-green" *ngIf="mesas.length > 0">
+          {{ mesas.length - totalMesasOcupadas }} {{ (mesas.length - totalMesasOcupadas) === 1 ? 'disponible' : 'disponibles' }}
+        </span>
+      </div>
+
+      <div *ngIf="mesas.length === 0 && !cargandoTablero" class="card border shadow-sm rounded-4 p-4 text-center text-muted bg-white">
+        <i class="bi bi-grid-3x3-gap fs-2 mb-2 text-secondary"></i>
+        <div>No hay mesas configuradas en esta sucursal. Puedes crear mesas en <strong>Administración → Mesas</strong> o usar <strong>Nueva Cuenta Libre</strong>.</div>
+      </div>
+
+      <div class="cmd-cards-grid" *ngIf="mesas.length > 0">
+        <div class="cmd-square-card"
+             *ngFor="let mesa of mesas; trackBy: trackById"
+             [ngClass]="mesa.ocupada ? 'cmd-card-ocupada' : 'cmd-card-libre'"
              (click)="onClickMesa(mesa)">
-          <div>
-            <div class="d-flex justify-content-between align-items-start gap-1">
-              <span class="fw-bold text-dark fs-6">{{ mesa.nombre }}</span>
-              <span class="badge rounded-pill" [ngClass]="mesa.ocupada ? 'bg-warning text-dark' : 'bg-success-subtle text-success'">
-                {{ mesa.ocupada ? 'Ocupada' : 'Libre' }}
-              </span>
-            </div>
-            <div class="small text-muted mt-1" *ngIf="!mesa.ocupada && mesa.capacidad">
-              <i class="bi bi-people me-1"></i>{{ mesa.capacidad }} pers.
-            </div>
+          <!-- Cabecera tarjeta -->
+          <div class="cmd-card-head">
+            <span class="cmd-card-title text-truncate" [title]="mesa.nombre">{{ mesa.nombre }}</span>
+            <span class="cmd-status-pill" [ngClass]="mesa.ocupada ? 'cmd-pill-ocupada' : 'cmd-pill-libre'">
+              {{ mesa.ocupada ? 'Ocupada' : 'Libre' }}
+            </span>
+          </div>
+
+          <!-- Cuerpo tarjeta -->
+          <div class="cmd-card-body">
+            <!-- Estado OCUPADA -->
+            <ng-container *ngIf="mesa.ocupada && mesa.cuenta; else mesaLibreBody">
+              <div class="d-flex align-items-baseline justify-content-between gap-1">
+                <div class="cmd-card-total">{{ (mesa.total_acumulado ?? mesa.cuenta.total) | currency:'USD':'symbol':'1.0-2' }}</div>
+                <span *ngIf="mesa.cuentas_count > 1" class="cmd-mini-chip cmd-chip-neutral">
+                  {{ mesa.cuentas_count }} cuentas
+                </span>
+              </div>
+
+              <div class="cmd-card-meta">
+                {{ mesa.rondas_count ?? mesa.cuenta.comandas_count }} {{ (mesa.rondas_count ?? mesa.cuenta.comandas_count) === 1 ? 'ronda' : 'rondas' }} · {{ mesa.cuenta.minutos_abierta }} min
+              </div>
+
+              <!-- Referencias / comensales visibles -->
+              <div *ngIf="mesa.cuentas_count > 1 && mesa.cuentas?.length" class="d-flex flex-wrap gap-1 mt-1">
+                <span *ngFor="let cM of mesa.cuentas.slice(0, 2)"
+                      class="cmd-mini-chip cmd-chip-ref text-truncate"
+                      [title]="cM.referencia">
+                  {{ getEtiquetaCortaCuenta(cM, mesa.nombre) }}
+                </span>
+                <span *ngIf="mesa.cuentas.length > 2" class="cmd-mini-chip cmd-chip-neutral">+{{ mesa.cuentas.length - 2 }}</span>
+              </div>
+              <div *ngIf="mesa.cuentas_count === 1 && tieneReferenciaPersonalizada(mesa.cuenta, mesa.nombre)"
+                   class="cmd-card-ref text-truncate mt-1"
+                   [title]="mesa.cuenta.referencia">
+                <i class="bi bi-person-fill me-1"></i>{{ getEtiquetaCortaCuenta(mesa.cuenta, mesa.nombre) }}
+              </div>
+
+              <!-- Badges de preparación / listas -->
+              <div class="d-flex flex-wrap gap-1 mt-2">
+                <span *ngIf="(mesa.listas_count ?? mesa.cuenta.listas_count) > 0" class="cmd-mini-chip cmd-chip-ready pulse-badge">
+                  <i class="bi bi-bell-fill me-1"></i>{{ mesa.listas_count ?? mesa.cuenta.listas_count }} lista(s)
+                </span>
+                <span *ngIf="(mesa.preparacion_count ?? (mesa.cuenta.pendientes_count + mesa.cuenta.en_preparacion_count)) > 0" class="cmd-mini-chip cmd-chip-prep">
+                  {{ mesa.preparacion_count ?? (mesa.cuenta.pendientes_count + mesa.cuenta.en_preparacion_count) }} prep.
+                </span>
+              </div>
+            </ng-container>
+
+            <!-- Estado LIBRE -->
+            <ng-template #mesaLibreBody>
+              <div class="cmd-card-dash">—</div>
+              <div class="cmd-card-meta" *ngIf="mesa.capacidad">{{ mesa.capacidad }} personas</div>
+            </ng-template>
+
+            <!-- Aviso reservación próxima -->
             <div *ngIf="mesa.reservacion_proxima"
-                 class="mt-1.5 p-1.5 rounded-3 bg-danger-subtle border border-danger-subtle text-danger"
-                 style="font-size: 0.72rem;"
+                 class="cmd-res-alert mt-2"
                  [title]="'Reservada para ' + mesa.reservacion_proxima.nombre_cliente + ' a las ' + mesa.reservacion_proxima.hora">
               <div class="fw-bold d-flex align-items-center gap-1">
                 <i class="bi bi-calendar-event-fill"></i>
@@ -117,70 +232,55 @@
             </div>
           </div>
 
-          <div *ngIf="mesa.ocupada && mesa.cuenta" class="mt-2 pt-2 border-top">
-            <div class="d-flex justify-content-between align-items-center gap-1">
-              <div class="fw-bold text-success fs-6">{{ (mesa.total_acumulado ?? mesa.cuenta.total) | currency }}</div>
-              <span *ngIf="mesa.cuentas_count > 1" class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill" style="font-size: 0.68rem;">
-                {{ mesa.cuentas_count }} cuentas
-              </span>
-            </div>
-            <div class="small text-muted">{{ mesa.rondas_count ?? mesa.cuenta.comandas_count }} ronda(s) • {{ mesa.cuenta.minutos_abierta }}m</div>
-            <!-- Referencias / comensales visibles en la tarjeta de la mesa -->
-            <div *ngIf="mesa.cuentas_count > 1 && mesa.cuentas?.length" class="mt-1.5 d-flex flex-wrap gap-1">
-              <span *ngFor="let cM of mesa.cuentas"
-                    class="badge bg-light text-dark border rounded-pill text-truncate"
-                    style="max-width: 100%; font-size: 0.68rem;"
-                    [title]="cM.referencia">
-                <i class="bi bi-person-fill text-primary me-1"></i>{{ getEtiquetaCortaCuenta(cM, mesa.nombre) }}
-              </span>
-            </div>
-            <div *ngIf="mesa.cuentas_count === 1 && tieneReferenciaPersonalizada(mesa.cuenta, mesa.nombre)"
-                 class="mt-1 small text-primary fw-semibold text-truncate"
-                 [title]="mesa.cuenta.referencia">
-              <i class="bi bi-person-fill me-1"></i>{{ getEtiquetaCortaCuenta(mesa.cuenta, mesa.nombre) }}
-            </div>
-            <div class="mt-1 d-flex flex-wrap gap-1">
-              <span *ngIf="(mesa.listas_count ?? mesa.cuenta.listas_count) > 0" class="badge bg-success rounded-pill pulse-badge">
-                <i class="bi bi-bell-fill me-1"></i>{{ mesa.listas_count ?? mesa.cuenta.listas_count }} lista(s)
-              </span>
-              <span *ngIf="(mesa.preparacion_count ?? (mesa.cuenta.pendientes_count + mesa.cuenta.en_preparacion_count)) > 0" class="badge bg-primary-subtle text-primary rounded-pill">
-                <i class="bi bi-fire me-1"></i>{{ mesa.preparacion_count ?? (mesa.cuenta.pendientes_count + mesa.cuenta.en_preparacion_count) }} prep.
-              </span>
-            </div>
-          </div>
-
-          <div *ngIf="!mesa.ocupada" class="mt-3 text-success small fw-semibold">
-            <i class="bi bi-plus-circle me-1"></i>Abrir cuenta
+          <!-- Acción inferior -->
+          <div class="cmd-card-cta" [ngClass]="mesa.ocupada ? 'cmd-cta-amber' : 'cmd-cta-green'">
+            <ng-container *ngIf="mesa.ocupada">Ver cuenta <span class="ms-1">→</span></ng-container>
+            <ng-container *ngIf="!mesa.ocupada">+ Abrir cuenta</ng-container>
           </div>
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- SECCIÓN 2: CUENTAS CON REFERENCIA LIBRE (Barra / Para llevar / etc.) -->
-  <div *ngIf="cuentasLibres.length > 0">
-    <h5 class="fw-bold text-dark mb-3"><i class="bi bi-bookmark-star-fill text-info me-2"></i>Cuentas con Referencia Libre</h5>
-    <div class="row g-3">
-      <div class="col-12 col-sm-6 col-md-4 col-lg-3" *ngFor="let c of cuentasLibres; trackBy: trackById">
-        <div class="card mesa-card mesa-libre-ref border-0 shadow-sm rounded-4 h-100 p-3"
+    <hr class="cmd-divider" *ngIf="cuentasLibres.length > 0">
+
+    <!-- SECCIÓN 2: CUENTAS SIN MESA (MISMO ANCHO Y CUADRÍCULA SIMÉTRICA QUE MESAS) -->
+    <div *ngIf="cuentasLibres.length > 0">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="cmd-section-title mb-0">Cuentas sin mesa</h5>
+        <span class="cmd-pill-blue">
+          {{ cuentasLibres.length }} {{ cuentasLibres.length === 1 ? 'cuenta' : 'cuentas' }}
+        </span>
+      </div>
+
+      <div class="cmd-cards-grid">
+        <div class="cmd-square-card cmd-card-sin-mesa"
+             *ngFor="let c of cuentasLibres; trackBy: trackById"
              (click)="abrirDetalleCuenta(c)">
-          <div class="d-flex justify-content-between align-items-start gap-2">
-            <div>
-              <div class="fw-bold text-dark fs-6">{{ c.referencia }}</div>
-              <div class="small text-muted">{{ c.canal_nombre }} • {{ c.cliente_nombre }}</div>
-            </div>
-            <span class="fw-bold text-success fs-6">{{ c.total | currency }}</span>
+          <!-- Cabecera tarjeta -->
+          <div class="cmd-card-head">
+            <span class="cmd-card-title text-truncate" [title]="c.referencia">{{ c.referencia }}</span>
+            <span class="cmd-status-pill cmd-pill-canal text-truncate">{{ c.canal_nombre || 'Libre' }}</span>
           </div>
-          <div class="mt-2 pt-2 border-top d-flex justify-content-between align-items-center flex-wrap gap-1">
-            <span class="small text-muted">{{ c.comandas_count }} ronda(s) • {{ c.minutos_abierta }} min</span>
-            <div class="d-flex gap-1">
-              <span *ngIf="c.listas_count > 0" class="badge bg-success rounded-pill pulse-badge">
+
+          <!-- Cuerpo tarjeta -->
+          <div class="cmd-card-body">
+            <div class="cmd-card-total">{{ c.total | currency:'USD':'symbol':'1.0-2' }}</div>
+            <div class="cmd-card-meta text-truncate" [title]="c.cliente_nombre">{{ c.cliente_nombre }}</div>
+            <div class="cmd-card-meta">{{ c.comandas_count }} {{ c.comandas_count === 1 ? 'ronda' : 'rondas' }} · {{ c.minutos_abierta }} min</div>
+
+            <div class="d-flex flex-wrap gap-1 mt-2">
+              <span *ngIf="c.listas_count > 0" class="cmd-mini-chip cmd-chip-ready pulse-badge">
                 <i class="bi bi-bell-fill me-1"></i>{{ c.listas_count }} lista(s)
               </span>
-              <span *ngIf="(c.pendientes_count + c.en_preparacion_count) > 0" class="badge bg-primary-subtle text-primary rounded-pill">
+              <span *ngIf="(c.pendientes_count + c.en_preparacion_count) > 0" class="cmd-mini-chip cmd-chip-prep">
                 {{ c.pendientes_count + c.en_preparacion_count }} prep.
               </span>
             </div>
+          </div>
+
+          <!-- Acción inferior -->
+          <div class="cmd-card-cta cmd-cta-blue">
+            Ver cuenta <span class="ms-1">→</span>
           </div>
         </div>
       </div>
@@ -193,31 +293,32 @@
 <!-- ========================================================= -->
 <div class="modal fade" id="detalleCuentaModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-    <div class="modal-content border-0 shadow-lg rounded-4" *ngIf="cuentaActiva">
-      <div class="modal-header bg-dark text-white py-3 rounded-top-4">
+    <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden" *ngIf="cuentaActiva">
+      <!-- Cabecera Azul Marino POSComandex -->
+      <div class="modal-header cmd-modal-header py-3 px-4">
         <div class="flex-grow-1 me-2">
           <div *ngIf="!editandoReferencia" class="d-flex align-items-center gap-2 flex-wrap">
-            <h5 class="modal-title fw-bold mb-0">
-              <i class="bi bi-receipt-cutoff me-2 text-warning"></i>{{ cuentaActiva.referencia }}
-            </h5>
+            <span class="cmd-modal-icon-badge">
+              <i class="bi bi-receipt-cutoff"></i>
+            </span>
+            <h5 class="modal-title fw-bold mb-0 text-white">{{ cuentaActiva.referencia }}</h5>
             <button type="button"
-                    class="btn btn-outline-light btn-sm rounded-pill py-0 px-2"
-                    style="font-size: 0.75rem;"
+                    class="btn btn-sm cmd-ref-edit-btn rounded-pill px-2.5 py-0"
                     (click)="iniciarEdicionReferencia()"
                     title="Editar nombre o referencia de esta cuenta">
-              <i class="bi bi-pencil-fill me-1"></i>Referencia
+              <i class="bi bi-pencil-fill me-1"></i>Editar
             </button>
           </div>
-          <div *ngIf="editandoReferencia" class="d-flex align-items-center gap-1.5 flex-wrap mb-1">
+          <div *ngIf="editandoReferencia" class="d-flex align-items-center gap-2 flex-wrap mb-1">
             <input type="text"
                    class="form-control form-control-sm fw-bold"
-                   style="max-width: 300px;"
+                   style="max-width: 280px;"
                    [(ngModel)]="referenciaEditInput"
                    (keyup.enter)="guardarReferenciaCuenta()"
                    (keyup.escape)="cancelarEdicionReferencia()"
                    placeholder="Ej. Mesa 1 - Juan / Camisa roja">
             <button type="button"
-                    class="btn btn-success btn-sm rounded-pill px-2.5 fw-semibold"
+                    class="btn btn-success btn-sm rounded-pill px-3 fw-semibold"
                     [disabled]="guardandoReferencia"
                     (click)="guardarReferenciaCuenta()">
               <i class="bi bi-check-lg me-1"></i>Guardar
@@ -229,164 +330,192 @@
               <i class="bi bi-x-lg"></i>
             </button>
           </div>
-          <div class="small text-white-50">
-            {{ cuentaActiva.canal_nombre }} • {{ cuentaActiva.cliente_nombre }}
-            <span *ngIf="cuentaActiva.mesero"> • Atiende: {{ cuentaActiva.mesero }}</span>
+          <div class="small mt-1" style="color: rgba(226, 232, 240, 0.8);">
+            {{ cuentaActiva.canal_nombre }} · {{ cuentaActiva.cliente_nombre }}
+            <span *ngIf="cuentaActiva.mesero"> · Atiende: {{ cuentaActiva.mesero }}</span>
           </div>
         </div>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
 
-      <div class="modal-body p-4 bg-light">
+      <div class="modal-body p-3 p-md-4" style="background: #F4F7FB;">
         <!-- Barra de múltiples cuentas abiertas en la misma mesa -->
         <div *ngIf="cuentaActiva.idMesa" class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
           <div class="d-flex flex-wrap align-items-center gap-1.5" *ngIf="cuentasDeMesaActiva.length > 1">
             <button *ngFor="let cMesa of cuentasDeMesaActiva; trackBy: trackById"
                     type="button"
                     class="btn btn-sm rounded-pill fw-semibold px-3"
-                    [ngClass]="cMesa.id === cuentaActiva.id ? 'btn-dark text-white shadow-sm' : 'btn-white bg-white border text-dark'"
+                    [ngClass]="cMesa.id === cuentaActiva.id ? 'btn-pcx-navy text-white shadow-sm' : 'bg-white border text-dark'"
                     (click)="seleccionarCuentaEnDetalle(cMesa)">
               {{ cMesa.referencia }}
-              <span class="badge ms-1" [ngClass]="cMesa.id === cuentaActiva.id ? 'bg-success text-white' : 'bg-success-subtle text-success'">
+              <span class="badge ms-1 rounded-pill" [ngClass]="cMesa.id === cuentaActiva.id ? 'bg-success text-white' : 'bg-success-subtle text-success'">
                 {{ cMesa.total | currency }}
               </span>
             </button>
           </div>
-          <div *ngIf="cuentasDeMesaActiva.length <= 1" class="small text-muted">
-            <i class="bi bi-grid-3x3-gap me-1"></i>{{ cuentaActiva.mesa_nombre }} (1 cuenta abierta)
+          <div *ngIf="cuentasDeMesaActiva.length <= 1" class="small text-muted fw-semibold">
+            <i class="bi bi-grid-3x3-gap me-1"></i>{{ cuentaActiva.mesa_nombre }} · 1 cuenta abierta
           </div>
           <button type="button"
-                  class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold"
+                  class="btn btn-sm cmd-sub-action-btn rounded-pill px-3 fw-semibold"
                   [disabled]="!cajaAbierta"
                   (click)="abrirOtraCuentaEnMismaMesa()">
             <i class="bi bi-person-plus-fill me-1"></i>Otra cuenta en esta mesa
           </button>
         </div>
 
-        <!-- Resumen Financiero -->
-        <div class="card border-0 shadow-sm rounded-4 p-3 mb-3 bg-white">
-          <div class="row text-center g-2">
-            <div class="col-4">
-              <div class="small text-muted">Subtotal</div>
-              <div class="fw-bold text-dark">{{ cuentaActiva.subtotal | currency }}</div>
-            </div>
-            <div class="col-4">
-              <div class="small text-muted">Extras / IVA</div>
-              <div class="fw-bold text-secondary">{{ (cuentaActiva.extras + cuentaActiva.iva) | currency }}</div>
-            </div>
-            <div class="col-4">
-              <div class="small text-muted">Total Acumulado</div>
-              <div class="fw-bold text-success fs-5">{{ cuentaActiva.total | currency }}</div>
-            </div>
+        <!-- Resumen de la cuenta -->
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="cmd-section-title mb-0" style="font-size: 0.95rem;">Resumen de la cuenta</span>
+          <span class="cmd-pill-blue">
+            {{ cuentaActiva.comandas.length }} {{ cuentaActiva.comandas.length === 1 ? 'ronda' : 'rondas' }}
+          </span>
+        </div>
+
+        <div class="cmd-detail-kpis mb-3">
+          <div class="cmd-detail-kpi">
+            <span class="cmd-detail-kpi-label">Subtotal</span>
+            <span class="cmd-detail-kpi-val">{{ cuentaActiva.subtotal | currency:'USD':'symbol':'1.0-2' }}</span>
+          </div>
+          <div class="cmd-detail-kpi">
+            <span class="cmd-detail-kpi-label">Extras / IVA</span>
+            <span class="cmd-detail-kpi-val">{{ (cuentaActiva.extras + cuentaActiva.iva) | currency:'USD':'symbol':'1.0-2' }}</span>
+          </div>
+          <div class="cmd-detail-kpi cmd-detail-kpi-total">
+            <span class="cmd-detail-kpi-label">Total acumulado</span>
+            <span class="cmd-detail-kpi-val">{{ cuentaActiva.total | currency:'USD':'symbol':'1.0-2' }}</span>
           </div>
         </div>
 
-        <!-- Lista de Comandas (Rondas) -->
+        <!-- Consumos de la cuenta (contenedor único con rondas compactas) -->
         <div class="d-flex justify-content-between align-items-center mb-2">
-          <h6 class="fw-bold text-secondary text-uppercase small mb-0">Comandas / Rondas ({{ cuentaActiva.comandas.length }})</h6>
-          <button class="btn btn-primary btn-sm rounded-pill px-3 fw-bold shadow-sm"
+          <span class="cmd-section-title mb-0" style="font-size: 0.95rem;">Consumos de la cuenta</span>
+          <button type="button"
+                  class="btn btn-sm cmd-new-round-btn"
                   [disabled]="!cajaAbierta"
                   (click)="abrirModalNuevaRonda()">
-            <i class="bi bi-plus-lg me-1"></i> Agregar Ronda #{{ cuentaActiva.comandas.length + 1 }}
+            <i class="bi bi-plus-lg me-1"></i>Nueva ronda
           </button>
         </div>
 
-        <div *ngFor="let cmd of cuentaActiva.comandas; trackBy: trackById"
-             class="card border-0 shadow-sm rounded-4 mb-3 bg-white overflow-hidden"
-             [class.opacity-50]="cmd.estatus === 'cancelada'">
-          <div class="card-header bg-white py-2.5 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom">
-            <div>
-              <div class="d-flex align-items-center gap-2 flex-wrap">
-                <span class="fw-bold text-dark">Ronda #{{ cmd.numero_ronda }}</span>
-                <span *ngIf="cmd.seccion_nombre"
-                      class="badge rounded-pill"
-                      [ngClass]="cmd.idSeccion ? 'bg-danger-subtle text-danger border border-danger-subtle' : 'bg-light text-secondary border'">
-                  <i class="bi me-1" [ngClass]="cmd.idSeccion ? 'bi-grid-1x2-fill' : 'bi-lightning-charge'"></i>{{ cmd.seccion_nombre }}
-                </span>
-                <span class="badge rounded-pill px-2.5 py-1" [ngClass]="getEstatusBadgeClass(cmd.estatus)">
-                  {{ getEstatusLabel(cmd.estatus) }}
-                </span>
-                <small class="text-muted">{{ cmd.folio }}</small>
-              </div>
-              <div class="small text-muted mt-1 d-flex flex-wrap gap-3">
-                <span *ngIf="cmd.mesero"><i class="bi bi-person-badge me-1 text-primary"></i>Mesero: <strong>{{ cmd.mesero }}</strong></span>
-                <span *ngIf="cmd.cocinero"><i class="bi bi-fire me-1 text-danger"></i>Preparó: <strong>{{ cmd.cocinero }}</strong></span>
-              </div>
-            </div>
-            <div class="d-flex align-items-center gap-2">
-              <span class="fw-bold text-dark">{{ cmd.total | currency }}</span>
-              <button *ngIf="cmd.estatus === 'listo'"
-                      class="btn btn-success btn-sm rounded-pill px-2.5 py-0.5 fw-semibold"
-                      (click)="marcarComandaEntregada(cmd)">
-                <i class="bi bi-check2 me-1"></i>Entregada
-              </button>
-              <button *ngIf="cmd.estatus === 'pendiente' || cmd.estatus === 'en_preparacion' || (cmd.estatus === 'listo' && !cmd.idSeccion)"
-                      class="btn btn-outline-danger btn-sm rounded-pill px-2 py-0.5"
-                      (click)="cancelarComanda(cmd)"
-                      title="Cancelar esta ronda">
-                <i class="bi bi-x-lg"></i>
-              </button>
-            </div>
-          </div>
-
-          <div class="card-body px-3 py-2">
-            <div *ngFor="let prod of cmd.productos" class="d-flex justify-content-between align-items-start py-1 border-bottom-dashed small">
-              <div>
-                <span class="fw-bold text-primary me-1">{{ formatCantidad(prod.cantidad) }}x</span>
-                <span class="fw-semibold text-dark">{{ prod.nombre }}</span>
-                <span *ngIf="prod.promocion" class="badge bg-success-subtle text-success ms-1">{{ prod.promocion }}</span>
-                <div *ngIf="prod.notas" class="text-warning-emphasis small fst-italic ms-3">
-                  <i class="bi bi-chat-left-text me-1"></i>{{ prod.notas }}
+        <div class="cmd-consumos-box mb-3">
+          <div *ngFor="let cmd of cuentaActiva.comandas; trackBy: trackById"
+               class="cmd-consumo-ronda"
+               [class.opacity-50]="cmd.estatus === 'cancelada'">
+            <!-- Cabecera compacta en 2 líneas bien espaciadas -->
+            <div class="cmd-consumo-head">
+              <div class="min-w-0">
+                <div class="cmd-consumo-line1">
+                  <span class="fw-bold text-dark" style="font-size: 0.92rem;">Ronda #{{ cmd.numero_ronda }}</span>
+                  <span class="text-muted font-monospace" style="font-size: 0.74rem;">{{ cmd.folio }}</span>
+                  <span *ngIf="cmd.mesero" class="text-muted" style="font-size: 0.76rem;">· Atendió: {{ cmd.mesero }}</span>
+                  <span *ngIf="cmd.cocinero" class="text-muted" style="font-size: 0.76rem;">· Preparó: {{ cmd.cocinero }}</span>
+                </div>
+                <div class="cmd-consumo-badges">
+                  <span *ngIf="cmd.seccion_nombre"
+                        class="cmd-mini-chip"
+                        [ngClass]="cmd.idSeccion ? (cmd.idSeccion % 2 === 0 ? 'cmd-chip-purple' : 'cmd-chip-sec') : 'cmd-chip-neutral'">
+                    {{ cmd.seccion_nombre }}
+                  </span>
+                  <span class="cmd-mini-chip"
+                        [ngClass]="{
+                          'cmd-pill-ocupada': cmd.estatus === 'pendiente',
+                          'cmd-chip-prep': cmd.estatus === 'en_preparacion',
+                          'cmd-pill-libre': cmd.estatus === 'listo' || cmd.estatus === 'entregado',
+                          'cmd-chip-sec': cmd.estatus === 'cancelada'
+                        }">
+                    {{ getEstatusLabel(cmd.estatus) }}
+                  </span>
                 </div>
               </div>
-              <span class="fw-semibold text-dark">{{ prod.total | currency }}</span>
+
+              <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                <span class="fw-bold text-dark" style="font-size: 0.92rem;">{{ cmd.total | currency }}</span>
+                <button *ngIf="cmd.estatus === 'listo'"
+                        class="btn btn-success btn-sm rounded-pill px-2.5 py-0 fw-semibold"
+                        style="font-size: 0.74rem;"
+                        (click)="marcarComandaEntregada(cmd)">
+                  <i class="bi bi-check2 me-1"></i>Entregada
+                </button>
+                <button *ngIf="cmd.estatus === 'pendiente' || cmd.estatus === 'en_preparacion' || (cmd.estatus === 'listo' && !cmd.idSeccion)"
+                        class="btn cmd-icon-btn cmd-icon-trash"
+                        style="width: 24px; height: 24px; font-size: 0.75rem;"
+                        (click)="cancelarComanda(cmd)"
+                        title="Cancelar esta ronda">
+                  <i class="bi bi-x-lg"></i>
+                </button>
+              </div>
             </div>
-            <div *ngIf="cmd.notas" class="mt-2 small text-muted bg-light p-2 rounded-3">
-              <strong>Nota comanda:</strong> {{ cmd.notas }}
+
+            <!-- Platillos compactos -->
+            <div class="cmd-consumo-items">
+              <div *ngFor="let prod of cmd.productos" class="cmd-consumo-item">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                  <span class="cmd-qty-pill">{{ formatCantidad(prod.cantidad) }}x</span>
+                  <div class="min-w-0">
+                    <span class="fw-semibold text-dark">{{ prod.nombre }}</span>
+                    <span *ngIf="prod.promocion" class="badge bg-success-subtle text-success ms-1" style="font-size: 0.68rem;">{{ prod.promocion }}</span>
+                    <span *ngIf="prod.notas" class="text-warning-emphasis ms-2 fst-italic" style="font-size: 0.74rem;">
+                      ({{ prod.notas }})
+                    </span>
+                  </div>
+                </div>
+                <span class="fw-semibold text-dark flex-shrink-0">{{ prod.total | currency }}</span>
+              </div>
+              <div *ngIf="cmd.notas" class="mt-1 text-muted bg-light px-2 py-1 rounded-2" style="font-size: 0.75rem;">
+                <i class="bi bi-sticky me-1"></i><strong>Nota:</strong> {{ cmd.notas }}
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <div class="modal-footer bg-white border-top py-3 rounded-bottom-4 d-flex flex-wrap justify-content-between gap-2">
-        <div class="d-flex flex-wrap gap-2">
-          <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3" (click)="cancelarCuentaCompleta()">
-            <i class="bi bi-trash me-1"></i> Cancelar cuenta
-          </button>
-          <button type="button"
-                  class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold"
-                  [disabled]="cuentaActiva.comandas_count === 0"
-                  (click)="abrirModalTransferirCuenta()"
-                  title="Mover esta cuenta o pasar productos a otra mesa o barra">
-            <i class="bi bi-arrow-left-right me-1"></i> Transferir / Mover
-          </button>
-          <button type="button"
-                  class="btn btn-outline-dark btn-sm rounded-pill px-3 fw-semibold"
-                  [disabled]="cuentaActiva.comandas_count === 0"
-                  (click)="imprimirTicketCobroCuenta()"
-                  title="Imprimir ticket de cobro (precuenta)">
-            <i class="bi bi-printer-fill me-1"></i> Precuenta
-          </button>
-          <button type="button"
-                  class="btn btn-outline-warning text-dark btn-sm rounded-pill px-3 fw-semibold"
-                  [disabled]="cuentaActiva.comandas_count === 0"
-                  (click)="abrirModalDividirCuenta()"
-                  title="Separar consumo en 2 o más cuentas o dividir al cerrar">
-            <i class="bi bi-scissors me-1"></i> Dividir Cuenta
-          </button>
-        </div>
+        <!-- Acciones de cuenta (cuadrícula 2x2 táctil + botón verde ancho completo) -->
+        <div class="cmd-actions-box">
+          <div class="cmd-section-title mb-2" style="font-size: 0.92rem;">Acciones de cuenta</div>
 
-        <div class="d-flex flex-wrap gap-2">
-          <button type="button" class="btn btn-outline-primary rounded-pill px-3 fw-semibold"
-                  [disabled]="!cajaAbierta"
-                  (click)="abrirModalNuevaRonda()">
-            <i class="bi bi-plus-circle me-1"></i> Nueva Comanda
-          </button>
-          <button type="button" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm"
+          <div class="cmd-actions-grid mb-3">
+            <button type="button"
+                    class="btn cmd-action-tile"
+                    [disabled]="cuentaActiva.comandas_count === 0"
+                    (click)="imprimirTicketCobroCuenta()"
+                    title="Imprimir ticket de cobro (precuenta)">
+              <i class="bi bi-printer"></i>
+              <span>Precuenta</span>
+            </button>
+
+            <button type="button"
+                    class="btn cmd-action-tile"
+                    [disabled]="cuentaActiva.comandas_count === 0"
+                    (click)="abrirModalDividirCuenta()"
+                    title="Separar consumo en 2 o más cuentas o dividir al cerrar">
+              <i class="bi bi-scissors"></i>
+              <span>Dividir</span>
+            </button>
+
+            <button type="button"
+                    class="btn cmd-action-tile"
+                    [disabled]="cuentaActiva.comandas_count === 0"
+                    (click)="abrirModalTransferirCuenta()"
+                    title="Mover esta cuenta o pasar productos a otra mesa o barra">
+              <i class="bi bi-arrow-left-right"></i>
+              <span>Transferir</span>
+            </button>
+
+            <button type="button"
+                    class="btn cmd-action-tile cmd-action-tile-danger"
+                    (click)="cancelarCuentaCompleta()"
+                    title="Cancelar toda esta cuenta">
+              <i class="bi bi-trash3"></i>
+              <span>Cancelar cuenta</span>
+            </button>
+          </div>
+
+          <button type="button"
+                  class="btn cmd-send-btn w-100 py-2.5"
                   [disabled]="cerrandoCuenta || cuentaActiva.comandas_count === 0"
                   (click)="cerrarCuentaYEnviarACaja()">
-            <i class="bi bi-send-check-fill me-1"></i>
-            {{ cerrandoCuenta ? 'Enviando...' : 'Cerrar Cuenta y Enviar a Caja' }}
+            <i class="bi bi-wallet2 me-2"></i>
+            {{ cerrandoCuenta ? 'Enviando a caja...' : 'Cerrar cuenta y enviar a caja' }}
           </button>
         </div>
       </div>
@@ -398,32 +527,40 @@
 <!-- MODAL 2: CREAR COMANDA (NUEVA CUENTA O NUEVA RONDA)       -->
 <!-- ========================================================= -->
 <div class="modal fade" id="nuevaComandaModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
-  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-    <div class="modal-content border-0 shadow-lg rounded-4">
-      <div class="modal-header bg-gradient bg-primary text-white py-3 rounded-top-4">
-        <h5 class="modal-title fw-bold mb-0">
-          <i class="bi bi-fire me-2"></i>
-          <ng-container *ngIf="modoModal === 'nueva_cuenta'">
-            {{ mesaSeleccionadaParaAbrir ? ('Abrir ' + mesaSeleccionadaParaAbrir.nombre + ' (Ronda #1)') : 'Nueva Cuenta Libre (Ronda #1)' }}
-          </ng-container>
-          <ng-container *ngIf="modoModal === 'nueva_ronda'">
-            Nueva Comanda (Ronda #{{ (cuentaActiva?.comandas?.length || 0) + 1 }}) — {{ cuentaActiva?.referencia }}
-          </ng-container>
-        </h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+  <div class="modal-dialog modal-xl modal-dialog-centered cmd-nueva-modal-dialog">
+    <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden cmd-nueva-modal-content">
+      <!-- Cabecera Azul Marino POSComandex -->
+      <div class="modal-header cmd-modal-header py-3 px-4">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <span class="cmd-modal-icon-badge">
+            <i class="bi bi-fire"></i>
+          </span>
+          <h5 class="modal-title fw-bold mb-0 text-white">
+            <ng-container *ngIf="modoModal === 'nueva_cuenta'">
+              {{ mesaSeleccionadaParaAbrir ? ('Abrir ' + mesaSeleccionadaParaAbrir.nombre) : 'Nueva Cuenta Libre' }}
+            </ng-container>
+            <ng-container *ngIf="modoModal === 'nueva_ronda'">
+              {{ cuentaActiva?.referencia }}
+            </ng-container>
+          </h5>
+          <span class="cmd-modal-round-pill">
+            Ronda #{{ modoModal === 'nueva_cuenta' ? 1 : ((cuentaActiva?.comandas?.length || 0) + 1) }}
+          </span>
+        </div>
+        <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
 
-      <div class="modal-body p-3 p-md-4 bg-light">
-        <!-- Datos de la cuenta (solo al abrir cuenta nueva) -->
-        <div class="card border-0 shadow-sm rounded-4 p-3 mb-3 bg-white" *ngIf="modoModal === 'nueva_cuenta'">
-          <!-- Banner si esta cuenta se está abriendo desde una reservación -->
-          <div *ngIf="reservacionActivaParaAbrir" class="alert alert-success border-success-subtle py-2 px-3 mb-3 rounded-3 d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+      <div class="modal-body p-3 p-md-4 cmd-nueva-modal-body" style="background: #F4F7FB;">
+        <!-- Tira compacta de datos de la cuenta (solo al abrir cuenta nueva) -->
+        <div class="cmd-account-bar mb-3" *ngIf="modoModal === 'nueva_cuenta'">
+          <!-- Banner si esta cuenta se abre desde una reservación -->
+          <div *ngIf="reservacionActivaParaAbrir" class="alert alert-success border-success-subtle py-2 px-3 mb-2 rounded-3 d-flex flex-wrap justify-content-between align-items-center gap-2 small">
             <div>
               <i class="bi bi-calendar2-check-fill me-1"></i>
               <strong>Reservación:</strong> {{ reservacionActivaParaAbrir.nombre_cliente }}
-              • <strong>{{ reservacionActivaParaAbrir.hora }}</strong>
-              • {{ reservacionActivaParaAbrir.personas }} persona(s)
-              <span *ngIf="reservacionActivaParaAbrir.telefono"> • Tel: {{ reservacionActivaParaAbrir.telefono }}</span>
+              · <strong>{{ reservacionActivaParaAbrir.hora }}</strong>
+              · {{ reservacionActivaParaAbrir.personas }} persona(s)
+              <span *ngIf="reservacionActivaParaAbrir.telefono"> · Tel: {{ reservacionActivaParaAbrir.telefono }}</span>
             </div>
             <div class="d-flex align-items-center gap-2">
               <label class="fw-bold text-dark mb-0 text-nowrap">Mesa:</label>
@@ -438,135 +575,161 @@
             </div>
           </div>
 
-          <div class="row g-2 align-items-end">
-            <div class="col-12 col-md-4">
-              <label class="form-label small fw-bold text-secondary mb-1">
-                <i class="bi bi-person-vcard me-1 text-primary"></i>Referencia / Comensal *
-              </label>
-              <input type="text" class="form-control form-control-sm"
+          <!-- Fila principal de 1 sola línea: Referencia + Resumen chips + Botón Opciones/Dividir -->
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <div class="cmd-ref-input-wrap flex-grow-1">
+              <i class="bi bi-person-vcard text-primary"></i>
+              <input type="text" class="form-control form-control-sm border-0 bg-transparent fw-semibold shadow-none"
                      [(ngModel)]="referenciaInput"
                      [readonly]="!referenciaEditable"
-                     placeholder="Ej. Mesa 1 - Juan, Barra - Ana, Camisa azul">
+                     placeholder="Referencia / Comensal (ej. Mesa 3 - Juan, Barra - Ana)">
             </div>
-            <div class="col-6 col-md-4">
-              <label class="form-label small fw-bold text-secondary mb-1">Cliente (Opcional)</label>
-              <ng-select [(ngModel)]="idClienteInput"
-                         (change)="onClienteModalChange()"
-                         [items]="clientes"
-                         bindLabel="nombre"
-                         bindValue="id"
-                         [clearable]="true"
-                         placeholder="Cliente General">
-              </ng-select>
-            </div>
-            <div class="col-6 col-md-4">
-              <label class="form-label small fw-bold text-secondary mb-1">Canal de Venta</label>
-              <ng-select [(ngModel)]="idCanalVentaInput"
-                         [items]="canalesVenta"
-                         bindLabel="nombre"
-                         bindValue="id"
-                         [clearable]="false"
-                         placeholder="Comedor">
-              </ng-select>
-            </div>
-          </div>
 
-          <!-- Interruptor para dividir en varias cuentas desde esta primera ronda -->
-          <div class="mt-2 pt-2 border-top d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div class="form-check form-switch mb-0">
-              <input class="form-check-input" type="checkbox" id="switchDividirInicio"
-                     [(ngModel)]="dividirDesdeInicio"
-                     (change)="toggleDividirDesdeInicio()">
-              <label class="form-check-label small fw-bold text-dark" for="switchDividirInicio">
-                <i class="bi bi-scissors text-primary me-1"></i>Dividir en varias cuentas separadas desde esta ronda
-              </label>
+            <div class="d-none d-md-flex align-items-center gap-1.5">
+              <span class="cmd-meta-chip" title="Cliente asignado">
+                <i class="bi bi-person me-1"></i>{{ clienteModalNombre }}
+              </span>
+              <span class="cmd-meta-chip" title="Canal de venta">
+                <i class="bi bi-shop me-1"></i>{{ canalModalNombre }}
+              </span>
+              <span *ngIf="dividirDesdeInicio" class="cmd-meta-chip cmd-meta-chip-orange">
+                <i class="bi bi-scissors me-1"></i>{{ subcuentasIniciales.length }} cuentas
+              </span>
             </div>
-            <button *ngIf="dividirDesdeInicio" type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 py-0.5 fw-semibold"
-                    (click)="agregarSubcuentaInicial()">
-              <i class="bi bi-plus-lg me-1"></i>Agregar cuenta
+
+            <button type="button"
+                    class="btn btn-sm cmd-options-toggle rounded-pill px-3 fw-semibold"
+                    [class.active]="mostrarOpcionesCuenta || dividirDesdeInicio"
+                    (click)="mostrarOpcionesCuenta = !mostrarOpcionesCuenta">
+              <i class="bi bi-sliders2 me-1"></i>
+              <span>Opciones / Dividir</span>
+              <i class="bi ms-1" [ngClass]="mostrarOpcionesCuenta ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
             </button>
           </div>
 
-          <!-- Tarjetas editables de referencia por cada subcuenta al dividir desde inicio -->
-          <div *ngIf="dividirDesdeInicio && subcuentasIniciales.length >= 2" class="mt-2 p-2.5 bg-light rounded-3 border">
-            <div class="row g-2">
-              <div class="col-12 col-md-6 col-lg-4" *ngFor="let sub of subcuentasIniciales; let sIdx = index">
-                <div class="card rounded-3 p-2 h-100 bg-white"
-                     [ngClass]="subcuentaActivaIdx === sIdx ? 'border-primary border-2 shadow-sm' : 'border'"
-                     style="cursor: pointer;"
-                     (click)="subcuentaActivaIdx = sIdx">
-                  <div class="d-flex align-items-center justify-content-between gap-1 mb-1.5">
-                    <span class="badge rounded-pill" [ngClass]="subcuentaActivaIdx === sIdx ? 'bg-primary text-white' : 'bg-secondary-subtle text-dark'">
-                      Cuenta {{ sIdx + 1 }} <span *ngIf="subcuentaActivaIdx === sIdx">• Activa</span>
-                    </span>
-                    <div class="d-flex align-items-center gap-1">
-                      <span class="badge bg-success-subtle text-success">
-                        {{ getCountSubcuentaInicial(sIdx) }} • {{ getSubtotalSubcuentaInicial(sIdx) | currency }}
+          <!-- Panel colapsable de Cliente, Canal y División -->
+          <div *ngIf="mostrarOpcionesCuenta || dividirDesdeInicio" class="mt-3 pt-3 border-top">
+            <div class="row g-2 align-items-end">
+              <div class="col-12 col-md-6">
+                <label class="form-label small fw-bold text-secondary mb-1">Cliente (Opcional)</label>
+                <ng-select [(ngModel)]="idClienteInput"
+                           (change)="onClienteModalChange()"
+                           [items]="clientes"
+                           bindLabel="nombre"
+                           bindValue="id"
+                           [clearable]="true"
+                           placeholder="Cliente General">
+                </ng-select>
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label small fw-bold text-secondary mb-1">Canal de Venta</label>
+                <ng-select [(ngModel)]="idCanalVentaInput"
+                           [items]="canalesVenta"
+                           bindLabel="nombre"
+                           bindValue="id"
+                           [clearable]="false"
+                           placeholder="Comedor">
+                </ng-select>
+              </div>
+            </div>
+
+            <!-- Interruptor para dividir en varias cuentas desde esta primera ronda -->
+            <div class="mt-2 pt-2 border-top d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="switchDividirInicio"
+                       [(ngModel)]="dividirDesdeInicio"
+                       (change)="toggleDividirDesdeInicio()">
+                <label class="form-check-label small fw-bold text-dark" for="switchDividirInicio">
+                  <i class="bi bi-scissors text-warning me-1"></i>Dividir en varias cuentas separadas desde esta ronda
+                </label>
+              </div>
+              <button *ngIf="dividirDesdeInicio" type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 py-0.5 fw-semibold"
+                      (click)="agregarSubcuentaInicial()">
+                <i class="bi bi-plus-lg me-1"></i>Agregar cuenta
+              </button>
+            </div>
+
+            <!-- Tarjetas editables de referencia por cada subcuenta al dividir desde inicio -->
+            <div *ngIf="dividirDesdeInicio && subcuentasIniciales.length >= 2" class="mt-2 p-2.5 bg-light rounded-3 border">
+              <div class="row g-2">
+                <div class="col-12 col-md-6 col-lg-4" *ngFor="let sub of subcuentasIniciales; let sIdx = index">
+                  <div class="card rounded-3 p-2 h-100 bg-white"
+                       [ngClass]="subcuentaActivaIdx === sIdx ? 'border-primary border-2 shadow-sm' : 'border'"
+                       style="cursor: pointer;"
+                       (click)="subcuentaActivaIdx = sIdx">
+                    <div class="d-flex align-items-center justify-content-between gap-1 mb-1.5">
+                      <span class="badge rounded-pill" [ngClass]="subcuentaActivaIdx === sIdx ? 'bg-primary text-white' : 'bg-secondary-subtle text-dark'">
+                        Cuenta {{ sIdx + 1 }} <span *ngIf="subcuentaActivaIdx === sIdx">· Activa</span>
                       </span>
-                      <button *ngIf="subcuentasIniciales.length > 2" type="button"
-                              class="btn btn-outline-danger btn-sm py-0 px-1.5 rounded-pill"
-                              (click)="$event.stopPropagation(); eliminarSubcuentaInicial(sIdx)"
-                              title="Quitar esta cuenta">
-                        <i class="bi bi-x-lg" style="font-size: 0.7rem;"></i>
-                      </button>
+                      <div class="d-flex align-items-center gap-1">
+                        <span class="badge bg-success-subtle text-success">
+                          {{ getCountSubcuentaInicial(sIdx) }} · {{ getSubtotalSubcuentaInicial(sIdx) | currency }}
+                        </span>
+                        <button *ngIf="subcuentasIniciales.length > 2" type="button"
+                                class="btn btn-outline-danger btn-sm py-0 px-1.5 rounded-pill"
+                                (click)="$event.stopPropagation(); eliminarSubcuentaInicial(sIdx)"
+                                title="Quitar esta cuenta">
+                          <i class="bi bi-x-lg" style="font-size: 0.7rem;"></i>
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                  <div class="input-group input-group-sm" (click)="$event.stopPropagation()">
-                    <span class="input-group-text bg-light border-end-0 text-primary">
-                      <i class="bi bi-person-vcard"></i>
-                    </span>
-                    <input type="text" class="form-control form-control-sm fw-semibold"
-                           [(ngModel)]="sub.nombre"
-                           (focus)="subcuentaActivaIdx = sIdx"
-                           placeholder="Referencia (ej. Juan, Camisa roja)">
+                    <div class="input-group input-group-sm" (click)="$event.stopPropagation()">
+                      <span class="input-group-text bg-light border-end-0 text-primary">
+                        <i class="bi bi-person-vcard"></i>
+                      </span>
+                      <input type="text" class="form-control form-control-sm fw-semibold"
+                             [(ngModel)]="sub.nombre"
+                             (focus)="subcuentaActivaIdx = sIdx"
+                             placeholder="Referencia (ej. Juan, Camisa roja)">
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-            <div class="small text-muted mt-2">
-              <i class="bi bi-info-circle me-1"></i>Haz clic en una cuenta para seleccionarla; los productos que agregues irán a <strong>{{ subcuentasIniciales[subcuentaActivaIdx].nombre || ('Cuenta ' + (subcuentaActivaIdx + 1)) }}</strong>.
+              <div class="small text-muted mt-2">
+                <i class="bi bi-info-circle me-1"></i>Haz clic en una cuenta para seleccionarla; los productos que agregues irán a <strong>{{ subcuentasIniciales[subcuentaActivaIdx].nombre || ('Cuenta ' + (subcuentaActivaIdx + 1)) }}</strong>.
+              </div>
             </div>
           </div>
         </div>
 
-        <div class="row g-3">
-          <!-- Izquierda: Buscador y Selección Rápida -->
-          <div class="col-12 col-lg-7">
-            <div class="card border-0 shadow-sm rounded-4 p-3 mb-3 bg-white">
-              <label class="form-label small fw-bold text-secondary mb-1">
-                <i class="bi bi-search me-1 text-primary"></i>Buscar Producto
-              </label>
-              <div class="d-flex gap-2">
-                <div class="flex-grow-1">
-                  <ng-select [(ngModel)]="productoBuscadorId"
-                             [items]="productos"
-                             bindLabel="nombre"
-                             bindValue="id"
-                             [searchFn]="customSearch"
-                             [virtualScroll]="true"
-                             placeholder="Buscar por nombre o código..."
-                             (change)="agregarProductoDesdeBuscador()">
-                    <ng-template ng-option-tmp let-item="item">
-                      <div class="d-flex justify-content-between">
-                        <span>{{ item.nombre }}</span>
-                        <span class="text-success fw-bold">${{ item.precio }}</span>
-                      </div>
-                    </ng-template>
-                  </ng-select>
-                </div>
+        <div class="row g-3 align-items-stretch cmd-modal-split-row pb-2">
+          <!-- Izquierda: Panel unificado Buscador + Selección Rápida cuadrada 4/fila -->
+          <div class="col-12 col-lg-7 cmd-modal-col pb-2">
+            <div class="cmd-catalog-panel h-100">
+              <div class="mb-3">
+                <label class="form-label small fw-bold mb-1" style="color: #0B1E3D;">
+                  <i class="bi bi-search me-1"></i>Buscar Producto
+                </label>
+                <ng-select [(ngModel)]="productoBuscadorId"
+                           [items]="productos"
+                           bindLabel="nombre"
+                           bindValue="id"
+                           [searchFn]="customSearch"
+                           [virtualScroll]="true"
+                           placeholder="Buscar por nombre o código..."
+                           (change)="agregarProductoDesdeBuscador()">
+                  <ng-template ng-option-tmp let-item="item">
+                    <div class="d-flex justify-content-between">
+                      <span>{{ item.nombre }}</span>
+                      <span class="text-success fw-bold">${{ item.precio }}</span>
+                    </div>
+                  </ng-template>
+                </ng-select>
               </div>
-            </div>
 
-            <!-- Selección Rápida con imágenes -->
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
-              <h6 class="fw-bold text-dark small text-uppercase mb-2">
-                <i class="bi bi-lightning-fill text-warning me-1"></i>Selección Rápida
-              </h6>
-              <div class="row g-2" style="max-height: 360px; overflow-y: auto;">
-                <div class="col-6 col-sm-4 col-md-3" *ngFor="let prod of productosRapidos; let i = index">
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <h6 class="fw-bold small text-uppercase mb-0" style="color: #0B1E3D; letter-spacing: 0.03em;">
+                  <i class="bi bi-lightning-fill text-warning me-1"></i>Selección Rápida
+                </h6>
+                <span class="text-muted" style="font-size: 0.74rem;">Toca un platillo para agregar</span>
+              </div>
+
+              <div class="cmd-modal-quick-wrap">
+                <div class="cmd-modal-quick-grid">
                   <button type="button"
-                          class="btn btn-outline-secondary cmd-btn-quick w-100 h-100 border-0"
-                          [ngClass]="{'cmd-btn-quick-img shadow-sm': prod.imagenUrl && !prod.imagenError}"
+                          class="btn cmd-btn-quick border-0"
+                          *ngFor="let prod of productosRapidos; let i = index"
+                          [ngClass]="{'cmd-btn-quick-img': prod.imagenUrl && !prod.imagenError}"
                           [style.background-color]="(prod.imagenUrl && !prod.imagenError) ? '#ffffff' : colores[i % colores.length]"
                           [disabled]="prod.disabled"
                           (click)="agregarProductoAComanda(prod)">
@@ -578,8 +741,8 @@
                       <div class="cmd-quick-name">{{ prod.nombre }}</div>
                     </ng-container>
                     <ng-template #sinImgCmd>
-                      <div class="fw-bold small">{{ prod.nombre }}</div>
-                      <div class="small fw-semibold">${{ prod.precio }}</div>
+                      <span class="cmd-noimg-name">{{ prod.nombre }}</span>
+                      <span class="cmd-noimg-price">${{ prod.precio }}</span>
                     </ng-template>
                   </button>
                 </div>
@@ -587,34 +750,75 @@
             </div>
           </div>
 
-          <!-- Derecha: Platillos de esta Comanda -->
-          <div class="col-12 col-lg-5">
-            <div class="card border-0 shadow-sm rounded-4 bg-white h-100 d-flex flex-column">
-              <div class="card-header bg-secondary text-white py-2.5 px-3 d-flex justify-content-between align-items-center rounded-top-4">
-                <span class="fw-bold small"><i class="bi bi-list-ul me-1"></i>Platillos de esta Ronda</span>
-                <span class="badge bg-light text-dark">{{ carritoComanda.length }}</span>
+          <!-- Derecha: Platillos de esta Comanda (filas limpias y compactas) -->
+          <div class="col-12 col-lg-5 cmd-modal-col pb-2">
+            <div class="cmd-ronda-panel h-100">
+              <div class="cmd-ronda-header">
+                <span class="fw-bold d-flex align-items-center gap-2">
+                  <i class="bi bi-receipt"></i>
+                  <span>Platillos de esta Ronda</span>
+                </span>
+                <span class="cmd-ronda-count">{{ carritoComanda.length }}</span>
               </div>
 
-              <div class="card-body p-2.5 flex-grow-1" style="max-height: 330px; overflow-y: auto;">
+              <div class="cmd-ronda-list">
                 <div *ngIf="carritoComanda.length === 0" class="text-center text-muted py-5 small">
-                  <i class="bi bi-cart-plus fs-2 d-block mb-1 text-secondary"></i>
-                  Selecciona productos para armar la comanda.
+                  <i class="bi bi-cart-plus fs-2 d-block mb-1 opacity-50"></i>
+                  Toca los platillos de la izquierda para armar la comanda.
                 </div>
 
-                <div *ngFor="let item of carritoComanda; let idx = index" class="p-2 mb-2 bg-light rounded-3 border">
-                  <div class="d-flex justify-content-between align-items-center gap-2">
-                    <div class="fw-bold text-dark small flex-grow-1">
-                      {{ item.nombre }}
-                      <span *ngIf="item.promocion" class="badge bg-success ms-1">{{ item.promocion }}</span>
+                <div *ngFor="let item of carritoComanda; let idx = index" class="cmd-ronda-row">
+                  <div class="d-flex align-items-center justify-content-between gap-2">
+                    <!-- Nombre + badge promo + preview de nota si existe -->
+                    <div class="flex-grow-1 min-w-0">
+                      <div class="fw-bold text-dark small text-truncate" [title]="item.nombre">
+                        {{ item.nombre }}
+                        <span *ngIf="item.promocion" class="badge bg-success ms-1" style="font-size: 0.65rem;">{{ item.promocion }}</span>
+                      </div>
+                      <div *ngIf="item.notas && notaAbiertaIdx !== idx"
+                           class="cmd-item-note-preview text-truncate"
+                           (click)="toggleNotaItem(idx)"
+                           title="Clic para editar nota">
+                        <i class="bi bi-chat-left-text me-1"></i>{{ item.notas }}
+                      </div>
                     </div>
-                    <div class="fw-bold text-success small">{{ item.subtotal | currency }}</div>
-                    <button type="button" class="btn btn-sm text-danger p-0 border-0" (click)="eliminarItemComanda(idx)">
-                      <i class="bi bi-trash3"></i>
-                    </button>
+
+                    <!-- Controles circulares - 1 + -->
+                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                      <button type="button" class="btn cmd-qty-btn" (click)="decrementarItem(item)">
+                        <i class="bi bi-dash"></i>
+                      </button>
+                      <input type="number" class="form-control cmd-qty-input"
+                             min="0.001" step="any" [(ngModel)]="item.cantidad" (change)="recalcularItemComanda(item)">
+                      <button type="button" class="btn cmd-qty-btn" (click)="incrementarItem(item)">
+                        <i class="bi bi-plus"></i>
+                      </button>
+                    </div>
+
+                    <!-- Subtotal -->
+                    <div class="fw-bold text-success small text-end flex-shrink-0" style="min-width: 58px;">
+                      {{ item.subtotal | currency }}
+                    </div>
+
+                    <!-- Botón nota puntual + eliminar -->
+                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                      <button type="button"
+                              class="btn cmd-icon-btn"
+                              [class.has-note]="!!item.notas || notaAbiertaIdx === idx"
+                              (click)="toggleNotaItem(idx)"
+                              title="Agregar o editar nota de preparación">
+                        <i class="bi bi-chat-left-text"></i>
+                      </button>
+                      <button type="button" class="btn cmd-icon-btn cmd-icon-trash" (click)="eliminarItemComanda(idx)" title="Quitar platillo">
+                        <i class="bi bi-trash3"></i>
+                      </button>
+                    </div>
                   </div>
 
+                  <!-- Selector de subcuenta solo si se está dividiendo desde inicio -->
                   <div *ngIf="modoModal === 'nueva_cuenta' && dividirDesdeInicio && subcuentasIniciales.length >= 2" class="mt-1.5">
-                    <select class="form-select form-select-sm bg-white border-primary-subtle fw-semibold text-primary"
+                    <select class="form-select form-select-sm bg-light border-primary-subtle fw-semibold text-primary py-1"
+                            style="font-size: 0.76rem;"
                             [(ngModel)]="item.subcuentaIdx">
                       <option *ngFor="let sub of subcuentasIniciales; let sIdx = index" [ngValue]="sIdx">
                         Asignado a: {{ sub.nombre }}
@@ -622,38 +826,43 @@
                     </select>
                   </div>
 
-                  <div class="d-flex align-items-center gap-2 mt-2">
-                    <div class="btn-group btn-group-sm">
-                      <button type="button" class="btn btn-outline-secondary px-2" (click)="decrementarItem(item)">-</button>
-                      <input type="number" class="form-control form-control-sm text-center" style="width: 55px;"
-                             min="0.001" step="any" [(ngModel)]="item.cantidad" (change)="recalcularItemComanda(item)">
-                      <button type="button" class="btn btn-outline-secondary px-2" (click)="incrementarItem(item)">+</button>
-                    </div>
-                    <input type="text" class="form-control form-control-sm flex-grow-1"
+                  <!-- Input de nota (solo se abre al tocar el icono de nota) -->
+                  <div *ngIf="notaAbiertaIdx === idx" class="mt-2 d-flex align-items-center gap-1">
+                    <input type="text" class="form-control form-control-sm cmd-item-note-input"
                            [(ngModel)]="item.notas"
-                           placeholder="Nota preparación (ej. sin cebolla)">
+                           (keyup.enter)="notaAbiertaIdx = null"
+                           placeholder="Nota preparación (ej. sin cebolla, término medio)...">
+                    <button type="button" class="btn btn-sm btn-pcx-navy px-2 py-1" (click)="notaAbiertaIdx = null" title="Listo">
+                      <i class="bi bi-check-lg"></i>
+                    </button>
                   </div>
                 </div>
               </div>
 
-              <div class="card-footer bg-white border-top p-3">
-                <div class="mb-2">
-                  <textarea class="form-control form-control-sm bg-light" rows="2"
-                            [(ngModel)]="notasComandaInput"
-                            placeholder="Notas generales de preparación (opcional)..."></textarea>
+              <!-- Pie compacto con Nota general + Subtotal + Botón Enviar -->
+              <div class="cmd-ronda-footer">
+                <div class="input-group input-group-sm mb-2">
+                  <span class="input-group-text bg-white border-end-0 text-muted">
+                    <i class="bi bi-sticky"></i>
+                  </span>
+                  <input type="text" class="form-control border-start-0 bg-white"
+                         [(ngModel)]="notasComandaInput"
+                         placeholder="Nota general para cocina/barra (opcional)...">
                 </div>
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                  <span class="fw-bold text-secondary small">Subtotal de esta ronda:</span>
-                  <span class="fw-bold text-dark fs-5">{{ totalCarritoComanda | currency }}</span>
+
+                <div class="d-flex align-items-center justify-content-between mb-2 px-1">
+                  <span class="small fw-semibold text-muted">Subtotal de esta ronda</span>
+                  <span class="fw-extrabold fs-5" style="color: #0B1E3D;">{{ totalCarritoComanda | currency }}</span>
                 </div>
+
                 <button type="button"
-                        class="btn btn-primary w-100 py-2.5 fw-bold rounded-pill shadow-sm"
+                        class="btn cmd-send-btn w-100"
                         [disabled]="enviandoComanda || carritoComanda.length === 0"
                         (click)="enviarComandaACocina()">
-                  <i class="bi bi-send-fill me-1"></i>
+                  <i class="bi bi-send-fill me-2"></i>
                   <ng-container *ngIf="enviandoComanda">Enviando comanda...</ng-container>
                   <ng-container *ngIf="!enviandoComanda && modoModal === 'nueva_cuenta' && dividirDesdeInicio">
-                    Abrir {{ subcuentasIniciales.length }} Cuentas y Enviar a Preparación
+                    Abrir {{ subcuentasIniciales.length }} Cuentas y Enviar
                   </ng-container>
                   <ng-container *ngIf="!enviandoComanda && !(modoModal === 'nueva_cuenta' && dividirDesdeInicio)">
                     Enviar Comanda a Preparación

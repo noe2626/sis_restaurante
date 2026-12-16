@@ -107,8 +107,8 @@
     <!-- Menú lateral vertical azul marino -->
     <aside class="pcx-sidebar" [class.mobile-open]="menuAbierto">
       <div class="pcx-sidebar-items">
-        <ng-container *ngFor="let item of navItems">
-          <button *ngIf="item.key !== 'config'" type="button" class="pcx-nav-btn" [class.active]="isGroupActive(item) || openSubmenuKey === item.key"
+        <ng-container *ngFor="let item of mainNavItems">
+          <button type="button" class="pcx-nav-btn" [class.active]="isGroupActive(item) || openSubmenuKey === item.key"
             (click)="onNavGroupClick(item, $event)" [title]="item.label">
             <i class="bi {{ item.icon }} pcx-nav-icon"></i>
             <span class="pcx-nav-label">{{ item.label }}</span>
@@ -128,39 +128,31 @@
       </div>
 
       <div class="pcx-sidebar-footer">
-        <button type="button" class="pcx-nav-btn" [class.active]="" (click)="onNavGroupClick({
-        key: 'config',
-        label: 'Config.',
-        icon: 'bi-gear-fill',
-        matchPrefixes: ['/panel/usuarios', '/panel/sucursales', '/panel/cajas', '/panel/canales-venta', '/panel/configuracion'],
-        children: [
-          { label: 'Usuarios', route: '/panel/usuarios', icon: 'bi-person-gear', iconColor: '#475569' },
-          { label: 'Sucursales', route: '/panel/sucursales', icon: 'bi-shop', iconColor: '#2563eb' },
-          { label: 'Cajas', route: '/panel/cajas', icon: 'bi-cash-stack', iconColor: '#16a34a' },
-          { label: 'Canales de Venta', route: '/panel/canales-venta', icon: 'bi-sliders', iconColor: '#d97706' },
-          { label: 'Configuración del Sistema', route: '/panel/configuracion', icon: 'bi-gear-wide-connected', iconColor: '#0b1e3d' }
-        ]
-      }, $event)" [title]="'Config.'">
-          <i class="bi bi-gear-fill pcx-nav-icon"></i>
-          <span class="pcx-nav-label">Config.</span>
-          <i class="bi bi-chevron-right pcx-nav-caret d-lg-none" [class.rotated]="openSubmenuKey === 'config'"></i>
-        </button>
+        <ng-container *ngIf="configNavItem">
+          <button type="button" class="pcx-nav-btn"
+            [class.active]="isGroupActive(configNavItem) || openSubmenuKey === configNavItem.key"
+            (click)="onNavGroupClick(configNavItem, $event)" [title]="configNavItem.label">
+            <i class="bi {{ configNavItem.icon }} pcx-nav-icon"></i>
+            <span class="pcx-nav-label">{{ configNavItem.label }}</span>
+            <i class="bi bi-chevron-right pcx-nav-caret d-lg-none"
+              [class.rotated]="openSubmenuKey === configNavItem.key"></i>
+          </button>
 
-        <!-- Submenú inline solo en móvil (dentro del drawer) -->
-        <!--<div class="pcx-mobile-submenu d-lg-none" *ngIf="item.children?.length && openSubmenuKey === 'config'">
-            <button type="button" *ngFor="let sub of item.children"
-              class="pcx-mobile-subitem"
-              [class.active]="isSubRouteActive(sub.route)"
-              (click)="navigateSubItem(sub.route)">
+          <!-- Submenú inline de Config. solo en móvil -->
+          <div class="pcx-mobile-submenu d-lg-none w-100"
+            *ngIf="configNavItem.children?.length && openSubmenuKey === configNavItem.key">
+            <button type="button" *ngFor="let sub of configNavItem.children" class="pcx-mobile-subitem"
+              [class.active]="isSubRouteActive(sub.route)" (click)="navigateSubItem(sub.route)">
               <i class="bi {{ sub.icon }} me-2"></i>
               <span>{{ sub.label }}</span>
             </button>
-          </div>-->
+          </div>
+        </ng-container>
+
         <button type="button" class="pcx-nav-btn pcx-nav-logout" (click)="logout()" title="Cerrar Sesión">
           <i class="bi bi-power pcx-nav-icon"></i>
           <span class="pcx-nav-label">Salir</span>
         </button>
-        <div class="pcx-sidebar-watermark d-none d-lg-flex" aria-hidden="true">P</div>
       </div>
     </aside>
 

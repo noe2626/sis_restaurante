@@ -1,9 +1,11 @@
 import { Component, Inject, OnDestroy, OnInit, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { Router } from '@angular/router';
 import { interval, Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
 import CryptoJS from 'crypto-js';
 import { environment } from '../../../../environments/environment';
+import { AuthService } from '../../../services/auth.service';
 import { ComandasService } from '../../../services/comandas.service';
 import { PosCacheService } from '../../../services/pos-cache.service';
 import { ProductosService } from '../../../services/productos.service';
@@ -21,6 +23,7 @@ export class ComanderoComponent implements OnInit, OnDestroy {
   idSucursal: number = 0;
   sucursalNombre: string = '';
   roleId: number = 0;
+  userName: string = '';
 
   // Tablero en vivo
   cajaAbierta: boolean = true;
@@ -72,6 +75,10 @@ export class ComanderoComponent implements OnInit, OnDestroy {
   dividirDesdeInicio: boolean = false;
   subcuentasIniciales: Array<{ nombre: string; idCliente: number | null }> = [];
   subcuentaActivaIdx: number = 0;
+
+  // Controles de interfaz compacta del modal de comanda
+  mostrarOpcionesCuenta: boolean = false;
+  notaAbiertaIdx: number | null = null;
 
   productoBuscadorId: number | null = null;
   carritoComanda: Array<{
@@ -130,6 +137,8 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     private productosService: ProductosService,
     private printService: PrintService,
     private configService: ConfiguracionSistemaService,
+    private authService: AuthService,
+    private router: Router,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {}
 
@@ -137,6 +146,7 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     if (isPlatformBrowser(this.platformId)) {
       this.idSucursal = parseInt(localStorage.getItem('idSucursal') || '0', 10);
       this.sucursalNombre = localStorage.getItem('sucursal') || '';
+      this.userName = localStorage.getItem('userName') || '';
       const encTipo = localStorage.getItem('idTipo') || '';
       if (encTipo) {
         try {
@@ -163,6 +173,28 @@ export class ComanderoComponent implements OnInit, OnDestroy {
       this.pollSub = null;
     }
     this.posCache.clear();
+  }
+
+  logout(): void {
+    this.authService.logout().subscribe({
+      next: () => this.clearSessionAndRedirect(),
+      error: () => this.clearSessionAndRedirect()
+    });
+  }
+
+  private clearSessionAndRedirect(): void {
+    if (isPlatformBrowser(this.platformId)) {
+      localStorage.removeItem('userToken');
+      localStorage.removeItem('idUsuario');
+      localStorage.removeItem('idTipo');
+      localStorage.removeItem('idSucursal');
+      localStorage.removeItem('sucursal');
+      localStorage.removeItem('manejaIva');
+      localStorage.removeItem('imprimeTicket');
+      localStorage.removeItem('idCaja');
+      localStorage.removeItem('caja');
+    }
+    this.router.navigate(['/login']);
   }
 
   get totalMesasOcupadas(): number {
@@ -376,6 +408,8 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     this.dividirDesdeInicio = false;
     this.subcuentasIniciales = [];
     this.subcuentaActivaIdx = 0;
+    this.mostrarOpcionesCuenta = false;
+    this.notaAbiertaIdx = null;
 
     this.mostrarModal('nuevaComandaModal');
   }
@@ -602,11 +636,29 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     this.notasComandaInput = '';
     this.productoBuscadorId = null;
     this.carritoComanda = [];
+    this.mostrarOpcionesCuenta = false;
+    this.notaAbiertaIdx = null;
 
     this.ocultarModal('detalleCuentaModal');
     setTimeout(() => {
       this.mostrarModal('nuevaComandaModal');
     }, 250);
+  }
+
+  get clienteModalNombre(): string {
+    if (!this.idClienteInput) return 'Cliente General';
+    const found = this.clientes.find((c) => c.id === this.idClienteInput);
+    return found ? found.nombre : 'Cliente General';
+  }
+
+  get canalModalNombre(): string {
+    if (!this.idCanalVentaInput) return 'Comedor';
+    const found = this.canalesVenta.find((c) => c.id === this.idCanalVentaInput);
+    return found ? found.nombre : 'Comedor';
+  }
+
+  toggleNotaItem(idx: number): void {
+    this.notaAbiertaIdx = this.notaAbiertaIdx === idx ? null : idx;
   }
 
   customSearch(term: string, item: any): boolean {
@@ -681,6 +733,11 @@ export class ComanderoComponent implements OnInit, OnDestroy {
 
   eliminarItemComanda(index: number): void {
     this.carritoComanda.splice(index, 1);
+    if (this.notaAbiertaIdx === index) {
+      this.notaAbiertaIdx = null;
+    } else if (this.notaAbiertaIdx !== null && this.notaAbiertaIdx > index) {
+      this.notaAbiertaIdx--;
+    }
   }
 
   enviarComandaACocina(): void {

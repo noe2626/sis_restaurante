@@ -1,14 +1,13 @@
-<app-nav-bar>
+<app-nav-caja></app-nav-caja>
 <app-apertura></app-apertura>
 <div class="pos-workspace">
-    <!-- Encabezado principal del Punto de Venta -->
+    <!-- Encabezado de acciones del Punto de Venta -->
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-        <h4 class="pos-page-title mb-0 d-flex align-items-center gap-2">
+        <h4 class="pos-page-title mb-0 d-none d-md-flex align-items-center gap-2">
             <i class="bi bi-cart-fill pos-title-icon"></i>
             <span>Punto de Venta</span>
         </h4>
         <div class="d-flex align-items-center gap-2 ms-auto flex-wrap">
-            <app-nav-caja></app-nav-caja>
             <button class="btn btn-sm pos-btn-reload fw-semibold rounded-pill px-3"
                     [disabled]="cargandoCatalogo"
                     (click)="recargarCatalogo()"
@@ -335,7 +334,6 @@
         </div>
     </div>
 </div>
-</app-nav-bar>
 
 <div class="modal fade" id="pagoModal" tabindex="-1" role="dialog" aria-labelledby="pagoModalLabel"
     aria-hidden="true">

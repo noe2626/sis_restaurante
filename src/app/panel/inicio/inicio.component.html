@@ -1,3 +1,8 @@
-<app-nav-bar>
+<ng-container *ngIf="isFullScreen; else withSidebar">
   <router-outlet></router-outlet>
-</app-nav-bar>
+</ng-container>
+<ng-template #withSidebar>
+  <app-nav-bar>
+    <router-outlet></router-outlet>
+  </app-nav-bar>
+</ng-template>

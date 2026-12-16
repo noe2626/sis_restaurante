@@ -1,6 +1,8 @@
-/* Estilos POSComandex para el Punto de Venta */
+/* Estilos POSComandex para el Punto de Venta (Pantalla completa) */
 .pos-workspace {
-    padding: 4px 2px 12px;
+    background: #F4F7FB;
+    min-height: calc(100vh - 60px);
+    padding: 16px 22px 20px;
 }
 
 .pos-page-title {
@@ -415,7 +417,7 @@
 .nav-wizard {
     border-bottom: 2px solid #e2e8f0;
     position: sticky;
-    top: 56px;
+    top: 0;
     z-index: 1020;
     background-color: rgba(255, 255, 255, 0.96) !important;
     backdrop-filter: blur(10px);

@@ -1,285 +1,378 @@
-<div class="kds-wrapper bg-light min-vh-100 p-3 p-md-4">
-  <!-- Barra superior KDS -->
-  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3 pb-3 border-bottom">
-    <div>
-      <h4 class="fw-bold text-dark mb-0 d-flex align-items-center flex-wrap gap-2">
-        <i class="bi bi-fire text-danger fs-3"></i>
-        <span>Monitor de Preparación</span>
-        <span class="badge bg-danger text-white rounded-pill px-3 py-1 fs-7 shadow-sm" *ngIf="seccionBloqueada">
-          <i class="bi bi-grid-1x2-fill me-1"></i>{{ seccionBloqueada.nombre }}
-        </span>
-        <span class="badge bg-primary-subtle text-primary fs-7 rounded-pill" *ngIf="sucursalNombre">{{ sucursalNombre }}</span>
-      </h4>
-      <div class="text-muted small mt-1 d-flex align-items-center gap-2">
-        <span class="kds-live-dot"></span>
-        <span>Actualización automática cada {{ syncSegundos }}s</span>
-        <span *ngIf="ultimaActualizacion">• Última sync: {{ ultimaActualizacion | date:'HH:mm:ss' }}</span>
-      </div>
-    </div>
-
-    <div class="d-flex flex-wrap align-items-center gap-2">
-      <!-- Selector de sección (solo para Admin/Supervisor/Cajero/Mesero sin sección bloqueada) -->
-      <div *ngIf="!seccionBloqueada && seccionesDisponibles.length > 0" class="d-flex align-items-center gap-1 bg-white border rounded-pill px-2.5 py-1 shadow-sm">
-        <i class="bi bi-funnel-fill text-danger small"></i>
-        <select class="form-select form-select-sm border-0 bg-transparent fw-semibold text-dark py-0 pe-4"
-                style="min-width: 150px; box-shadow: none;"
-                [(ngModel)]="idSeccionSeleccionada"
-                (ngModelChange)="onSeccionChange()">
-          <option [ngValue]="0">Todas las secciones</option>
-          <option *ngFor="let sec of seccionesDisponibles" [ngValue]="sec.id">{{ sec.nombre }}</option>
-        </select>
-      </div>
-
-      <!-- Switcher de vista -->
-      <div class="btn-group shadow-sm rounded-pill overflow-hidden bg-white p-1 border">
-        <button class="btn btn-sm rounded-pill px-3 fw-bold"
-                [ngClass]="vistaActiva === 'cocina' ? 'btn-dark text-white' : 'btn-light text-secondary border-0'"
-                (click)="vistaActiva = 'cocina'">
-          <i class="bi bi-fire me-1"></i>
-          Activas
-          <span class="badge bg-danger ms-1">{{ pendientes.length + enPreparacion.length }}</span>
-        </button>
-        <button class="btn btn-sm rounded-pill px-3 fw-bold"
-                [ngClass]="vistaActiva === 'listas' ? 'btn-success text-white' : 'btn-light text-secondary border-0'"
-                (click)="vistaActiva = 'listas'">
-          <i class="bi bi-check2-circle me-1"></i>
-          Listas Hoy
-          <span class="badge bg-light text-success ms-1">{{ listas.length }}</span>
-        </button>
-      </div>
-
-      <button class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold shadow-sm"
-              [disabled]="cargando"
-              (click)="cargarComandas(true)">
-        <i class="bi bi-arrow-clockwise me-1" [class.spin-icon]="cargando"></i>
-        Actualizar
+<!-- Barra superior pantalla completa estilo POSComandex -->
+<nav class="navbar navbar-dark navbar-expand-lg px-3 position-relative"
+     style="background: linear-gradient(90deg, #071429 0%, #0B1E3D 55%, #10284F 100%); min-height: 60px; box-shadow: 0 3px 14px rgba(7, 20, 41, 0.25); z-index: 1030;">
+  <div class="container-fluid px-0 position-relative" style="z-index: 2;">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <button *ngIf="roleId === 1 || roleId === 2 || roleId === 3"
+              class="btn btn-sm d-inline-flex align-items-center justify-content-center"
+              type="button"
+              routerLink="/panel/dashboard"
+              title="Volver al Panel Principal"
+              style="width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18); color: #ffffff;">
+        <i class="bi bi-house-fill fs-6"></i>
       </button>
+      <span class="d-inline-flex align-items-center justify-content-center rounded-3 text-white ms-1"
+            style="width: 34px; height: 34px; background: linear-gradient(135deg, #FF9F0A, #EA580C); box-shadow: 0 3px 10px rgba(249,115,22,0.35);">
+        <i class="bi bi-fire"></i>
+      </span>
+      <span class="navbar-brand fw-bold mb-0 ms-1" style="font-size: 1.12rem; letter-spacing: -0.01em;">
+        Monitor de <span style="color: #FF9500;">Preparación</span>
+      </span>
+      <span class="badge bg-danger text-white rounded-pill px-3 py-1 shadow-sm" style="font-size: 0.78rem;" *ngIf="seccionBloqueada">
+        <i class="bi bi-grid-1x2-fill me-1"></i>{{ seccionBloqueada.nombre }}
+      </span>
+      <span class="badge rounded-pill px-2.5 py-1 d-none d-sm-inline-flex align-items-center gap-1"
+            *ngIf="sucursalNombre"
+            style="background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #f8fafc; font-size: 0.78rem;">
+        <i class="bi bi-shop text-warning"></i>{{ sucursalNombre }}
+      </span>
+    </div>
+
+    <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse"
+            data-bs-target="#navCocinaContent" aria-controls="navCocinaContent" aria-expanded="false"
+            aria-label="Abrir accesos rápidos">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse justify-content-end" id="navCocinaContent">
+      <div class="d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center gap-2 mt-2 mt-lg-0">
+        <a *ngIf="roleId === 1 || roleId === 2 || roleId === 3"
+           class="btn btn-sm fw-semibold rounded-pill px-3"
+           routerLink="/panel/comandero"
+           style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #f8fafc;">
+          <i class="bi bi-journal-check text-warning me-1"></i>Comandero
+        </a>
+        <a *ngIf="roleId === 1 || roleId === 2 || roleId === 3"
+           class="btn btn-sm fw-semibold rounded-pill px-3"
+           routerLink="/ventas"
+           style="background: rgba(249, 115, 22, 0.22); border: 1px solid rgba(251, 146, 60, 0.55); color: #ffedd5;">
+          <i class="bi bi-cart-fill me-1"></i>Punto de Venta
+        </a>
+        <span *ngIf="userName" class="text-white-50 small fw-semibold px-2 d-none d-xl-inline">
+          <i class="bi bi-person-circle me-1"></i>{{ userName }}
+        </span>
+        <button class="btn btn-sm fw-semibold rounded-pill px-3"
+                type="button"
+                (click)="logout()"
+                style="background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(248, 113, 113, 0.5); color: #fee2e2;">
+          <i class="bi bi-power me-1"></i>Salir
+        </button>
+      </div>
     </div>
   </div>
 
-  <!-- VISTA 1: EN COCINA (Pendientes + En preparación) -->
-  <div *ngIf="vistaActiva === 'cocina'">
-    <div *ngIf="pendientes.length === 0 && enPreparacion.length === 0 && !cargando"
-         class="card border-0 shadow-sm rounded-4 p-5 text-center my-4 bg-white">
-      <i class="bi bi-check-circle text-success" style="font-size: 4rem;"></i>
-      <h4 class="fw-bold text-dark mt-3">
-        ¡Todo al día{{ seccionBloqueada ? (' en ' + seccionBloqueada.nombre) : '' }}!
-      </h4>
-      <p class="text-muted mb-0">No hay comandas pendientes ni en preparación en este momento.</p>
+  <svg viewBox="0 0 600 20" preserveAspectRatio="none" aria-hidden="true"
+       style="position: absolute; right: 0; bottom: 0; width: min(52%, 560px); height: 12px; pointer-events: none; z-index: 1;">
+    <path d="M0,20 C240,20 420,2 600,0 L600,20 Z" fill="url(#pcxCocinaWave)"></path>
+    <defs>
+      <linearGradient id="pcxCocinaWave" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#EA580C" />
+        <stop offset="55%" stop-color="#F97316" />
+        <stop offset="100%" stop-color="#FF9F0A" />
+      </linearGradient>
+    </defs>
+  </svg>
+</nav>
+
+<div class="kds-wrapper p-3 p-md-4">
+  <div class="kds-inner">
+    <!-- Barra de filtros, estado en línea y controles -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="kds-section-title mb-0">Resumen de preparación</span>
+        <span class="kds-pill-online" [title]="'Sincronización cada ' + syncSegundos + 's'">
+          <span class="kds-live-dot"></span>
+          <span>En línea</span>
+          <span class="opacity-75 d-none d-sm-inline" *ngIf="ultimaActualizacion">· {{ ultimaActualizacion | date:'HH:mm' }}</span>
+        </span>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <!-- Selector de sección (solo para Admin/Supervisor/Cajero/Mesero sin sección bloqueada) -->
+        <div *ngIf="!seccionBloqueada && seccionesDisponibles.length > 0" class="kds-filter-pill">
+          <i class="bi bi-funnel-fill text-warning small"></i>
+          <select class="form-select form-select-sm border-0 bg-transparent fw-semibold text-dark py-0 pe-4"
+                  style="min-width: 150px; box-shadow: none;"
+                  [(ngModel)]="idSeccionSeleccionada"
+                  (ngModelChange)="onSeccionChange()">
+            <option [ngValue]="0">Todas las secciones</option>
+            <option *ngFor="let sec of seccionesDisponibles" [ngValue]="sec.id">{{ sec.nombre }}</option>
+          </select>
+        </div>
+
+        <!-- Switcher de vista -->
+        <div class="kds-view-switcher">
+          <button type="button" class="btn btn-sm kds-switch-btn"
+                  [class.active]="vistaActiva === 'cocina'"
+                  (click)="vistaActiva = 'cocina'">
+            <i class="bi bi-fire me-1"></i>Activas
+            <span class="kds-switch-count">{{ pendientes.length + enPreparacion.length }}</span>
+          </button>
+          <button type="button" class="btn btn-sm kds-switch-btn kds-switch-ready"
+                  [class.active]="vistaActiva === 'listas'"
+                  (click)="vistaActiva = 'listas'">
+            <i class="bi bi-check2-circle me-1"></i>Listas Hoy
+            <span class="kds-switch-count">{{ listas.length }}</span>
+          </button>
+        </div>
+
+        <button class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold bg-white"
+                [disabled]="cargando"
+                (click)="cargarComandas(true)">
+          <i class="bi bi-arrow-clockwise me-1" [class.spin-icon]="cargando"></i>
+          Actualizar
+        </button>
+      </div>
     </div>
 
-    <div class="row g-4" *ngIf="pendientes.length > 0 || enPreparacion.length > 0">
-      <!-- Columna Pendientes -->
-      <div class="col-12 col-xl-6">
-        <div class="d-flex align-items-center justify-content-between mb-3 px-1">
-          <h5 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
-            <span class="badge bg-warning text-dark rounded-pill px-3 py-2">
-              <i class="bi bi-hourglass-split me-1"></i> Pendientes ({{ pendientes.length }})
-            </span>
-          </h5>
-          <small class="text-muted">Más antiguas primero</small>
-        </div>
+    <!-- 3 Tarjetas KPI pastel (clickeables para cambiar de vista) -->
+    <div class="kds-kpi-grid mb-4">
+      <div class="kds-kpi-card kds-kpi-amber" (click)="vistaActiva = 'cocina'">
+        <div class="kds-kpi-value">{{ pendientes.length }}</div>
+        <div class="kds-kpi-label">Pendientes</div>
+      </div>
+      <div class="kds-kpi-card kds-kpi-blue" (click)="vistaActiva = 'cocina'">
+        <div class="kds-kpi-value">{{ enPreparacion.length }}</div>
+        <div class="kds-kpi-label">En preparación</div>
+      </div>
+      <div class="kds-kpi-card kds-kpi-green" (click)="vistaActiva = 'listas'">
+        <div class="kds-kpi-value">{{ listas.length }}</div>
+        <div class="kds-kpi-label">Listas por entregar</div>
+      </div>
+    </div>
 
-        <div *ngIf="pendientes.length === 0" class="alert alert-light border text-center text-muted rounded-4 py-4">
-          Sin comandas nuevas en espera.
-        </div>
+    <!-- VISTA 1: EN COCINA (Pendientes + En preparación) -->
+    <div *ngIf="vistaActiva === 'cocina'">
+      <div *ngIf="pendientes.length === 0 && enPreparacion.length === 0 && !cargando"
+           class="kds-empty-box text-center my-3">
+        <i class="bi bi-check-circle-fill text-success" style="font-size: 3.4rem;"></i>
+        <h4 class="fw-bold text-dark mt-3 mb-1">
+          ¡Todo al día{{ seccionBloqueada ? (' en ' + seccionBloqueada.nombre) : '' }}!
+        </h4>
+        <p class="text-muted mb-0">No hay comandas pendientes ni en preparación en este momento.</p>
+      </div>
 
-        <div class="row g-3">
-          <div class="col-12 col-md-6" *ngFor="let c of pendientes; trackBy: trackByComandaId">
-            <div class="card kds-card kds-card-pendiente border-0 shadow-sm rounded-4 h-100 d-flex flex-column">
-              <!-- Cabecera -->
-              <div class="kds-card-header p-3 d-flex justify-content-between align-items-start gap-2">
-                <div>
-                  <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <span class="fw-extrabold fs-5 text-dark">{{ c.referencia }}</span>
-                    <span class="badge bg-dark text-white rounded-pill">Ronda #{{ c.numero_ronda }}</span>
-                    <span *ngIf="c.seccion_nombre" class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">
-                      <i class="bi bi-grid-1x2 me-1"></i>{{ c.seccion_nombre }}
+      <div class="row g-4" *ngIf="pendientes.length > 0 || enPreparacion.length > 0">
+        <!-- Columna Pendientes -->
+        <div class="col-12 col-xl-6">
+          <div class="kds-column-panel">
+            <div class="kds-column-head">
+              <div class="d-flex align-items-center gap-2">
+                <span class="kds-col-dot kds-dot-amber"></span>
+                <span class="fw-bold text-dark">Pendientes</span>
+                <span class="kds-col-pill kds-pill-amber">{{ pendientes.length }}</span>
+              </div>
+              <small class="text-muted">Más antiguas primero</small>
+            </div>
+
+            <div *ngIf="pendientes.length === 0" class="kds-col-empty">
+              Sin comandas nuevas en espera.
+            </div>
+
+            <div class="kds-cards-grid" *ngIf="pendientes.length > 0">
+              <div class="kds-card kds-card-pendiente" *ngFor="let c of pendientes; trackBy: trackByComandaId">
+                <!-- Cabecera limpia en 2 líneas -->
+                <div class="kds-card-head">
+                  <div class="d-flex justify-content-between align-items-start gap-2">
+                    <span class="kds-card-title text-truncate" [title]="c.referencia">{{ c.referencia }}</span>
+                    <span class="kds-time-pill" [ngClass]="getBadgeTiempoClass(c.minutos_transcurridos)">
+                      <i class="bi bi-clock me-1"></i>{{ c.minutos_transcurridos }}m
                     </span>
                   </div>
-                  <div class="small text-muted mt-1">
-                    <span class="fw-semibold text-primary">{{ c.canal }}</span>
-                    <span *ngIf="c.mesero"> • <i class="bi bi-person-badge me-1"></i>{{ c.mesero }}</span>
+
+                  <div class="kds-meta-row mt-2">
+                    <span class="kds-chip kds-chip-round">Ronda #{{ c.numero_ronda }}</span>
+                    <span *ngIf="c.seccion_nombre" class="kds-chip"
+                          [ngClass]="c.idSeccion && c.idSeccion % 2 === 0 ? 'kds-chip-purple' : 'kds-chip-rose'">
+                      {{ c.seccion_nombre }}
+                    </span>
                   </div>
-                  <div class="text-muted" style="font-size: 0.72rem;">{{ c.folio }}</div>
+
+                  <div class="kds-submeta mt-1.5">
+                    <span>{{ c.canal }}</span>
+                    <span *ngIf="c.mesero">· {{ c.mesero }}</span>
+                    <span class="font-monospace opacity-75">· {{ c.folio }}</span>
+                  </div>
                 </div>
-                <span class="badge rounded-pill px-2.5 py-1.5 fw-bold" [ngClass]="getBadgeTiempoClass(c.minutos_transcurridos)">
-                  <i class="bi bi-clock me-1"></i>{{ c.minutos_transcurridos }} min
-                </span>
+
+                <!-- Platillos -->
+                <div class="kds-card-body">
+                  <div class="kds-item" *ngFor="let p of c.productos; trackBy: trackByProdId">
+                    <div class="d-flex align-items-center gap-2">
+                      <span class="kds-qty kds-qty-amber">{{ formatCantidad(p.cantidad) }}x</span>
+                      <span class="kds-prod-name">{{ p.nombre }}</span>
+                    </div>
+                    <div *ngIf="p.notas" class="kds-item-note mt-1">
+                      <i class="bi bi-chat-left-text-fill me-1"></i>{{ p.notas }}
+                    </div>
+                  </div>
+
+                  <div *ngIf="c.notas" class="kds-general-note mt-2">
+                    <i class="bi bi-exclamation-circle-fill me-1"></i>
+                    <strong>Nota:</strong> {{ c.notas }}
+                  </div>
+                </div>
+
+                <!-- Acciones -->
+                <div class="kds-card-foot">
+                  <button type="button" class="btn kds-btn-prepare flex-grow-1"
+                          [disabled]="procesandoIds.has(c.id)"
+                          (click)="cambiarEstatus(c, 'en_preparacion')">
+                    <i class="bi bi-play-fill me-1"></i>Preparar
+                  </button>
+                  <button type="button" class="btn kds-btn-quick-ready"
+                          [disabled]="procesandoIds.has(c.id)"
+                          (click)="cambiarEstatus(c, 'listo')"
+                          title="Marcar directamente como listo">
+                    <i class="bi bi-check-lg"></i>
+                  </button>
+                </div>
               </div>
+            </div>
+          </div>
+        </div>
 
-              <!-- Productos -->
-              <div class="card-body px-3 py-2 flex-grow-1">
-                <div class="kds-item py-2" *ngFor="let p of c.productos; trackBy: trackByProdId">
-                  <div class="d-flex align-items-baseline gap-2">
-                    <span class="kds-qty badge bg-warning-subtle text-dark border border-warning">{{ formatCantidad(p.cantidad) }}x</span>
-                    <span class="fw-bold text-dark fs-6">{{ p.nombre }}</span>
-                  </div>
-                  <div *ngIf="p.notas" class="kds-item-note mt-1">
-                    <i class="bi bi-chat-left-text-fill me-1"></i>{{ p.notas }}
-                  </div>
-                </div>
-
-                <div *ngIf="c.notas" class="kds-general-note mt-2 p-2 rounded-3">
-                  <div class="fw-bold small text-uppercase mb-0"><i class="bi bi-exclamation-circle-fill me-1"></i>Nota de comanda:</div>
-                  <div class="small fw-semibold">{{ c.notas }}</div>
-                </div>
+        <!-- Columna En Preparación -->
+        <div class="col-12 col-xl-6">
+          <div class="kds-column-panel">
+            <div class="kds-column-head">
+              <div class="d-flex align-items-center gap-2">
+                <span class="kds-col-dot kds-dot-blue"></span>
+                <span class="fw-bold text-dark">En Preparación</span>
+                <span class="kds-col-pill kds-pill-blue">{{ enPreparacion.length }}</span>
               </div>
+              <small class="text-muted">En fuego / armado</small>
+            </div>
 
-              <!-- Acciones -->
-              <div class="card-footer bg-white border-0 p-3 pt-2 d-flex gap-2">
-                <button class="btn btn-primary fw-bold flex-grow-1 py-2 rounded-3 shadow-sm"
-                        [disabled]="procesandoIds.has(c.id)"
-                        (click)="cambiarEstatus(c, 'en_preparacion')">
-                  <i class="bi bi-play-fill me-1"></i> Preparar
-                </button>
-                <button class="btn btn-success fw-bold py-2 px-3 rounded-3 shadow-sm"
-                        [disabled]="procesandoIds.has(c.id)"
-                        (click)="cambiarEstatus(c, 'listo')"
-                        title="Marcar directamente como listo">
-                  <i class="bi bi-check-lg"></i>
-                </button>
+            <div *ngIf="enPreparacion.length === 0" class="kds-col-empty">
+              Ninguna comanda en preparación actualmente.
+            </div>
+
+            <div class="kds-cards-grid" *ngIf="enPreparacion.length > 0">
+              <div class="kds-card kds-card-preparacion" *ngFor="let c of enPreparacion; trackBy: trackByComandaId">
+                <!-- Cabecera limpia en 2 líneas -->
+                <div class="kds-card-head">
+                  <div class="d-flex justify-content-between align-items-start gap-2">
+                    <span class="kds-card-title text-truncate" [title]="c.referencia">{{ c.referencia }}</span>
+                    <span class="kds-time-pill" [ngClass]="getBadgeTiempoClass(c.minutos_transcurridos)">
+                      <i class="bi bi-clock me-1"></i>{{ c.minutos_transcurridos }}m
+                    </span>
+                  </div>
+
+                  <div class="kds-meta-row mt-2">
+                    <span class="kds-chip kds-chip-blue">Ronda #{{ c.numero_ronda }}</span>
+                    <span *ngIf="c.seccion_nombre" class="kds-chip"
+                          [ngClass]="c.idSeccion && c.idSeccion % 2 === 0 ? 'kds-chip-purple' : 'kds-chip-rose'">
+                      {{ c.seccion_nombre }}
+                    </span>
+                    <span *ngIf="c.cocinero" class="kds-chip kds-chip-cook">
+                      <i class="bi bi-fire me-1"></i>{{ c.cocinero }}
+                    </span>
+                  </div>
+
+                  <div class="kds-submeta mt-1.5">
+                    <span>{{ c.canal }}</span>
+                    <span *ngIf="c.mesero">· {{ c.mesero }}</span>
+                    <span class="font-monospace opacity-75">· {{ c.folio }}</span>
+                  </div>
+                </div>
+
+                <!-- Platillos -->
+                <div class="kds-card-body">
+                  <div class="kds-item" *ngFor="let p of c.productos; trackBy: trackByProdId">
+                    <div class="d-flex align-items-center gap-2">
+                      <span class="kds-qty kds-qty-blue">{{ formatCantidad(p.cantidad) }}x</span>
+                      <span class="kds-prod-name">{{ p.nombre }}</span>
+                    </div>
+                    <div *ngIf="p.notas" class="kds-item-note mt-1">
+                      <i class="bi bi-chat-left-text-fill me-1"></i>{{ p.notas }}
+                    </div>
+                  </div>
+
+                  <div *ngIf="c.notas" class="kds-general-note mt-2">
+                    <i class="bi bi-exclamation-circle-fill me-1"></i>
+                    <strong>Nota:</strong> {{ c.notas }}
+                  </div>
+                </div>
+
+                <!-- Acciones -->
+                <div class="kds-card-foot">
+                  <button type="button" class="btn kds-btn-undo"
+                          [disabled]="procesandoIds.has(c.id)"
+                          (click)="cambiarEstatus(c, 'pendiente')"
+                          title="Devolver a Pendientes">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                  </button>
+                  <button type="button" class="btn kds-btn-ready flex-grow-1"
+                          [disabled]="procesandoIds.has(c.id)"
+                          (click)="cambiarEstatus(c, 'listo')">
+                    <i class="bi bi-check2-circle me-1"></i>Marcar Listo
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
+    </div>
 
-      <!-- Columna En Preparación -->
-      <div class="col-12 col-xl-6">
-        <div class="d-flex align-items-center justify-content-between mb-3 px-1">
-          <h5 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
-            <span class="badge bg-primary text-white rounded-pill px-3 py-2">
-              <i class="bi bi-fire me-1"></i> En Preparación ({{ enPreparacion.length }})
-            </span>
-          </h5>
-          <small class="text-muted">En fuego / armado</small>
-        </div>
-
-        <div *ngIf="enPreparacion.length === 0" class="alert alert-light border text-center text-muted rounded-4 py-4">
-          Ninguna comanda en preparación actualmente.
-        </div>
-
-        <div class="row g-3">
-          <div class="col-12 col-md-6" *ngFor="let c of enPreparacion; trackBy: trackByComandaId">
-            <div class="card kds-card kds-card-preparacion border-0 shadow-sm rounded-4 h-100 d-flex flex-column">
-              <!-- Cabecera -->
-              <div class="kds-card-header p-3 d-flex justify-content-between align-items-start gap-2">
-                <div>
-                  <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <span class="fw-extrabold fs-5 text-dark">{{ c.referencia }}</span>
-                    <span class="badge bg-primary rounded-pill">Ronda #{{ c.numero_ronda }}</span>
-                    <span *ngIf="c.seccion_nombre" class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">
-                      <i class="bi bi-grid-1x2 me-1"></i>{{ c.seccion_nombre }}
-                    </span>
-                  </div>
-                  <div class="small text-muted mt-1">
-                    <span class="fw-semibold text-primary">{{ c.canal }}</span>
-                    <span *ngIf="c.mesero"> • <i class="bi bi-person-badge me-1"></i>{{ c.mesero }}</span>
-                  </div>
-                  <div *ngIf="c.cocinero" class="mt-1">
-                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill" style="font-size: 0.72rem;">
-                      <i class="bi bi-fire me-1"></i>Prepara: {{ c.cocinero }}
-                    </span>
-                  </div>
-                  <div class="text-muted" style="font-size: 0.72rem;">{{ c.folio }}</div>
-                </div>
-                <span class="badge rounded-pill px-2.5 py-1.5 fw-bold" [ngClass]="getBadgeTiempoClass(c.minutos_transcurridos)">
-                  <i class="bi bi-clock me-1"></i>{{ c.minutos_transcurridos }} min
-                </span>
-              </div>
-
-              <!-- Productos -->
-              <div class="card-body px-3 py-2 flex-grow-1">
-                <div class="kds-item py-2" *ngFor="let p of c.productos; trackBy: trackByProdId">
-                  <div class="d-flex align-items-baseline gap-2">
-                    <span class="kds-qty badge bg-primary-subtle text-primary border border-primary-subtle">{{ formatCantidad(p.cantidad) }}x</span>
-                    <span class="fw-bold text-dark fs-6">{{ p.nombre }}</span>
-                  </div>
-                  <div *ngIf="p.notas" class="kds-item-note mt-1">
-                    <i class="bi bi-chat-left-text-fill me-1"></i>{{ p.notas }}
-                  </div>
-                </div>
-
-                <div *ngIf="c.notas" class="kds-general-note mt-2 p-2 rounded-3">
-                  <div class="fw-bold small text-uppercase mb-0"><i class="bi bi-exclamation-circle-fill me-1"></i>Nota de comanda:</div>
-                  <div class="small fw-semibold">{{ c.notas }}</div>
-                </div>
-              </div>
-
-              <!-- Acciones -->
-              <div class="card-footer bg-white border-0 p-3 pt-2 d-flex gap-2">
-                <button class="btn btn-outline-secondary btn-sm px-2.5 rounded-3"
-                        [disabled]="procesandoIds.has(c.id)"
-                        (click)="cambiarEstatus(c, 'pendiente')"
-                        title="Devolver a Pendientes">
-                  <i class="bi bi-arrow-counterclockwise"></i>
-                </button>
-                <button class="btn btn-success fw-bold flex-grow-1 py-2 rounded-3 shadow-sm"
-                        [disabled]="procesandoIds.has(c.id)"
-                        (click)="cambiarEstatus(c, 'listo')">
-                  <i class="bi bi-check2-circle me-1"></i> Marcar Listo
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+    <!-- VISTA 2: LISTAS HOY (Esperando ser recogidas/entregadas) -->
+    <div *ngIf="vistaActiva === 'listas'">
+      <div *ngIf="listas.length === 0" class="kds-empty-box text-center my-3">
+        <i class="bi bi-bell-slash text-secondary" style="font-size: 3.2rem;"></i>
+        <h5 class="fw-bold text-dark mt-3 mb-1">No hay comandas listas pendientes de entrega</h5>
+        <p class="text-muted mb-0">Cuando marques una comanda como lista aparecerá aquí hasta que se entregue a la mesa.</p>
       </div>
-    </div>
-  </div>
 
-  <!-- VISTA 2: LISTAS HOY (Esperando ser recogidas/entregadas) -->
-  <div *ngIf="vistaActiva === 'listas'">
-    <div *ngIf="listas.length === 0" class="card border-0 shadow-sm rounded-4 p-5 text-center my-4 bg-white">
-      <i class="bi bi-bell-slash text-secondary" style="font-size: 3.5rem;"></i>
-      <h5 class="fw-bold text-dark mt-3">No hay comandas listas pendientes de entrega</h5>
-      <p class="text-muted mb-0">Cuando marques una comanda como lista aparecerá aquí hasta que se entregue a la mesa.</p>
-    </div>
-
-    <div class="row g-3" *ngIf="listas.length > 0">
-      <div class="col-12 col-md-6 col-lg-4 col-xl-3" *ngFor="let c of listas; trackBy: trackByComandaId">
-        <div class="card kds-card kds-card-listo border-0 shadow-sm rounded-4 h-100 d-flex flex-column">
-          <div class="kds-card-header p-3 d-flex justify-content-between align-items-start gap-2">
-            <div>
-              <div class="d-flex align-items-center gap-2 flex-wrap">
-                <span class="fw-extrabold fs-5 text-dark">{{ c.referencia }}</span>
-                <span class="badge bg-success rounded-pill">Ronda #{{ c.numero_ronda }}</span>
-                <span *ngIf="c.seccion_nombre" class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">
-                  <i class="bi bi-grid-1x2 me-1"></i>{{ c.seccion_nombre }}
-                </span>
-              </div>
-              <div class="small text-muted mt-1">{{ c.canal }} <span *ngIf="c.mesero">• Mesero: {{ c.mesero }}</span></div>
-              <div *ngIf="c.cocinero" class="mt-1">
-                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill" style="font-size: 0.72rem;">
-                  <i class="bi bi-fire me-1"></i>Preparó: {{ c.cocinero }}
-                </span>
-              </div>
-              <div class="text-muted" style="font-size: 0.72rem;">{{ c.folio }}</div>
+      <div class="kds-listas-grid" *ngIf="listas.length > 0">
+        <div class="kds-card kds-card-listo" *ngFor="let c of listas; trackBy: trackByComandaId">
+          <div class="kds-card-head">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <span class="kds-card-title text-truncate" [title]="c.referencia">{{ c.referencia }}</span>
+              <span class="kds-chip kds-chip-green">
+                <i class="bi bi-check-circle-fill me-1"></i>Lista
+              </span>
             </div>
-            <span class="badge bg-success-subtle text-success rounded-pill px-2.5 py-1 fw-bold">
-              <i class="bi bi-check-circle-fill me-1"></i>Lista
-            </span>
-          </div>
 
-          <div class="card-body px-3 py-2 flex-grow-1">
-            <div class="kds-item py-1.5" *ngFor="let p of c.productos; trackBy: trackByProdId">
-              <span class="fw-bold text-success me-1">{{ formatCantidad(p.cantidad) }}x</span>
-              <span class="fw-semibold text-dark">{{ p.nombre }}</span>
-              <div *ngIf="p.notas" class="small text-muted fst-italic ms-3">{{ p.notas }}</div>
+            <div class="kds-meta-row mt-2">
+              <span class="kds-chip kds-chip-green">Ronda #{{ c.numero_ronda }}</span>
+              <span *ngIf="c.seccion_nombre" class="kds-chip"
+                    [ngClass]="c.idSeccion && c.idSeccion % 2 === 0 ? 'kds-chip-purple' : 'kds-chip-rose'">
+                {{ c.seccion_nombre }}
+              </span>
+              <span *ngIf="c.cocinero" class="kds-chip kds-chip-cook">
+                <i class="bi bi-fire me-1"></i>{{ c.cocinero }}
+              </span>
+            </div>
+
+            <div class="kds-submeta mt-1.5">
+              <span>{{ c.canal }}</span>
+              <span *ngIf="c.mesero">· {{ c.mesero }}</span>
+              <span class="font-monospace opacity-75">· {{ c.folio }}</span>
             </div>
           </div>
 
-          <div class="card-footer bg-white border-0 p-3 pt-2 d-flex gap-2">
-            <button class="btn btn-outline-secondary btn-sm px-2.5 rounded-3"
+          <div class="kds-card-body">
+            <div class="kds-item" *ngFor="let p of c.productos; trackBy: trackByProdId">
+              <div class="d-flex align-items-center gap-2">
+                <span class="kds-qty kds-qty-green">{{ formatCantidad(p.cantidad) }}x</span>
+                <span class="kds-prod-name">{{ p.nombre }}</span>
+              </div>
+              <div *ngIf="p.notas" class="kds-item-note mt-1">{{ p.notas }}</div>
+            </div>
+          </div>
+
+          <div class="kds-card-foot">
+            <button type="button" class="btn kds-btn-undo"
                     [disabled]="procesandoIds.has(c.id)"
                     (click)="cambiarEstatus(c, 'en_preparacion')"
                     title="Volver a En Preparación">
               <i class="bi bi-arrow-counterclockwise"></i>
             </button>
-            <button class="btn btn-outline-success fw-bold flex-grow-1 py-2 rounded-3"
+            <button type="button" class="btn kds-btn-delivered flex-grow-1"
                     [disabled]="procesandoIds.has(c.id)"
                     (click)="cambiarEstatus(c, 'entregado')">
-              <i class="bi bi-bag-check-fill me-1"></i> Entregada
+              <i class="bi bi-bag-check-fill me-1"></i>Entregada
             </button>
           </div>
         </div>

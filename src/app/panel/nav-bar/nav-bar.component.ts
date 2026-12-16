@@ -44,7 +44,8 @@ export class NavBarComponent implements OnInit, OnDestroy {
   openSubmenuKey: string | null = null;
   submenuTop: number = 80;
   currentUrl: string = '';
-  navItems: NavGroupItem[] = [];
+  mainNavItems: NavGroupItem[] = [];
+  configNavItem: NavGroupItem | null = null;
 
   private configSub: Subscription | null = null;
   private routerSub: Subscription | null = null;
@@ -125,7 +126,10 @@ export class NavBarComponent implements OnInit, OnDestroy {
 
   get activeSubmenuGroup(): NavGroupItem | null {
     if (!this.openSubmenuKey) return null;
-    return this.navItems.find((g) => g.key === this.openSubmenuKey) || null;
+    if (this.configNavItem && this.configNavItem.key === this.openSubmenuKey) {
+      return this.configNavItem;
+    }
+    return this.mainNavItems.find((g) => g.key === this.openSubmenuKey) || null;
   }
 
   private buildNavItems(): void {
@@ -160,20 +164,26 @@ export class NavBarComponent implements OnInit, OnDestroy {
       });
     }
 
-    if (r === 1 || r === 2 || r === 3 || r === 5) {
+    if (r === 1 || r === 2 || r === 3) {
       const comandasChildren: SubMenuItem[] = [
         { label: 'Comandero / Mesas', route: '/panel/comandero', icon: 'bi-journal-check', iconColor: '#2563eb' },
-        { label: 'Monitor de Preparación', route: '/panel/preparacion', icon: 'bi-fire', iconColor: '#dc2626' }
+        { label: 'Monitor de Preparación', route: '/panel/preparacion', icon: 'bi-fire', iconColor: '#dc2626' },
+        { label: 'Reservaciones', route: '/panel/reservaciones', icon: 'bi-calendar2-check', iconColor: '#16a34a' }
       ];
-      if (r === 1 || r === 2 || r === 3) {
-        comandasChildren.push({ label: 'Reservaciones', route: '/panel/reservaciones', icon: 'bi-calendar2-check', iconColor: '#16a34a' });
-      }
       items.push({
         key: 'comandas',
         label: 'Comandas',
         icon: 'bi-receipt-cutoff',
         matchPrefixes: ['/panel/comandero', '/panel/preparacion', '/panel/reservaciones'],
         children: comandasChildren
+      });
+    } else if (r === 5) {
+      items.push({
+        key: 'comandero',
+        label: 'Comandero',
+        icon: 'bi-journal-check',
+        route: '/panel/comandero',
+        matchPrefixes: ['/panel/comandero']
       });
     } else if (r === 4) {
       items.push({
@@ -233,8 +243,10 @@ export class NavBarComponent implements OnInit, OnDestroy {
       });
     }
 
+    this.mainNavItems = items;
+
     if (r === 1) {
-      items.push({
+      this.configNavItem = {
         key: 'config',
         label: 'Config.',
         icon: 'bi-gear-fill',
@@ -246,10 +258,10 @@ export class NavBarComponent implements OnInit, OnDestroy {
           { label: 'Canales de Venta', route: '/panel/canales-venta', icon: 'bi-sliders', iconColor: '#d97706' },
           { label: 'Configuración del Sistema', route: '/panel/configuracion', icon: 'bi-gear-wide-connected', iconColor: '#0b1e3d' }
         ]
-      });
+      };
+    } else {
+      this.configNavItem = null;
     }
-
-    this.navItems = items;
   }
 
   isGroupActive(item: NavGroupItem): boolean {
@@ -279,8 +291,9 @@ export class NavBarComponent implements OnInit, OnDestroy {
     const btnEl = event.currentTarget as HTMLElement | null;
     if (btnEl && isPlatformBrowser(this.platformId)) {
       const rect = btnEl.getBoundingClientRect();
-      const maxTop = Math.max(76, window.innerHeight - 280);
-      this.submenuTop = Math.min(Math.max(72, rect.top), maxTop);
+      const estimatedHeight = 46 + ((item.children?.length || 0) * 42) + 12;
+      const maxTop = Math.max(68, window.innerHeight - estimatedHeight - 10);
+      this.submenuTop = Math.min(Math.max(68, rect.top), maxTop);
     }
     this.openSubmenuKey = item.key;
   }

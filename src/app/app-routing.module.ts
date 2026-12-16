@@ -68,13 +68,13 @@ const routes: Routes = [
       { path: 'mesas', component: MesasComponent, canActivate: [roleGuard], data: { roles: [1, 2] } },
       { path: 'secciones-preparacion', component: SeccionesPreparacionComponent, canActivate: [roleGuard], data: { roles: [1, 2] } },
       { path: 'reservaciones', component: ReservacionesComponent, canActivate: [roleGuard], data: { roles: [1, 2, 3] } },
-      { path: 'comandero', component: ComanderoComponent, canActivate: [roleGuard], data: { roles: [1, 2, 3, 5] } },
-      { path: 'preparacion', component: CocinaComponent, canActivate: [roleGuard], data: { roles: [1, 2, 3, 4, 5] } },
+      { path: 'comandero', component: ComanderoComponent, canActivate: [roleGuard], data: { roles: [1, 2, 3, 5], fullScreen: true } },
+      { path: 'preparacion', component: CocinaComponent, canActivate: [roleGuard], data: { roles: [1, 2, 3, 4], fullScreen: true } },
       { path: 'cocina', redirectTo: 'preparacion', pathMatch: 'full' }
     ]
   },
   { path: 'sucursales', component: SucursalesComponent, canActivate: [authGuard] },
-  { path: 'ventas', component: VentasComponent, canActivate: [authGuard, branchGuard], canActivateChild: [roleGuard], data: { roles: [1, 2, 3] } }
+  { path: 'ventas', component: VentasComponent, canActivate: [authGuard, branchGuard, roleGuard], data: { roles: [1, 2, 3] } }
 ];
 
 @NgModule({

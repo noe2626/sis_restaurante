@@ -1,31 +1,66 @@
-<div class="dropdown d-inline-block">
-    <button class="btn btn-sm dropdown-toggle fw-semibold rounded-pill px-3"
-            type="button"
-            id="posCajaDropdown"
-            data-bs-toggle="dropdown"
-            aria-expanded="false"
-            style="background: #0B1E3D; color: #ffffff; border: none;">
-        <i class="bi bi-cash-stack me-1 text-warning"></i>Caja
-    </button>
-    <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-1" aria-labelledby="posCajaDropdown" style="min-width: 190px; border-radius: 10px; padding: 6px;">
-        <li>
-            <button class="dropdown-item rounded-2 py-2 d-flex align-items-center gap-2 fw-semibold" type="button" (click)="depositarAlert()">
-                <i class="bi bi-arrow-down-circle-fill text-success"></i> Depositar
+<nav class="navbar navbar-dark navbar-expand-lg px-3 position-relative"
+     style="background: linear-gradient(90deg, #071429 0%, #0B1E3D 55%, #10284F 100%); min-height: 60px; box-shadow: 0 3px 14px rgba(7, 20, 41, 0.25); z-index: 1030;">
+    <div class="container-fluid px-0 position-relative" style="z-index: 2;">
+        <div class="d-flex align-items-center gap-2">
+            <button class="btn btn-sm d-inline-flex align-items-center justify-content-center"
+                    type="button"
+                    routerLink="/panel/dashboard"
+                    title="Volver al Panel Principal"
+                    style="width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18); color: #ffffff;">
+                <i class="bi bi-house-fill fs-6"></i>
             </button>
-        </li>
-        <li>
-            <button class="dropdown-item rounded-2 py-2 d-flex align-items-center gap-2 fw-semibold" type="button" (click)="retirarAlert()">
-                <i class="bi bi-arrow-up-circle-fill text-warning"></i> Retirar
-            </button>
-        </li>
-        <li><hr class="dropdown-divider my-1"></li>
-        <li>
-            <button class="dropdown-item rounded-2 py-2 d-flex align-items-center gap-2 fw-semibold text-danger" type="button" (click)="alertCerrarSesion()">
-                <i class="bi bi-lock-fill"></i> Cerrar Caja
-            </button>
-        </li>
-    </ul>
-</div>
+            <span class="d-inline-flex align-items-center justify-content-center rounded-3 text-white ms-1"
+                  style="width: 34px; height: 34px; background: linear-gradient(135deg, #FF9F0A, #EA580C); box-shadow: 0 3px 10px rgba(249,115,22,0.35);">
+                <i class="bi bi-cart-fill"></i>
+            </span>
+            <span class="navbar-brand fw-bold mb-0 ms-1" style="font-size: 1.15rem; letter-spacing: -0.01em;">
+                Punto de <span style="color: #FF9500;">Venta</span>
+            </span>
+        </div>
+
+        <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse"
+                data-bs-target="#navCajaContent" aria-controls="navCajaContent" aria-expanded="false"
+                aria-label="Abrir acciones de caja">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse justify-content-end" id="navCajaContent">
+            <div class="d-flex flex-column flex-lg-row gap-2 mt-2 mt-lg-0">
+                <button class="btn btn-sm fw-semibold rounded-pill px-3"
+                        type="button"
+                        (click)="depositarAlert()"
+                        style="background: rgba(22, 163, 74, 0.18); border: 1px solid rgba(74, 222, 128, 0.45); color: #dcfce7;">
+                    <i class="bi bi-arrow-down-circle me-1"></i>Depositar
+                </button>
+                <button class="btn btn-sm fw-semibold rounded-pill px-3"
+                        type="button"
+                        (click)="retirarAlert()"
+                        style="background: rgba(249, 115, 22, 0.18); border: 1px solid rgba(251, 146, 60, 0.5); color: #ffedd5;">
+                    <i class="bi bi-arrow-up-circle me-1"></i>Retirar
+                </button>
+                <button class="btn btn-sm fw-semibold rounded-pill px-3"
+                        type="button"
+                        (click)="alertCerrarSesion()"
+                        style="background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(248, 113, 113, 0.5); color: #fee2e2;">
+                    <i class="bi bi-lock-fill me-1"></i>Cerrar Caja
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Curva naranja decorativa inferior derecha -->
+    <svg viewBox="0 0 600 20" preserveAspectRatio="none" aria-hidden="true"
+         style="position: absolute; right: 0; bottom: 0; width: min(52%, 560px); height: 12px; pointer-events: none; z-index: 1;">
+        <path d="M0,20 C240,20 420,2 600,0 L600,20 Z" fill="url(#pcxCajaWave)"></path>
+        <defs>
+            <linearGradient id="pcxCajaWave" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#EA580C" />
+                <stop offset="55%" stop-color="#F97316" />
+                <stop offset="100%" stop-color="#FF9F0A" />
+            </linearGradient>
+        </defs>
+    </svg>
+</nav>
 
 <!-- Modal de Arqueo y Cierre de Caja -->
 <div class="modal fade" id="arqueoModal" tabindex="-1" role="dialog" aria-labelledby="arqueoModalLabel"

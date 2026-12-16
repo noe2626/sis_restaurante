@@ -1,7 +1,11 @@
 import { Component, Inject, OnDestroy, OnInit, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { Router } from '@angular/router';
 import { interval, Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
+import CryptoJS from 'crypto-js';
+import { environment } from '../../../../environments/environment';
+import { AuthService } from '../../../services/auth.service';
 import { ComandasService } from '../../../services/comandas.service';
 import { ConfiguracionSistemaService } from '../../../services/configuracion-sistema.service';
 
@@ -13,6 +17,8 @@ import { ConfiguracionSistemaService } from '../../../services/configuracion-sis
 export class CocinaComponent implements OnInit, OnDestroy {
   idSucursal: number = 0;
   sucursalNombre: string = '';
+  roleId: number = 0;
+  userName: string = '';
 
   pendientes: any[] = [];
   enPreparacion: any[] = [];
@@ -34,6 +40,8 @@ export class CocinaComponent implements OnInit, OnDestroy {
   constructor(
     private comandasService: ComandasService,
     private configService: ConfiguracionSistemaService,
+    private authService: AuthService,
+    private router: Router,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {}
 
@@ -41,6 +49,15 @@ export class CocinaComponent implements OnInit, OnDestroy {
     if (isPlatformBrowser(this.platformId)) {
       this.idSucursal = parseInt(localStorage.getItem('idSucursal') || '0', 10);
       this.sucursalNombre = localStorage.getItem('sucursal') || '';
+      this.userName = localStorage.getItem('userName') || '';
+      const encTipo = localStorage.getItem('idTipo') || '';
+      if (encTipo) {
+        try {
+          this.roleId = parseInt(CryptoJS.AES.decrypt(encTipo, environment.secretKey).toString(CryptoJS.enc.Utf8), 10) || 0;
+        } catch {
+          this.roleId = 0;
+        }
+      }
       if (this.idSucursal) {
         this.syncSegundos = this.configService.getConfigSync().intervalo_sync_segundos || 30;
         this.cargarComandas(true);
@@ -57,6 +74,28 @@ export class CocinaComponent implements OnInit, OnDestroy {
       this.pollSub.unsubscribe();
       this.pollSub = null;
     }
+  }
+
+  logout(): void {
+    this.authService.logout().subscribe({
+      next: () => this.clearSessionAndRedirect(),
+      error: () => this.clearSessionAndRedirect()
+    });
+  }
+
+  private clearSessionAndRedirect(): void {
+    if (isPlatformBrowser(this.platformId)) {
+      localStorage.removeItem('userToken');
+      localStorage.removeItem('idUsuario');
+      localStorage.removeItem('idTipo');
+      localStorage.removeItem('idSucursal');
+      localStorage.removeItem('sucursal');
+      localStorage.removeItem('manejaIva');
+      localStorage.removeItem('imprimeTicket');
+      localStorage.removeItem('idCaja');
+      localStorage.removeItem('caja');
+    }
+    this.router.navigate(['/login']);
   }
 
   onSeccionChange(): void {
