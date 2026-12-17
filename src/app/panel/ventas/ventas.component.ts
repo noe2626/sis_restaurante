@@ -1,6 +1,6 @@
 import { Component, OnInit, OnDestroy, Renderer2 } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Subject } from 'rxjs';
+import { Subject, Subscription } from 'rxjs';
 import { ProductosService } from '../../services/productos.service';
 import { VentasService } from '../../services/ventas.service';
 import { ClientesService } from '../../services/clientes.service';
@@ -16,6 +16,8 @@ import { PrintService, TicketData } from '../../services/print.service';
 import { CajasService } from '../../services/cajas.service';
 import { PosCacheService } from '../../services/pos-cache.service';
 import { ComandasService } from '../../services/comandas.service';
+import { ConfiguracionSistemaService } from '../../services/configuracion-sistema.service';
+import { CATALOGOS_SAT_DEFAULT, CatalogosSat, FacturacionService } from '../../services/facturacion.service';
 import { ActivatedRoute, Router } from '@angular/router';
 
 @Component({
@@ -90,6 +92,26 @@ export class VentasComponent implements OnInit, OnDestroy{
   // Estado de carga del catálogo en RAM
   cargandoCatalogo: boolean = false;
 
+  // Facturación CFDI 4.0 desde POS (solo visible si Facturama está activo)
+  facturacionHabilitada: boolean = false;
+  catalogosSat: CatalogosSat = CATALOGOS_SAT_DEFAULT;
+  ultimaVentaGuardada: any = null;
+  ultimaVentaFacturada: any = null;
+  timbrandoPos: boolean = false;
+  facturaPosForm = {
+    rfc: '',
+    razon_social: '',
+    codigo_postal: '',
+    regimen_fiscal: '612',
+    uso_cfdi: 'G03',
+    forma_pago: '01',
+    metodo_pago: 'PUE',
+    email: '',
+    guardar_en_cliente: true,
+    enviar_correo: false
+  };
+  private configSub?: Subscription;
+
   constructor(
     private fb: FormBuilder,
     private productoService: ProductosService,
@@ -104,6 +126,8 @@ export class VentasComponent implements OnInit, OnDestroy{
     private cajasService: CajasService,
     private posCache: PosCacheService,
     private comandasService: ComandasService,
+    private configService: ConfiguracionSistemaService,
+    private facturacionService: FacturacionService,
     private route: ActivatedRoute,
     private router: Router
   ) {
@@ -131,6 +155,9 @@ export class VentasComponent implements OnInit, OnDestroy{
 
 
   ngOnInit(): void {
+    this.configSub = this.configService.config$.subscribe(cfg => {
+      this.facturacionHabilitada = !!cfg.facturacion_habilitada;
+    });
     this.inicializarPos(false);
 
     this.route.queryParams.subscribe(params => {
@@ -152,6 +179,7 @@ export class VentasComponent implements OnInit, OnDestroy{
   }
 
   ngOnDestroy(): void {
+    this.configSub?.unsubscribe();
     // Limpiar catálogo en RAM al salir del POS para forzar carga fresca al volver a entrar
     this.posCache.clear();
   }
@@ -1080,6 +1108,8 @@ export class VentasComponent implements OnInit, OnDestroy{
         } catch (printErr) {
           console.error('Error al imprimir comanda/ticket:', printErr);
         }
+        this.ultimaVentaGuardada = data?.venta ? { ...data.venta, estatus: this.estatusVenta, metodo_pago: venta.metodo_pago, cliente: this.clienteSeleccionado } : null;
+        this.ultimaVentaFacturada = null;
         this.estatusVenta = this.estatusVentaPredeterminado;
         document.getElementById('btnFinalizar')?.click();
       },
@@ -1096,6 +1126,8 @@ export class VentasComponent implements OnInit, OnDestroy{
   }
 
   finalizarVenta(){
+    this.ultimaVentaGuardada = null;
+    this.ultimaVentaFacturada = null;
     this.resetearFormulario();
     this.total = 0;
     this.subTotal = 0;
@@ -1589,6 +1621,142 @@ export class VentasComponent implements OnInit, OnDestroy{
       error: (err) => {
         console.error('Error al completar la entrega en POS:', err);
         Swal.fire('Error', err.error?.message || 'Error al procesar la entrega de la orden.', 'error');
+      }
+    });
+  }
+
+  // =========================================================
+  // FACTURACIÓN RÁPIDA CFDI 4.0 DESDE POS
+  // =========================================================
+
+  abrirModalFacturarPos(): void {
+    if (!this.facturacionHabilitada || !this.ultimaVentaGuardada?.id) return;
+
+    const v = this.ultimaVentaGuardada;
+    const cli = v.cliente || this.clienteSeleccionado || {};
+    const esCredito = Number(v.estatus) === 3;
+    const m = (v.metodo_pago || '').toLowerCase();
+    let forma = '01';
+    if (esCredito) forma = '99';
+    else if (m.includes('transfer')) forma = '03';
+    else if (m.includes('tarjeta')) forma = '04';
+    else if (m.includes('cheque')) forma = '02';
+
+    const emailCli = cli.email || cli.correo || '';
+    this.facturaPosForm = {
+      rfc: (cli.rfc || '').toUpperCase(),
+      razon_social: (cli.razon_social || (cli.id && Number(cli.id) !== 1 ? cli.nombre : '') || '').toUpperCase(),
+      codigo_postal: cli.codigo_postal || '',
+      regimen_fiscal: cli.regimen_fiscal || '612',
+      uso_cfdi: cli.uso_cfdi || 'G03',
+      forma_pago: forma,
+      metodo_pago: esCredito ? 'PPD' : 'PUE',
+      email: emailCli,
+      guardar_en_cliente: !!(cli.id && Number(cli.id) !== 1),
+      enviar_correo: !!emailCli
+    };
+
+    const el = document.getElementById('facturarVentaPosModal');
+    if (el) {
+      new bootstrap.Modal(el).show();
+    }
+  }
+
+  onMetodoPagoPosCfdiChange(): void {
+    if (this.facturaPosForm.metodo_pago === 'PPD') {
+      this.facturaPosForm.forma_pago = '99';
+    } else if (this.facturaPosForm.forma_pago === '99') {
+      this.facturaPosForm.forma_pago = '01';
+    }
+  }
+
+  timbrarVentaPos(): void {
+    if (!this.ultimaVentaGuardada?.id) return;
+
+    const rfc = this.facturaPosForm.rfc.trim().toUpperCase();
+    const razon = this.facturaPosForm.razon_social.trim().toUpperCase();
+    const cp = this.facturaPosForm.codigo_postal.trim();
+
+    if (rfc.length < 12 || rfc.length > 13) {
+      Swal.fire('RFC inválido', 'El RFC debe tener 12 o 13 caracteres.', 'warning');
+      return;
+    }
+    if (!razon) {
+      Swal.fire('Atención', 'Captura la Razón Social o Nombre fiscal del receptor.', 'warning');
+      return;
+    }
+    if (!/^\d{5}$/.test(cp)) {
+      Swal.fire('Código Postal inválido', 'El C.P. fiscal del receptor debe tener 5 dígitos.', 'warning');
+      return;
+    }
+
+    this.timbrandoPos = true;
+    const payload = {
+      rfc,
+      razon_social: razon,
+      codigo_postal: cp,
+      regimen_fiscal: this.facturaPosForm.regimen_fiscal,
+      uso_cfdi: this.facturaPosForm.uso_cfdi,
+      forma_pago: this.facturaPosForm.forma_pago,
+      metodo_pago: this.facturaPosForm.metodo_pago,
+      email: this.facturaPosForm.email.trim() || null,
+      guardar_en_cliente: this.facturaPosForm.guardar_en_cliente,
+      enviar_correo: this.facturaPosForm.enviar_correo && !!this.facturaPosForm.email.trim()
+    };
+
+    this.facturacionService.timbrarVenta(this.ultimaVentaGuardada.id, payload).subscribe({
+      next: (res: any) => {
+        this.timbrandoPos = false;
+        if (res && res.success) {
+          this.ultimaVentaFacturada = res.data;
+          const el = document.getElementById('facturarVentaPosModal');
+          if (el) bootstrap.Modal.getInstance(el)?.hide();
+
+          Swal.fire({
+            icon: 'success',
+            title: 'Factura Timbrada',
+            html: `<div class="small">UUID: <code>${res.data?.uuid || 'Generado'}</code></div>`,
+            showDenyButton: true,
+            showCancelButton: true,
+            confirmButtonText: 'Descargar PDF',
+            denyButtonText: 'Descargar XML',
+            cancelButtonText: 'Cerrar',
+            confirmButtonColor: '#dc3545',
+            denyButtonColor: '#0d6efd'
+          }).then((act) => {
+            if (act.isConfirmed && res.data?.id) {
+              this.descargarCfdiPos('pdf');
+            } else if (act.isDenied && res.data?.id) {
+              this.descargarCfdiPos('xml');
+            }
+          });
+        } else {
+          Swal.fire('Atención', res?.message || 'No se pudo timbrar la venta.', 'warning');
+        }
+      },
+      error: (err) => {
+        this.timbrandoPos = false;
+        Swal.fire('Error al timbrar', err?.error?.message || 'No se pudo timbrar con Facturama.', 'error');
+      }
+    });
+  }
+
+  descargarCfdiPos(formato: 'pdf' | 'xml'): void {
+    const f = this.ultimaVentaFacturada;
+    if (!f?.id) return;
+    this.facturacionService.descargarArchivo(f.id, formato).subscribe({
+      next: (blob: Blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `CFDI_${f.uuid || ('F' + f.id)}.${formato}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+      },
+      error: (err) => {
+        Swal.fire('Error', err?.error?.message || `No se pudo descargar el ${formato.toUpperCase()}.`, 'error');
       }
     });
   }

@@ -34,8 +34,9 @@ export const PERMISOS_CATALOGO: PermisoGrupo[] = [
     groupIcon: 'bi-cart-fill',
     items: [
       { key: 'pos', label: 'Punto de Venta (Caja)', route: '/ventas', icon: 'bi-shop', iconColor: '#f97316', defaultRoles: [1, 2, 3] },
-      { key: 'ventas', label: 'Historial de Ventas', route: '/panel/ventas', icon: 'bi-list-stars', iconColor: '#16a34a', defaultRoles: [1, 2] },
-      { key: 'clientes', label: 'Clientes', route: '/panel/clientes', icon: 'bi-people-fill', iconColor: '#0284c7', defaultRoles: [1, 2, 3] }
+      { key: 'ventas', label: 'Historial de Ventas', route: '/panel/ventas', icon: 'bi-list-stars', iconColor: '#16a34a', defaultRoles: [1, 2, 7] },
+      { key: 'facturacion', label: 'Facturación CFDI 4.0', route: '/panel/facturacion', icon: 'bi-file-earmark-text-fill', iconColor: '#0b1e3d', defaultRoles: [1, 7] },
+      { key: 'clientes', label: 'Clientes', route: '/panel/clientes', icon: 'bi-people-fill', iconColor: '#0284c7', defaultRoles: [1, 2, 3, 7] }
     ]
   },
   {
@@ -53,7 +54,7 @@ export const PERMISOS_CATALOGO: PermisoGrupo[] = [
     groupLabel: 'Reportes',
     groupIcon: 'bi-bar-chart-fill',
     items: [
-      { key: 'reportes', label: 'Reportes y Estadísticas', route: '/panel/reportes', icon: 'bi-bar-chart-fill', iconColor: '#7c3aed', defaultRoles: [1, 2] }
+      { key: 'reportes', label: 'Reportes y Estadísticas', route: '/panel/reportes', icon: 'bi-bar-chart-fill', iconColor: '#7c3aed', defaultRoles: [1, 2, 7] }
     ]
   },
   {
@@ -72,8 +73,8 @@ export const PERMISOS_CATALOGO: PermisoGrupo[] = [
     groupLabel: 'Compras',
     groupIcon: 'bi-bag-fill',
     items: [
-      { key: 'compras', label: 'Historial de Compras', route: '/panel/compras', icon: 'bi-bag-check', iconColor: '#2563eb', defaultRoles: [1, 2] },
-      { key: 'proveedores', label: 'Proveedores', route: '/panel/proveedores', icon: 'bi-truck', iconColor: '#d97706', defaultRoles: [1, 2] }
+      { key: 'compras', label: 'Historial de Compras', route: '/panel/compras', icon: 'bi-bag-check', iconColor: '#2563eb', defaultRoles: [1, 2, 7] },
+      { key: 'proveedores', label: 'Proveedores', route: '/panel/proveedores', icon: 'bi-truck', iconColor: '#d97706', defaultRoles: [1, 2, 7] }
     ]
   },
   {
@@ -168,17 +169,18 @@ export class PermisosService {
     return item ? item.defaultRoles.includes(roleId) : false;
   }
 
-  getDefaultRoute(): string {
+  getDefaultRoute(facturacionHabilitada = false): string {
     const roleId = this.getRoleId();
     if (roleId === 3) return '/ventas';
     if (roleId === 4) return '/panel/preparacion';
     if (roleId === 5) return '/panel/comandero';
+    if (roleId === 7) return facturacionHabilitada ? '/panel/facturacion' : '/panel/reportes';
 
     if (roleId === 6) {
       const permisos = this.getPermisos();
       if (permisos.length === 0) return '/login';
-      // Prioridad: primero pantallas con panel si existe dashboard, luego la primera en el catálogo
       for (const item of PERMISOS_FLAT) {
+        if (item.key === 'facturacion' && !facturacionHabilitada) continue;
         if (permisos.includes(item.key)) {
           return item.route;
         }
@@ -197,6 +199,9 @@ export class PermisosService {
     const roleId = this.getRoleId();
     if (roleId === 1 || roleId === 2 || roleId === 3) {
       return '/panel/dashboard';
+    }
+    if (roleId === 7) {
+      return '/panel/reportes';
     }
     if (roleId !== 6) {
       return null;
@@ -219,7 +224,7 @@ export class PermisosService {
 
   hasAnyPanelSidebarRoute(): boolean {
     const roleId = this.getRoleId();
-    if (roleId === 1 || roleId === 2 || roleId === 3) return true;
+    if (roleId === 1 || roleId === 2 || roleId === 3 || roleId === 7) return true;
     if (roleId !== 6) return false;
     const permisos = this.getPermisos();
     return PERMISOS_FLAT.some((p) => !FULLSCREEN_KEYS.has(p.key) && permisos.includes(p.key));

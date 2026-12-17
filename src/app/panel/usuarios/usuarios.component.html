@@ -76,7 +76,8 @@
                     'bg-info text-dark': usuario.idTipo === 3,
                     'bg-primary text-white': usuario.idTipo === 4,
                     'bg-success text-white': usuario.idTipo === 5,
-                    'badge-personalizado text-white': usuario.idTipo === 6
+                    'badge-personalizado text-white': usuario.idTipo === 6,
+                    'bg-dark text-white': usuario.idTipo === 7
                   }">
                   <i class="bi"
                     [ngClass]="{
@@ -85,7 +86,8 @@
                       'bi-cash-coin me-1': usuario.idTipo === 3,
                       'bi-fire me-1': usuario.idTipo === 4,
                       'bi-journal-check me-1': usuario.idTipo === 5,
-                      'bi-sliders me-1': usuario.idTipo === 6
+                      'bi-sliders me-1': usuario.idTipo === 6,
+                      'bi-calculator-fill me-1': usuario.idTipo === 7
                     }"></i>
                   {{ usuario.role?.nombre || 'Sin Rol' }}
                 </span>
@@ -252,6 +254,9 @@
                 </button>
                 <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill" (click)="aplicarPlantillaRol(2)" title="Preseleccionar accesos de Supervisor">
                   Base Supervisor
+                </button>
+                <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill" (click)="aplicarPlantillaRol(7)" title="Preseleccionar accesos de Contador">
+                  Base Contador
                 </button>
                 <button type="button" class="btn btn-xs btn-outline-primary rounded-pill" (click)="seleccionarTodosPermisos()">
                   Todo

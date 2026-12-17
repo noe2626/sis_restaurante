@@ -29,6 +29,7 @@ import { ReservacionesComponent } from './panel/reservaciones/reservaciones.comp
 import { ConfiguracionSistemaComponent } from './panel/configuracion-sistema/configuracion-sistema.component';
 import { ComanderoComponent } from './panel/comandas/comandero/comandero.component';
 import { CocinaComponent } from './panel/comandas/cocina/cocina.component';
+import { FacturacionComponent } from './panel/facturacion/facturacion.component';
 
 // Guards
 import { authGuard } from './guards/auth.guard';
@@ -50,17 +51,18 @@ const routes: Routes = [
       { path: 'inventarios', component: InventariosComponent, canActivate: [roleGuard], data: { roles: [1, 2], permiso: 'inventarios' } },
       { path: 'mermas', component: MermasComponent, canActivate: [roleGuard], data: { roles: [1, 2], permiso: 'mermas' } },
       { path: 'fabricaciones', component: FabricacionesComponent, canActivate: [roleGuard], data: { roles: [1, 2], permiso: 'fabricaciones' } },
-      { path: 'proveedores', component: ProveedoresComponent, canActivate: [roleGuard], data: { roles: [1, 2], permiso: 'proveedores' } },
-      { path: 'compras', component: ComprasComponent, canActivate: [roleGuard], data: { roles: [1, 2], permiso: 'compras' } },
-      { path: 'compras/editar', component: EditarCompraComponent, canActivate: [roleGuard], data: { roles: [1, 2], permiso: 'compras' } },
-      { path: 'ventas', component: VentasListaComponent, canActivate: [roleGuard], data: { roles: [1, 2], permiso: 'ventas' } },
-      { path: 'ventas/nueva', component: NuevaVentaComponent, canActivate: [roleGuard], data: { roles: [1, 2], permiso: 'ventas' } },
-      { path: 'clientes', component: ClientesComponent, canActivate: [roleGuard], data: { roles: [1, 2, 3], permiso: 'clientes' } },
+      { path: 'proveedores', component: ProveedoresComponent, canActivate: [roleGuard], data: { roles: [1, 2, 7], permiso: 'proveedores' } },
+      { path: 'compras', component: ComprasComponent, canActivate: [roleGuard], data: { roles: [1, 2, 7], permiso: 'compras' } },
+      { path: 'compras/editar', component: EditarCompraComponent, canActivate: [roleGuard], data: { roles: [1, 2, 7], permiso: 'compras' } },
+      { path: 'ventas', component: VentasListaComponent, canActivate: [roleGuard], data: { roles: [1, 2, 7], permiso: 'ventas' } },
+      { path: 'ventas/nueva', component: NuevaVentaComponent, canActivate: [roleGuard], data: { roles: [1, 2, 7], permiso: 'ventas' } },
+      { path: 'clientes', component: ClientesComponent, canActivate: [roleGuard], data: { roles: [1, 2, 3, 7], permiso: 'clientes' } },
       { path: 'promociones', component: PromocionesComponent, canActivate: [roleGuard], data: { roles: [1, 2], permiso: 'promociones' } },
       { path: 'precios-cliente', component: PreciosClienteComponent, canActivate: [roleGuard], data: { roles: [1, 2], permiso: 'precios-cliente' } },
       { path: 'canales-venta', component: CanalesVentaComponent, canActivate: [roleGuard], data: { roles: [1], permiso: 'canales-venta' } },
       { path: 'configuracion', component: ConfiguracionSistemaComponent, canActivate: [roleGuard], data: { roles: [1], permiso: 'configuracion' } },
-      { path: 'reportes', component: ReportesComponent, canActivate: [roleGuard], data: { roles: [1, 2], permiso: 'reportes' } },
+      { path: 'reportes', component: ReportesComponent, canActivate: [roleGuard], data: { roles: [1, 2, 7], permiso: 'reportes' } },
+      { path: 'facturacion', component: FacturacionComponent, canActivate: [roleGuard], data: { roles: [1, 7], permiso: 'facturacion', requireFacturacion: true } },
       { path: 'usuarios', component: UsuariosComponent, canActivate: [roleGuard], data: { roles: [1], permiso: 'usuarios' } },
       { path: 'sucursales', component: SucursalesAdminComponent, canActivate: [roleGuard], data: { roles: [1], permiso: 'sucursales' } },
       { path: 'cajas', component: CajasAdminComponent, canActivate: [roleGuard], data: { roles: [1], permiso: 'cajas' } },

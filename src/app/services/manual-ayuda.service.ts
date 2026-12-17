@@ -9,6 +9,7 @@ import {
   TourDefinition
 } from '../data/manual-data';
 import { PermisosService } from './permisos.service';
+import { ConfiguracionSistemaService } from './configuracion-sistema.service';
 
 export interface ActiveTourState {
   tour: TourDefinition;
@@ -38,6 +39,7 @@ export class ManualAyudaService {
   constructor(
     private router: Router,
     private permisosService: PermisosService,
+    private configService: ConfiguracionSistemaService,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {}
 
@@ -47,6 +49,15 @@ export class ManualAyudaService {
 
   puedeVerSeccion(sec: ManualSection): boolean {
     if (!sec.permisoKey) return true;
+    if (sec.permisoKey === 'facturacion') {
+      const factActiva = !!this.configService.getConfigSync().facturacion_habilitada;
+      // Admin puede consultar la guía de configuración incluso antes de activar;
+      // otros perfiles (Contador/Personalizado) solo la ven cuando Facturación está activa.
+      if (!factActiva && !this.permisosService.canAccess('configuracion')) {
+        return false;
+      }
+      return this.permisosService.canAccess('facturacion') || this.permisosService.canAccess('configuracion');
+    }
     const extras = SECTION_EXTRA_PERMS[sec.id];
     if (extras && extras.length > 0) {
       return extras.some((k) => this.permisosService.canAccess(k));
@@ -59,6 +70,9 @@ export class ManualAyudaService {
     const tour = TOURS_GUIADOS[tourId];
     if (!tour) return false;
     if (!tour.permisoKey) return true;
+    if (tour.permisoKey === 'facturacion' && !this.configService.getConfigSync().facturacion_habilitada) {
+      return false;
+    }
     return this.permisosService.canAccess(tour.permisoKey);
   }
 

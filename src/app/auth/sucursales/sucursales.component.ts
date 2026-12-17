@@ -3,6 +3,7 @@ import { PLATFORM_ID, Inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { SucursalesService } from '../../services/sucursales.service';
 import { PermisosService } from '../../services/permisos.service';
+import { ConfiguracionSistemaService } from '../../services/configuracion-sistema.service';
 import { Router } from '@angular/router';
 import CryptoJS from 'crypto-js';
 import { environment } from '../../../environments/environment';
@@ -19,9 +20,10 @@ export class SucursalesComponent implements OnInit{
 
   constructor(
     @Inject(PLATFORM_ID) private platformId: Object,
-    private router: Router, 
+    private router: Router,
     private sucursalesService: SucursalesService,
-    private permisosService: PermisosService){}
+    private permisosService: PermisosService,
+    private configService: ConfiguracionSistemaService){}
 
   ngOnInit(): void {
     document.getElementById('btnModalSuc')?.click();
@@ -60,7 +62,8 @@ export class SucursalesComponent implements OnInit{
     const modal = bootstrap.Modal.getInstance(modalElement);
     modal.hide();
 
-    const destino = this.permisosService.getDefaultRoute();
+    const factHabilitada = !!this.configService.getConfigSync().facturacion_habilitada;
+    const destino = this.permisosService.getDefaultRoute(factHabilitada);
     this.router.navigate([destino]);
   }
 

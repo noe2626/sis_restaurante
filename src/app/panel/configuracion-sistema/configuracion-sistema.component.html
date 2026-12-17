@@ -22,6 +22,12 @@
       </button>
       <button type="button"
               class="cfg-tab-btn"
+              [class.active]="tabActiva === 'facturacion'"
+              (click)="cambiarTab('facturacion')">
+        <i class="bi bi-file-earmark-text-fill me-1"></i>Facturación CFDI
+      </button>
+      <button type="button"
+              class="cfg-tab-btn"
               [class.active]="tabActiva === 'respaldos'"
               (click)="cambiarTab('respaldos')">
         <i class="bi bi-database-fill-gear me-1"></i>Respaldos y BD
@@ -901,5 +907,159 @@
         </div>
       </div>
     </div>
+  </ng-container>
+
+  <!-- ====================================================================== -->
+  <!-- PESTAÑA: FACTURACIÓN CFDI 4.0 (FACTURAMA API WEB)                      -->
+  <!-- ====================================================================== -->
+  <ng-container *ngIf="tabActiva === 'facturacion'">
+    <div *ngIf="cargandoFacturacion" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <div class="small text-muted mt-2">Cargando configuración de facturación...</div>
+    </div>
+
+    <form *ngIf="!cargandoFacturacion" [formGroup]="formFacturacion" (ngSubmit)="guardarConfigFacturacion()">
+      <div class="row g-4">
+        <div class="col-12 col-lg-8">
+          <div class="pcx-card p-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+              <div>
+                <h6 class="fw-bold text-dark text-uppercase small mb-1">
+                  <i class="bi bi-file-earmark-text-fill text-primary me-2"></i>Conexión con Facturama (CFDI 4.0)
+                </h6>
+                <div class="small text-muted">
+                  El menú de <strong>Facturación</strong> y los botones de timbrado en Ventas/POS solo aparecerán cuando esta integración esté activa.
+                </div>
+              </div>
+              <span class="badge rounded-pill px-3 py-2 fw-semibold"
+                    [ngClass]="facturacionHabilitadaActual ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'">
+                <i class="bi me-1" [ngClass]="facturacionHabilitadaActual ? 'bi-check-circle-fill' : 'bi-dash-circle'"></i>
+                {{ facturacionHabilitadaActual ? 'Módulo Habilitado' : 'Módulo Oculto' }}
+              </span>
+            </div>
+
+            <!-- Switch Activar -->
+            <div class="p-3 rounded-3 border bg-light mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input cursor-pointer" type="checkbox" role="switch"
+                       id="switchFacturacionActiva" formControlName="facturacion_activa">
+                <label class="form-check-label fw-bold text-dark cursor-pointer" for="switchFacturacionActiva">
+                  Habilitar Facturación CFDI 4.0 en el sistema
+                </label>
+              </div>
+              <span class="badge rounded-pill px-2.5 py-1"
+                    [ngClass]="formFacturacion.get('facturacion_ambiente')?.value === 'produccion' ? 'bg-success text-white' : 'bg-warning text-dark'">
+                {{ formFacturacion.get('facturacion_ambiente')?.value === 'produccion' ? 'PRODUCCIÓN (SAT Real)' : 'SANDBOX (Pruebas sin costo)' }}
+              </span>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label class="form-label small fw-bold text-dark">Proveedor de Timbrado</label>
+                <select class="form-select" formControlName="facturacion_proveedor">
+                  <option value="facturama_web">Facturama — API Web (Cuenta propia del negocio)</option>
+                </select>
+              </div>
+
+              <div class="col-12 col-md-6">
+                <label class="form-label small fw-bold text-dark">Ambiente *</label>
+                <select class="form-select" formControlName="facturacion_ambiente">
+                  <option value="sandbox">Pruebas (Sandbox — apisandbox.facturama.mx)</option>
+                  <option value="produccion">Producción (Timbrado Oficial — api.facturama.mx)</option>
+                </select>
+              </div>
+
+              <div class="col-12 col-md-6">
+                <label class="form-label small fw-bold text-dark">Usuario de Facturama *</label>
+                <input type="text" class="form-control" formControlName="facturacion_usuario"
+                       placeholder="Usuario de tu cuenta Facturama">
+              </div>
+
+              <div class="col-12 col-md-6">
+                <label class="form-label small fw-bold text-dark">
+                  Contraseña de Facturama *
+                  <span *ngIf="tienePasswordFacturacion" class="badge bg-success-subtle text-success ms-1">Guardada</span>
+                </label>
+                <input type="password" class="form-control" formControlName="facturacion_password"
+                       [placeholder]="tienePasswordFacturacion ? '•••••••• (dejar vacío para conservar actual)' : 'Contraseña de Facturama'">
+                <div class="form-text">Se almacena cifrada en la base de datos local.</div>
+              </div>
+
+              <div class="col-12 col-md-4">
+                <label class="form-label small fw-bold text-dark">C.P. de Expedición *</label>
+                <input type="text" class="form-control" formControlName="facturacion_cp_expedicion"
+                       maxlength="5" placeholder="Ej. 64000">
+                <div class="form-text">Código postal fiscal de tu negocio (5 dígitos).</div>
+              </div>
+
+              <div class="col-12 col-md-4">
+                <label class="form-label small fw-bold text-dark">Serie (Opcional)</label>
+                <input type="text" class="form-control text-uppercase" formControlName="facturacion_serie"
+                       maxlength="25" placeholder="Ej. F o POS">
+              </div>
+
+              <div class="col-12 col-md-4">
+                <label class="form-label small fw-bold text-dark">Régimen Emisor (Ref.)</label>
+                <select class="form-select" formControlName="facturacion_regimen_emisor">
+                  <option value="">-- Seleccionar --</option>
+                  <option *ngFor="let r of regimenesFiscales" [value]="r.clave">{{ r.descripcion }}</option>
+                </select>
+              </div>
+
+              <div class="col-12">
+                <label class="form-label small fw-bold text-dark">Razón Social del Emisor (Referencia)</label>
+                <input type="text" class="form-control text-uppercase" formControlName="facturacion_razon_social"
+                       placeholder="Ej. RESTAURANTE EL BUEN SABOR">
+              </div>
+            </div>
+
+            <!-- Resultado prueba de conexión -->
+            <div *ngIf="resultadoPruebaFact" class="alert mt-3 mb-0 py-2 px-3 small d-flex align-items-center gap-2"
+                 [ngClass]="resultadoPruebaFact.ok ? 'alert-success' : 'alert-danger'">
+              <i class="bi fs-5" [ngClass]="resultadoPruebaFact.ok ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'"></i>
+              <span>{{ resultadoPruebaFact.message }}</span>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-end gap-2 mt-4 pt-3 border-top">
+              <button type="button" class="pcx-btn pcx-btn-outline"
+                      (click)="probarConexionFacturacion()" [disabled]="probandoFacturacion">
+                <span *ngIf="probandoFacturacion" class="spinner-border spinner-border-sm"></span>
+                <i *ngIf="!probandoFacturacion" class="bi bi-plug-fill"></i>
+                {{ probandoFacturacion ? 'Probando...' : 'Probar Conexión' }}
+              </button>
+              <button type="submit" class="pcx-btn pcx-btn-primary" [disabled]="guardandoFacturacion">
+                <span *ngIf="guardandoFacturacion" class="spinner-border spinner-border-sm"></span>
+                <i *ngIf="!guardandoFacturacion" class="bi bi-check-circle-fill"></i>
+                {{ guardandoFacturacion ? 'Guardando...' : 'Guardar Configuración CFDI' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Columna derecha: Guía rápida Facturama -->
+        <div class="col-12 col-lg-4">
+          <div class="pcx-card p-4 h-100">
+            <h6 class="fw-bold text-dark text-uppercase small mb-3 pb-2 border-bottom">
+              <i class="bi bi-lightning-charge-fill text-warning me-2"></i>Guía rápida (3 pasos)
+            </h6>
+            <ol class="small text-secondary ps-3 mb-3 d-flex flex-column gap-2">
+              <li>
+                <strong>Crea tu cuenta en Facturama</strong> (puedes probar gratis en <code>sandbox.facturama.mx</code> antes de contratar el Módulo API + Folios de API).
+              </li>
+              <li>
+                <strong>Carga tu CSD (.cer y .key) y sucursal</strong> directamente dentro del portal de Facturama en <em>Perfil Fiscal</em>.
+              </li>
+              <li>
+                <strong>Captura aquí tu usuario, contraseña y C.P.</strong>, presiona <em>Probar Conexión</em> y guarda con el interruptor activo.
+              </li>
+            </ol>
+            <div class="alert alert-info border-0 small mb-0 rounded-3">
+              <i class="bi bi-shield-check me-1"></i>
+              <strong>Seguridad:</strong> tus sellos del SAT nunca salen de Facturama y la contraseña de conexión queda cifrada en tu base de datos.
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
   </ng-container>
 </div>

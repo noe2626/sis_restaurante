@@ -3,11 +3,13 @@ import { Router, CanActivateFn } from '@angular/router';
 import { isPlatformBrowser } from '@angular/common';
 import Swal from 'sweetalert2';
 import { PermisosService } from '../services/permisos.service';
+import { ConfiguracionSistemaService } from '../services/configuracion-sistema.service';
 
 export const roleGuard: CanActivateFn = (route, state) => {
   const router = inject(Router);
   const platformId = inject(PLATFORM_ID);
   const permisosService = inject(PermisosService);
+  const configService = inject(ConfiguracionSistemaService);
 
   if (!isPlatformBrowser(platformId)) {
     return true;
@@ -16,6 +18,23 @@ export const roleGuard: CanActivateFn = (route, state) => {
   const roleId = permisosService.getRoleId();
   if (!roleId) {
     router.navigate(['/login']);
+    return false;
+  }
+
+  const facturacionHabilitada = !!configService.getConfigSync().facturacion_habilitada;
+
+  // Bloquear acceso directo por URL a Facturación si Facturama no está configurado/activo
+  if (route.data?.['requireFacturacion'] && !facturacionHabilitada) {
+    const destino = permisosService.getDefaultRoute(false);
+    Swal.fire({
+      icon: 'info',
+      title: 'Facturación no habilitada',
+      text: 'Para usar el módulo de Facturación primero configura y activa tu cuenta de Facturama en Configuración del Sistema.',
+      confirmButtonColor: '#0b1e3d'
+    });
+    if (state.url !== destino) {
+      router.navigate([destino]);
+    }
     return false;
   }
 
@@ -30,7 +49,7 @@ export const roleGuard: CanActivateFn = (route, state) => {
     return true;
   }
 
-  const destino = permisosService.getDefaultRoute();
+  const destino = permisosService.getDefaultRoute(facturacionHabilitada);
 
   Swal.fire({
     icon: 'error',

@@ -245,11 +245,15 @@ export const MANUAL_SECTIONS: ManualSection[] = [
     route: '/panel/clientes',
     routePrefixes: ['/panel/clientes'],
     permisoKey: 'clientes',
-    summary: 'Registra clientes frecuentes, administra límites de crédito y lleva control de adeudos y abonos.',
+    summary: 'Registra clientes frecuentes, administra límites de crédito, adeudos, abonos y sus datos fiscales CFDI 4.0.',
     steps: [
       {
         title: 'Registra un nuevo cliente',
         detail: 'Haz clic en Nuevo Cliente e ingresa nombre, teléfono, correo y, si aplica, su límite de crédito autorizado.'
+      },
+      {
+        title: 'Captura Datos Fiscales CFDI 4.0 (opcional)',
+        detail: 'Puedes guardar RFC, Razón Social, Código Postal fiscal, Régimen Fiscal y Uso de CFDI para que al facturar sus ventas se precarguen automáticamente.'
       },
       {
         title: 'Asocia precios especiales',
@@ -263,7 +267,67 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       }
     ],
     faqs: [],
-    keywords: ['clientes', 'credito', 'adeudo', 'limite', 'publico general']
+    keywords: ['clientes', 'credito', 'adeudo', 'limite', 'publico general', 'rfc', 'datos fiscales', 'cfdi']
+  },
+  {
+    id: 'facturacion',
+    category: 'Ventas y Caja',
+    categoryIcon: 'bi-cart-fill',
+    title: 'Facturación Electrónica CFDI 4.0',
+    icon: 'bi-file-earmark-text-fill',
+    iconColor: '#16a34a',
+    route: '/panel/facturacion',
+    routePrefixes: ['/panel/facturacion'],
+    permisoKey: 'facturacion',
+    summary: 'Emite CFDIs 4.0 individuales y Facturas Globales ante el SAT con tu cuenta de Facturama (API Web), descarga PDF/XML, envía por correo y cancela comprobantes.',
+    steps: [
+      {
+        title: '1. Configura y activa tu cuenta de Facturama',
+        detail: 'En Configuración del Sistema → pestaña "Facturación CFDI", elige Sandbox (pruebas) o Producción, captura tu usuario, contraseña y Código Postal de expedición (5 dígitos), presiona "Probar Conexión", activa el interruptor y guarda.'
+      },
+      {
+        title: '2. Factura ventas individuales',
+        detail: 'Desde "Historial de Ventas" o justo al finalizar el cobro en POS, pulsa "Facturar". Verifica o captura RFC, Razón Social (sin régimen societario), C.P., Régimen Fiscal y Uso de CFDI del cliente y haz clic en "Timbrar CFDI 4.0".'
+      },
+      {
+        title: '3. Emite Facturas Globales (Público en General)',
+        detail: 'Dentro del módulo Facturación pulsa "Nueva Factura Global", elige sucursal y rango de fechas, busca las ventas completadas pendientes de facturar, selecciona periodicidad/mes/año y forma de pago predominante y timbra.'
+      },
+      {
+        title: '4. Descarga PDF/XML, envía correo o cancela ante el SAT',
+        detail: 'En el historial de Facturación puedes copiar el UUID, descargar PDF y XML, reenviar el comprobante al correo del cliente o cancelar con el motivo SAT (01 a 04, incluyendo UUID sustituto si es motivo 01).'
+      }
+    ],
+    tips: [
+      {
+        type: 'info',
+        text: 'El menú Facturación y los botones de facturar en Ventas y POS permanecen ocultos hasta que habilites tu cuenta de Facturama en Configuración del Sistema.'
+      },
+      {
+        type: 'tip',
+        text: 'En Productos puedes ajustar la Clave SAT (por defecto 90101501 - Servicios de restaurantes), Clave Unidad SAT y Objeto de Impuesto si algún artículo requiere una clave específica.'
+      },
+      {
+        type: 'warning',
+        text: 'Antes de timbrar, asegúrate de haber subido tus Sellos Digitales (CSD) y dado de alta tu Lugar de Expedición (mismo Código Postal) dentro de tu portal de Facturama.'
+      }
+    ],
+    faqs: [
+      {
+        question: '¿Por qué me aparece el error "ExpeditionPlace debe existir en tu Perfil Fiscal"?',
+        answer: 'Significa que el Código Postal de expedición capturado en POSComandex no coincide con ningún Lugar de Expedición registrado en tu cuenta de Facturama. Regístralo en Facturama → Perfil Fiscal → Lugares de Expedición o captura el mismo C.P. en POSComandex.'
+      },
+      {
+        question: '¿Quién puede acceder al módulo de Facturación?',
+        answer: 'Los usuarios con rol Administrador, el nuevo rol Contador y usuarios Personalizados a los que se les habilite el permiso "Facturación" (siempre que Facturama esté activo).'
+      },
+      {
+        question: '¿Si cancelo un CFDI puedo volver a facturar esa venta?',
+        answer: 'Sí. Al cancelarse el comprobante ante el SAT desde el módulo de Facturación, las ventas asociadas se liberan automáticamente para poder refacturarlas.'
+      }
+    ],
+    keywords: ['facturacion', 'factura', 'cfdi', 'sat', 'facturama', 'timbrar', 'xml', 'pdf', 'global', 'uuid', 'cancelar cfdi', 'rfc', 'contador', 'csd'],
+    tourId: 'facturacion'
   },
   {
     id: 'comandero',
@@ -583,11 +647,11 @@ export const MANUAL_SECTIONS: ManualSection[] = [
     steps: [
       {
         title: 'Roles estándar disponibles',
-        detail: 'Administrador (acceso total), Supervisor (gestión operativa de sus sucursales), Cajero (POS, clientes y comandas), Preparación (solo su estación KDS) y Mesero (solo Comandero).'
+        detail: 'Administrador (acceso total), Supervisor (gestión operativa de sus sucursales), Cajero (POS, clientes y comandas), Preparación (solo su estación KDS), Mesero (solo Comandero) y Contador (Facturación, Ventas, Compras, Clientes, Proveedores y Reportes de sus sucursales).'
       },
       {
         title: 'Rol Personalizado (a la medida)',
-        detail: 'Al elegir "Personalizado", selecciona exactamente qué pantallas y menús puede ver ese usuario. Puedes usar los atajos "Base Cajero" o "Base Supervisor" como punto de partida.'
+        detail: 'Al elegir "Personalizado", selecciona exactamente qué pantallas y menús puede ver ese usuario. Puedes usar los atajos "Base Cajero", "Base Supervisor" o "Base Contador" como punto de partida.'
       },
       {
         title: 'Asigna sucursales y estatus',
@@ -601,7 +665,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       }
     ],
     faqs: [],
-    keywords: ['usuarios', 'roles', 'permisos', 'personalizado', 'mesero', 'cajero', 'cocina', 'supervisor', 'contrasena']
+    keywords: ['usuarios', 'roles', 'permisos', 'personalizado', 'mesero', 'cajero', 'cocina', 'supervisor', 'contador', 'contabilidad', 'contrasena']
   },
   {
     id: 'configuracion',
@@ -620,12 +684,20 @@ export const MANUAL_SECTIONS: ManualSection[] = [
         detail: 'Configura nombre comercial, RFC, logotipo (archivo o URL), ancho del ticket térmico (58mm/80mm), pie de ticket, tiempo de aviso de reservaciones e intervalo de actualización.'
       },
       {
+        title: 'Pestaña Facturación CFDI (Facturama)',
+        detail: 'Configura tus credenciales de Facturama API Web (Sandbox o Producción), Código Postal de expedición y serie, prueba la conexión y activa/desactiva el módulo de Facturación.'
+      },
+      {
         title: 'Pestaña Respaldos y BD — Exportar',
         detail: 'Descarga un Respaldo Completo (.zip con base de datos + imágenes/logos) o Solo Base de Datos (.sql) para guardarlo en USB o en la nube.'
       },
       {
         title: 'Pestaña Respaldos y BD — Importar / Restaurar',
         detail: 'Sube un respaldo .zip o .sql y confirma con tu contraseña. El sistema valida el archivo, guarda un respaldo preventivo automático antes de sobrescribir y aplica rollback si algo falla.'
+      },
+      {
+        title: 'Pestaña Acerca de y Licencia',
+        detail: 'Consulta versión, modo de operación, espacio usado por la base de datos/archivos y vigencia de tu licencia, o aplica una nueva clave de activación.'
       }
     ],
     tips: [
@@ -644,7 +716,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
         answer: 'No. Primero se valida que el archivo pertenezca a POSComandex, luego se crea un respaldo preventivo automático en el servidor y, si falla la restauración, el sistema revierte automáticamente al estado anterior.'
       }
     ],
-    keywords: ['configuracion', 'logo', 'ticket', 'respaldo', 'backup', 'exportar', 'importar', 'restaurar', 'zip', 'sql', 'base de datos', 'sucursales', 'cajas', 'canales'],
+    keywords: ['configuracion', 'logo', 'ticket', 'facturacion', 'facturama', 'cfdi', 'licencia', 'acerca de', 'respaldo', 'backup', 'exportar', 'importar', 'restaurar', 'zip', 'sql', 'base de datos', 'sucursales', 'cajas', 'canales'],
     tourId: 'configuracion'
   }
 ];
@@ -792,6 +864,32 @@ export const TOURS_GUIADOS: Record<string, TourDefinition> = {
       }
     ]
   },
+  facturacion: {
+    id: 'facturacion',
+    title: 'Recorrido de Facturación CFDI 4.0',
+    route: '/panel/facturacion',
+    permisoKey: 'facturacion',
+    steps: [
+      {
+        selector: '.pcx-page-actions',
+        title: 'Actualizar y Nueva Factura Global',
+        description: 'Desde aquí refrescas tu listado de comprobantes o abres el asistente para emitir una Factura Global agrupando ventas completadas pendientes.',
+        placement: 'bottom'
+      },
+      {
+        selector: '.fact-kpi-card',
+        title: 'Indicadores de facturación',
+        description: 'Resume al instante cuántos CFDIs están timbrados, el monto total facturado y los comprobantes cancelados en el periodo filtrado.',
+        placement: 'bottom'
+      },
+      {
+        selector: '.pcx-card table',
+        title: 'Historial de comprobantes CFDI',
+        description: 'Copia el UUID con un clic, descarga PDF y XML, envía por correo electrónico al cliente o solicita la cancelación SAT.',
+        placement: 'top'
+      }
+    ]
+  },
   configuracion: {
     id: 'configuracion',
     title: 'Recorrido de Configuración y Respaldos',
@@ -800,8 +898,8 @@ export const TOURS_GUIADOS: Record<string, TourDefinition> = {
     steps: [
       {
         selector: '.cfg-tabs-pill',
-        title: 'General y Respaldos de BD',
-        description: 'Alterna entre la configuración visual/operativa del negocio y la pestaña "Respaldos y BD" para exportar o restaurar copias de seguridad (.zip / .sql).',
+        title: 'General, Facturación, Respaldos y Acerca de',
+        description: 'Alterna entre la configuración general, las credenciales de Facturación CFDI (Facturama), los Respaldos de BD (.zip / .sql) y la información de licencia en Acerca de.',
         placement: 'bottom'
       },
       {

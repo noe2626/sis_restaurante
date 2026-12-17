@@ -140,7 +140,7 @@
 
 <!-- Modal para Crear/Editar Cliente -->
 <div class="modal fade" id="clientesModal" tabindex="-1" aria-labelledby="clientesModalLabel" aria-hidden="true" data-bs-backdrop="static">
-  <div class="modal-dialog modal-dialog-centered">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header pcx-modal-header">
         <h5 class="modal-title" id="clientesModalLabel">
@@ -152,56 +152,93 @@
 
       <form [formGroup]="formCli">
         <div class="modal-body p-4 bg-light">
-          
-          <!-- Nombre -->
-          <div class="mb-3">
-            <label class="form-label fw-semibold text-secondary">Nombre Completo</label>
-            <div class="input-group shadow-sm rounded-3 ">
-              <span class="input-group-text bg-white border-0"><i class="bi bi-person text-muted"></i></span>
-              <input type="text" formControlName="nombre" class="form-control border-0 py-2" placeholder="Ej. Juan Pérez">
+          <div class="row g-3">
+            <!-- Columna Izquierda: Contacto y Crédito -->
+            <div class="col-12 col-md-6">
+              <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
+                <div class="small fw-bold text-uppercase text-secondary mb-3 pb-2 border-bottom" style="letter-spacing: 0.04em; font-size: 0.72rem;">
+                  <i class="bi bi-person-lines-fill me-1 text-primary"></i> Datos de Contacto
+                </div>
+
+                <!-- Nombre -->
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold text-secondary mb-1">Nombre Completo *</label>
+                  <input type="text" formControlName="nombre" class="form-control" placeholder="Ej. Juan Pérez">
+                  <div *ngIf="formCli.get('nombre')?.touched && formCli.get('nombre')?.invalid" class="text-danger small mt-1">
+                    El nombre es obligatorio.
+                  </div>
+                </div>
+
+                <!-- Email -->
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold text-secondary mb-1">Correo Electrónico *</label>
+                  <input type="email" formControlName="email" class="form-control" placeholder="nombre@correo.com">
+                  <div *ngIf="formCli.get('email')?.touched && formCli.get('email')?.invalid" class="text-danger small mt-1">
+                    <span *ngIf="formCli.get('email')?.errors?.['required']">El correo es obligatorio.</span>
+                    <span *ngIf="formCli.get('email')?.errors?.['email']">Ingrese un correo válido.</span>
+                  </div>
+                </div>
+
+                <!-- Teléfono -->
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold text-secondary mb-1">Teléfono *</label>
+                  <input type="text" formControlName="telefono" class="form-control" placeholder="Ej. 5512345678">
+                  <div *ngIf="formCli.get('telefono')?.touched && formCli.get('telefono')?.invalid" class="text-danger small mt-1">
+                    El teléfono es obligatorio.
+                  </div>
+                </div>
+
+                <!-- Límite de Crédito (Ocultar para Público General) -->
+                <div class="mb-0" *ngIf="formCli.get('id')?.value !== 1">
+                  <label class="form-label small fw-semibold text-secondary mb-1">Límite de Crédito ($)</label>
+                  <input type="number" formControlName="limite_credito" class="form-control" placeholder="0.00" min="0">
+                  <div *ngIf="formCli.get('limite_credito')?.touched && formCli.get('limite_credito')?.invalid" class="text-danger small mt-1">
+                    El límite de crédito debe ser mayor o igual a cero.
+                  </div>
+                </div>
+              </div>
             </div>
-            <div *ngIf="formCli.get('nombre')?.touched && formCli.get('nombre')?.invalid" class="text-danger small mt-1">
-              El nombre es obligatorio.
+
+            <!-- Columna Derecha: Datos Fiscales CFDI 4.0 (Opcionales) -->
+            <div class="col-12 col-md-6">
+              <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
+                <div class="small fw-bold text-uppercase text-secondary mb-3 pb-2 border-bottom" style="letter-spacing: 0.04em; font-size: 0.72rem;">
+                  <i class="bi bi-file-earmark-text-fill me-1 text-primary"></i> Datos Fiscales CFDI 4.0 (Opcional)
+                </div>
+
+                <div class="row g-2 mb-3">
+                  <div class="col-7">
+                    <label class="form-label small fw-semibold text-secondary mb-1">RFC</label>
+                    <input type="text" formControlName="rfc" maxlength="13" class="form-control text-uppercase" placeholder="Ej. XAXX010101000">
+                  </div>
+                  <div class="col-5">
+                    <label class="form-label small fw-semibold text-secondary mb-1">C.P. Fiscal</label>
+                    <input type="text" formControlName="codigo_postal" maxlength="5" class="form-control" placeholder="Ej. 64000">
+                  </div>
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold text-secondary mb-1">Razón Social (exacta constancia SAT)</label>
+                  <input type="text" formControlName="razon_social" class="form-control text-uppercase" placeholder="Sin régimen societario (S.A. de C.V.)">
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold text-secondary mb-1">Régimen Fiscal</label>
+                  <select class="form-select" formControlName="regimen_fiscal">
+                    <option value="">-- Seleccionar régimen --</option>
+                    <option *ngFor="let r of regimenesFiscales" [value]="r.clave">{{ r.descripcion }}</option>
+                  </select>
+                </div>
+
+                <div class="mb-0">
+                  <label class="form-label small fw-semibold text-secondary mb-1">Uso de CFDI predeterminado</label>
+                  <select class="form-select" formControlName="uso_cfdi">
+                    <option *ngFor="let u of usosCfdi" [value]="u.clave">{{ u.descripcion }}</option>
+                  </select>
+                </div>
+              </div>
             </div>
           </div>
-
-          <!-- Email -->
-          <div class="mb-3">
-            <label class="form-label fw-semibold text-secondary">Correo Electrónico</label>
-            <div class="input-group shadow-sm rounded-3 ">
-              <span class="input-group-text bg-white border-0"><i class="bi bi-envelope text-muted"></i></span>
-              <input type="email" formControlName="email" class="form-control border-0 py-2" placeholder="nombre@correo.com">
-            </div>
-            <div *ngIf="formCli.get('email')?.touched && formCli.get('email')?.invalid" class="text-danger small mt-1">
-              <span *ngIf="formCli.get('email')?.errors?.['required']">El correo es obligatorio.</span>
-              <span *ngIf="formCli.get('email')?.errors?.['email']">Ingrese un correo válido.</span>
-            </div>
-          </div>
-
-          <!-- Teléfono -->
-          <div class="mb-3">
-            <label class="form-label fw-semibold text-secondary">Teléfono</label>
-            <div class="input-group shadow-sm rounded-3 ">
-              <span class="input-group-text bg-white border-0"><i class="bi bi-telephone text-muted"></i></span>
-              <input type="text" formControlName="telefono" class="form-control border-0 py-2" placeholder="Ej. 5512345678">
-            </div>
-            <div *ngIf="formCli.get('telefono')?.touched && formCli.get('telefono')?.invalid" class="text-danger small mt-1">
-              El teléfono es obligatorio.
-            </div>
-          </div>
-
-          <!-- Límite de Crédito (Ocultar para Público General) -->
-          <div class="mb-3" *ngIf="formCli.get('id')?.value !== 1">
-            <label class="form-label fw-semibold text-secondary">Límite de Crédito</label>
-            <div class="input-group shadow-sm rounded-3">
-              <span class="input-group-text bg-white border-0"><i class="bi bi-wallet2 text-muted"></i></span>
-              <input type="number" formControlName="limite_credito" class="form-control border-0 py-2" placeholder="0.00" min="0">
-            </div>
-            <div *ngIf="formCli.get('limite_credito')?.touched && formCli.get('limite_credito')?.invalid" class="text-danger small mt-1">
-              El límite de crédito debe ser mayor o igual a cero.
-            </div>
-          </div>
-
         </div>
         <div class="modal-footer justify-content-end gap-2">
           <button type="button" class="pcx-btn pcx-btn-outline" data-bs-dismiss="modal">Cancelar</button>

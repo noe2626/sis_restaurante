@@ -71,6 +71,13 @@
                   <i class="bi bi-fire me-1"></i>{{ getComandaEstatusLabel(element.comanda_estatus) }}
                 </span>
               </div>
+              <div *ngIf="facturacionHabilitada && element.facturada" class="mt-1">
+                <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 0.68rem; cursor: pointer;"
+                      (click)="descargarCfdi(element.factura_id, element.factura_uuid, 'pdf')"
+                      [title]="'CFDI Timbrado (' + (element.factura_uuid || 'Ver PDF') + ')'">
+                  <i class="bi bi-patch-check-fill me-1"></i>{{ element.factura_tipo === 'global' ? 'CFDI Global' : 'Facturada' }}
+                </span>
+              </div>
             </td>
           </ng-container>
 
@@ -107,6 +114,24 @@
                 </button>
                 <button class="pcx-action-btn pcx-action-success" *ngIf="element.estatus_raw == 3" (click)="liquidarCreditoVenta(element)" title="Liquidar Crédito Completo">
                   <i class="bi bi-check2-all"></i>
+                </button>
+                <button class="pcx-action-btn pcx-action-success"
+                        *ngIf="facturacionHabilitada && (element.estatus_raw == 1 || element.estatus_raw == 3) && !element.facturada"
+                        (click)="abrirModalFacturar(element)"
+                        title="Facturar Venta (CFDI 4.0)">
+                  <i class="bi bi-file-earmark-text-fill"></i>
+                </button>
+                <button class="pcx-action-btn pcx-action-edit"
+                        *ngIf="facturacionHabilitada && element.facturada && element.factura_id"
+                        (click)="descargarCfdi(element.factura_id, element.factura_uuid, 'pdf')"
+                        title="Descargar PDF del CFDI">
+                  <i class="bi bi-file-earmark-pdf-fill"></i>
+                </button>
+                <button class="pcx-action-btn pcx-action-view"
+                        *ngIf="facturacionHabilitada && element.facturada && element.factura_id"
+                        (click)="descargarCfdi(element.factura_id, element.factura_uuid, 'xml')"
+                        title="Descargar XML del CFDI">
+                  <i class="bi bi-filetype-xml"></i>
                 </button>
                 <button class="pcx-action-btn pcx-action-delete" *ngIf="element.estatus_raw == 1 || element.estatus_raw == 2 || element.estatus_raw == 3" (click)="cancelarVenta(element.id)" title="Cancelar Venta">
                   <i class="bi bi-x-circle-fill"></i>
@@ -355,6 +380,21 @@
                 (click)="imprimirTicketCanal(ventaSeleccionada)">
           <i class="bi bi-receipt"></i> Ticket Canal
         </button>
+        <button type="button" class="pcx-btn pcx-btn-success"
+                *ngIf="facturacionHabilitada && ventaSeleccionada && (ventaSeleccionada.estatus == 1 || ventaSeleccionada.estatus == 3) && !ventaSeleccionada.facturada"
+                (click)="abrirModalFacturar(ventaSeleccionada)">
+          <i class="bi bi-file-earmark-text-fill"></i> Facturar CFDI
+        </button>
+        <button type="button" class="pcx-btn pcx-btn-danger"
+                *ngIf="facturacionHabilitada && ventaSeleccionada?.facturada && ventaSeleccionada?.factura_id"
+                (click)="descargarCfdi(ventaSeleccionada.factura_id, ventaSeleccionada.factura_uuid, 'pdf')">
+          <i class="bi bi-file-earmark-pdf-fill"></i> PDF CFDI
+        </button>
+        <button type="button" class="pcx-btn pcx-btn-outline"
+                *ngIf="facturacionHabilitada && ventaSeleccionada?.facturada && ventaSeleccionada?.factura_id"
+                (click)="descargarCfdi(ventaSeleccionada.factura_id, ventaSeleccionada.factura_uuid, 'xml')">
+          <i class="bi bi-filetype-xml"></i> XML CFDI
+        </button>
         <button type="button" class="pcx-btn pcx-btn-outline" data-bs-dismiss="modal">Cerrar</button>
       </div>
     </div>
@@ -489,6 +529,112 @@
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Facturar Venta CFDI 4.0 -->
+<div class="modal fade" id="facturarVentaModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header pcx-modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-file-earmark-text-fill"></i> Facturar Venta {{ ventaAFacturar?.folio || ('#' + ventaAFacturar?.id) }} (CFDI 4.0)
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4 bg-light" *ngIf="ventaAFacturar">
+        <div class="bg-white p-3 rounded-3 border mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <div>
+            <div class="small text-muted">Cliente de la venta</div>
+            <div class="fw-bold text-dark">{{ ventaAFacturar.cliente?.nombre || 'Cliente General' }}</div>
+          </div>
+          <div class="text-end">
+            <div class="small text-muted">Total a Facturar</div>
+            <div class="fs-5 fw-bold text-success">{{ ventaAFacturar.total | currency }}</div>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm p-3 rounded-3 bg-white">
+          <h6 class="fw-bold text-secondary small text-uppercase mb-3">
+            <i class="bi bi-building me-1"></i> Datos Fiscales del Receptor (Constancia SAT)
+          </h6>
+
+          <div class="row g-3">
+            <div class="col-12 col-md-5">
+              <label class="form-label small fw-semibold">RFC del Receptor *</label>
+              <input type="text" class="form-control form-control-sm text-uppercase font-monospace"
+                     [(ngModel)]="facturaForm.rfc" maxlength="13" placeholder="Ej. XAXX010101000">
+            </div>
+            <div class="col-12 col-md-4">
+              <label class="form-label small fw-semibold">Código Postal Fiscal *</label>
+              <input type="text" class="form-control form-control-sm font-monospace"
+                     [(ngModel)]="facturaForm.codigo_postal" maxlength="5" placeholder="Ej. 06600">
+            </div>
+            <div class="col-12 col-md-3">
+              <label class="form-label small fw-semibold">Método Pago *</label>
+              <select class="form-select form-select-sm" [(ngModel)]="facturaForm.metodo_pago" (change)="onMetodoPagoCfdiChange()">
+                <option value="PUE">PUE - Una exhibición</option>
+                <option value="PPD">PPD - Parcialidades</option>
+              </select>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Nombre o Razón Social (tal como aparece en CSF, sin S.A. de C.V.) *</label>
+              <input type="text" class="form-control form-control-sm text-uppercase"
+                     [(ngModel)]="facturaForm.razon_social" placeholder="NOMBRE O RAZON SOCIAL">
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-semibold">Régimen Fiscal Receptor *</label>
+              <select class="form-select form-select-sm" [(ngModel)]="facturaForm.regimen_fiscal">
+                <option *ngFor="let r of catalogosSat.regimenes_fiscales" [value]="r.clave">{{ r.descripcion }}</option>
+              </select>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-semibold">Uso del CFDI *</label>
+              <select class="form-select form-select-sm" [(ngModel)]="facturaForm.uso_cfdi">
+                <option *ngFor="let u of catalogosSat.usos_cfdi" [value]="u.clave">{{ u.descripcion }}</option>
+              </select>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-semibold">Forma de Pago *</label>
+              <select class="form-select form-select-sm" [(ngModel)]="facturaForm.forma_pago" [disabled]="facturaForm.metodo_pago === 'PPD'">
+                <option *ngFor="let fp of catalogosSat.formas_pago" [value]="fp.clave">{{ fp.descripcion }}</option>
+              </select>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-semibold">Correo para enviar PDF/XML (Opcional)</label>
+              <input type="email" class="form-control form-control-sm"
+                     [(ngModel)]="facturaForm.email" placeholder="cliente@correo.com">
+            </div>
+
+            <div class="col-12 d-flex flex-wrap gap-4 pt-1">
+              <div class="form-check" *ngIf="ventaAFacturar.idCliente && ventaAFacturar.idCliente != 1">
+                <input class="form-check-input" type="checkbox" id="chkGuardarCli" [(ngModel)]="facturaForm.guardar_en_cliente">
+                <label class="form-check-label small" for="chkGuardarCli">
+                  Guardar estos datos fiscales en el perfil del cliente
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="chkEnviarCorreo" [(ngModel)]="facturaForm.enviar_correo" [disabled]="!facturaForm.email">
+                <label class="form-check-label small" for="chkEnviarCorreo">
+                  Enviar PDF y XML automáticamente al timbrar
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="pcx-btn pcx-btn-outline" data-bs-dismiss="modal" [disabled]="timbrandoVenta">Cancelar</button>
+        <button type="button" class="pcx-btn pcx-btn-success" (click)="timbrarVentaActual()" [disabled]="timbrandoVenta">
+          <span *ngIf="timbrandoVenta" class="spinner-border spinner-border-sm"></span>
+          <i *ngIf="!timbrandoVenta" class="bi bi-patch-check-fill"></i>
+          {{ timbrandoVenta ? 'Timbrando en Facturama...' : 'Timbrar CFDI 4.0' }}
+        </button>
       </div>
     </div>
   </div>

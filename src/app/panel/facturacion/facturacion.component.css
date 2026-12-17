@@ -1,0 +1,30 @@
+.fact-kpi-card {
+  border-left: 4px solid transparent;
+}
+
+.fact-kpi-success {
+  border-left-color: #198754;
+}
+
+.fact-kpi-primary {
+  border-left-color: #0d6efd;
+}
+
+.fact-kpi-danger {
+  border-left-color: #dc3545;
+}
+
+.fact-kpi-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+
+.fact-uuid {
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+}

@@ -93,7 +93,10 @@ export class ProductosComponent implements OnInit {
       inventariar: [false, Validators.required],
       se_vende: [true, Validators.required],
       se_compra: [true, Validators.required],
-      idSeccion: [1]
+      idSeccion: [1],
+      clave_sat: ['90101501'],
+      clave_unidad_sat: [''],
+      objeto_imp: ['02']
     });
 
     const defaultSucursalId = typeof window !== 'undefined' ? parseInt(localStorage.getItem('idSucursal') || '0') : 0;
@@ -375,7 +378,10 @@ export class ProductosComponent implements OnInit {
       inventariar: false,
       se_vende: true,
       se_compra: true,
-      idSeccion: 1
+      idSeccion: 1,
+      clave_sat: '90101501',
+      clave_unidad_sat: '',
+      objeto_imp: '02'
     };
     this.formProd.setValue(producto);
     this.resetImagenState();
@@ -390,7 +396,10 @@ export class ProductosComponent implements OnInit {
       inventariar: prod.inventariar,
       se_vende: prod.se_vende,
       se_compra: prod.se_compra,
-      idSeccion: prod.idSeccion ? Number(prod.idSeccion) : 0
+      idSeccion: prod.idSeccion ? Number(prod.idSeccion) : 0,
+      clave_sat: prod.clave_sat || '90101501',
+      clave_unidad_sat: prod.clave_unidad_sat || '',
+      objeto_imp: prod.objeto_imp || '02'
     };
     this.formProd.setValue(producto);
     this.resetImagenState();

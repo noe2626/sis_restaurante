@@ -16,6 +16,8 @@ export interface ConfiguracionSistema {
   ancho_ticket_px: number;
   minutos_aviso_reservacion: number;
   intervalo_sync_segundos: number;
+  facturacion_habilitada?: boolean;
+  facturacion_ambiente?: string;
 }
 
 const DEFAULT_CONFIG: ConfiguracionSistema = {
@@ -28,7 +30,9 @@ const DEFAULT_CONFIG: ConfiguracionSistema = {
   ticket_mostrar_logo: true,
   ancho_ticket_px: 170,
   minutos_aviso_reservacion: 60,
-  intervalo_sync_segundos: 30
+  intervalo_sync_segundos: 30,
+  facturacion_habilitada: false,
+  facturacion_ambiente: 'sandbox'
 };
 
 const STORAGE_KEY = 'app_config_sistema';
@@ -146,7 +150,9 @@ export class ConfiguracionSistemaService {
       ticket_mostrar_logo: raw?.ticket_mostrar_logo !== undefined ? Boolean(raw.ticket_mostrar_logo) : true,
       ancho_ticket_px: Number(raw?.ancho_ticket_px) || 170,
       minutos_aviso_reservacion: Number(raw?.minutos_aviso_reservacion) || 60,
-      intervalo_sync_segundos: Number(raw?.intervalo_sync_segundos) || 30
+      intervalo_sync_segundos: Number(raw?.intervalo_sync_segundos) || 30,
+      facturacion_habilitada: Boolean(raw?.facturacion_habilitada),
+      facturacion_ambiente: raw?.facturacion_ambiente || 'sandbox'
     };
   }
 

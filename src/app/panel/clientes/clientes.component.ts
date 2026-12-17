@@ -4,6 +4,7 @@ import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { MatTableDataSource } from '@angular/material/table';
 import { ClientesService } from '../../services/clientes.service';
+import { CATALOGOS_SAT_DEFAULT } from '../../services/facturacion.service';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -24,6 +25,8 @@ export class ClientesComponent implements OnInit {
 
   originalData = [JSON.parse(JSON.stringify(this.data))];
   filteredData = [...this.data];
+  regimenesFiscales = CATALOGOS_SAT_DEFAULT.regimenes_fiscales;
+  usosCfdi = CATALOGOS_SAT_DEFAULT.usos_cfdi;
 
   constructor(
     private clientesService: ClientesService,
@@ -34,7 +37,12 @@ export class ClientesComponent implements OnInit {
       nombre: [null, Validators.required],
       email: [null, [Validators.required, Validators.email]],
       telefono: [null, Validators.required],
-      limite_credito: [0, [Validators.required, Validators.min(0)]]
+      limite_credito: [0, [Validators.required, Validators.min(0)]],
+      rfc: [''],
+      razon_social: [''],
+      codigo_postal: [''],
+      regimen_fiscal: [''],
+      uso_cfdi: ['G03']
     });
   }
 
@@ -157,7 +165,12 @@ export class ClientesComponent implements OnInit {
       nombre: null,
       email: null,
       telefono: null,
-      limite_credito: 0
+      limite_credito: 0,
+      rfc: '',
+      razon_social: '',
+      codigo_postal: '',
+      regimen_fiscal: '',
+      uso_cfdi: 'G03'
     };
     this.formCli.setValue(cliente);
   }
@@ -169,7 +182,12 @@ export class ClientesComponent implements OnInit {
       nombre: cli.nombre,
       email: cli.email,
       telefono: cli.telefono,
-      limite_credito: cli.limite_credito || 0
+      limite_credito: cli.limite_credito || 0,
+      rfc: cli.rfc || '',
+      razon_social: cli.razon_social || '',
+      codigo_postal: cli.codigo_postal || '',
+      regimen_fiscal: cli.regimen_fiscal || '',
+      uso_cfdi: cli.uso_cfdi || 'G03'
     };
     this.formCli.setValue(cliente);
     if (cli.id === 1) {

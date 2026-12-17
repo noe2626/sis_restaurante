@@ -71,6 +71,15 @@ export class ProductosService {
     formData.append('se_vende', producto.se_vende ? '1' : '0');
     formData.append('se_compra', producto.se_compra ? '1' : '0');
     formData.append('idSeccion', producto.idSeccion && Number(producto.idSeccion) > 0 ? String(producto.idSeccion) : '');
+    if (producto.clave_sat !== undefined) {
+      formData.append('clave_sat', producto.clave_sat || '90101501');
+    }
+    if (producto.clave_unidad_sat !== undefined) {
+      formData.append('clave_unidad_sat', producto.clave_unidad_sat || '');
+    }
+    if (producto.objeto_imp !== undefined) {
+      formData.append('objeto_imp', producto.objeto_imp || '02');
+    }
 
     if (producto.imagen_tipo) {
       formData.append('imagen_tipo', producto.imagen_tipo);

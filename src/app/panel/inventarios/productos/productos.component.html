@@ -255,6 +255,30 @@
                   </label>
                 </div>
               </div>
+
+              <!-- Datos Fiscales SAT (Opcionales) -->
+              <div class="card border-0 shadow-sm rounded-3 p-3 bg-white" *ngIf="formProd.get('se_vende')?.value">
+                <div class="small fw-bold text-uppercase text-secondary mb-2 pb-2 border-bottom" style="letter-spacing: 0.04em; font-size: 0.72rem;">
+                  <i class="bi bi-file-earmark-text me-1 text-primary"></i> Facturación SAT (Opcional)
+                </div>
+                <div class="row g-2">
+                  <div class="col-5">
+                    <label class="form-label small fw-semibold text-secondary mb-1">Clave SAT</label>
+                    <input type="text" class="form-control form-control-sm" formControlName="clave_sat" placeholder="90101501" title="90101501 = Restaurantes">
+                  </div>
+                  <div class="col-3">
+                    <label class="form-label small fw-semibold text-secondary mb-1">Unidad SAT</label>
+                    <input type="text" class="form-control form-control-sm text-uppercase" formControlName="clave_unidad_sat" placeholder="Auto">
+                  </div>
+                  <div class="col-4">
+                    <label class="form-label small fw-semibold text-secondary mb-1">Objeto Imp.</label>
+                    <select class="form-select form-select-sm" formControlName="objeto_imp">
+                      <option value="02">02 - Sí IVA</option>
+                      <option value="01">01 - No objeto</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <!-- Columna Derecha: Preparación e Imagen POS -->

@@ -1,0 +1,444 @@
+<div class="pcx-page">
+  <!-- Header -->
+  <div class="pcx-page-header">
+    <div class="pcx-page-title-wrap">
+      <div class="pcx-page-icon">
+        <i class="bi bi-file-earmark-text-fill"></i>
+      </div>
+      <div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <h3 class="pcx-page-title mb-0">Facturación CFDI 4.0</h3>
+          <span class="badge rounded-pill px-2.5 py-1 fw-semibold"
+                [ngClass]="ambiente === 'produccion' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning-emphasis border border-warning-subtle'">
+            <i class="bi me-1" [ngClass]="ambiente === 'produccion' ? 'bi-shield-check' : 'bi-flask'"></i>
+            {{ ambiente === 'produccion' ? 'Producción' : 'Sandbox (Pruebas)' }}
+          </span>
+        </div>
+        <p class="pcx-page-subtitle">Consulta, descarga, envía, cancela comprobantes y emite Facturas Globales con Facturama.</p>
+      </div>
+    </div>
+
+    <div class="pcx-page-actions">
+      <button class="pcx-btn pcx-btn-outline" (click)="listarFacturas()" [disabled]="cargando">
+        <i class="bi bi-arrow-clockwise"></i>
+        Actualizar
+      </button>
+      <button class="pcx-btn pcx-btn-primary" (click)="abrirModalGlobal()">
+        <i class="bi bi-layers-fill"></i>
+        Nueva Factura Global
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI Resumen -->
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+      <div class="pcx-card p-3 h-100 fact-kpi-card fact-kpi-success">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <span class="text-muted text-uppercase fw-bold small d-block">CFDIs Timbrados</span>
+            <h3 class="fw-extrabold text-dark mb-0 mt-1">{{ resumen.total_timbradas }}</h3>
+          </div>
+          <div class="fact-kpi-icon bg-success-subtle text-success">
+            <i class="bi bi-patch-check-fill"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="pcx-card p-3 h-100 fact-kpi-card fact-kpi-primary">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <span class="text-muted text-uppercase fw-bold small d-block">Monto Facturado</span>
+            <h3 class="fw-extrabold text-primary mb-0 mt-1">{{ resumen.monto_timbrado | currency }}</h3>
+          </div>
+          <div class="fact-kpi-icon bg-primary-subtle text-primary">
+            <i class="bi bi-currency-dollar"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="pcx-card p-3 h-100 fact-kpi-card fact-kpi-danger">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <span class="text-muted text-uppercase fw-bold small d-block">CFDIs Cancelados</span>
+            <h3 class="fw-extrabold text-danger mb-0 mt-1">{{ resumen.total_canceladas }}</h3>
+          </div>
+          <div class="fact-kpi-icon bg-danger-subtle text-danger">
+            <i class="bi bi-x-octagon-fill"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <div class="pcx-card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-sm-6 col-lg-2" *ngIf="sucursales.length > 0">
+        <label class="form-label small fw-semibold text-secondary mb-1">Sucursal</label>
+        <select class="form-select form-select-sm" [(ngModel)]="filtros.idSucursal">
+          <option [ngValue]="0">Todas</option>
+          <option *ngFor="let s of sucursales" [ngValue]="s.id">{{ s.nombre }}</option>
+        </select>
+      </div>
+      <div class="col-6 col-sm-3 col-lg-2">
+        <label class="form-label small fw-semibold text-secondary mb-1">Desde</label>
+        <input type="date" class="form-control form-control-sm" [(ngModel)]="filtros.fecha_inicio">
+      </div>
+      <div class="col-6 col-sm-3 col-lg-2">
+        <label class="form-label small fw-semibold text-secondary mb-1">Hasta</label>
+        <input type="date" class="form-control form-control-sm" [(ngModel)]="filtros.fecha_fin">
+      </div>
+      <div class="col-6 col-sm-4 col-lg-1">
+        <label class="form-label small fw-semibold text-secondary mb-1">Tipo</label>
+        <select class="form-select form-select-sm" [(ngModel)]="filtros.tipo">
+          <option value="todos">Todos</option>
+          <option value="individual">Individual</option>
+          <option value="global">Global</option>
+        </select>
+      </div>
+      <div class="col-6 col-sm-4 col-lg-1">
+        <label class="form-label small fw-semibold text-secondary mb-1">Estatus</label>
+        <select class="form-select form-select-sm" [(ngModel)]="filtros.estatus">
+          <option value="todos">Todos</option>
+          <option value="timbrada">Timbrada</option>
+          <option value="cancelada">Cancelada</option>
+        </select>
+      </div>
+      <div class="col-12 col-sm-4 col-lg-2">
+        <label class="form-label small fw-semibold text-secondary mb-1">Buscar</label>
+        <input type="text" class="form-control form-control-sm" placeholder="RFC, Razón, UUID, Folio..."
+               [(ngModel)]="filtros.busqueda" (keyup.enter)="listarFacturas()">
+      </div>
+      <div class="col-12 col-lg-2 d-flex gap-2">
+        <button class="pcx-btn pcx-btn-primary btn-sm flex-grow-1 justify-content-center" (click)="listarFacturas()" [disabled]="cargando">
+          <i class="bi bi-funnel-fill"></i> Filtrar
+        </button>
+        <button class="pcx-btn pcx-btn-outline btn-sm" (click)="limpiarFiltros()" title="Limpiar filtros">
+          <i class="bi bi-eraser-fill"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabla de CFDIs -->
+  <div class="pcx-card">
+    <div class="card-body p-0">
+      <div *ngIf="cargando" class="text-center py-5 text-muted">
+        <div class="spinner-border text-primary mb-2" role="status"></div>
+        <div class="small fw-semibold">Consultando comprobantes...</div>
+      </div>
+
+      <div class="table-responsive" *ngIf="!cargando">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light text-uppercase small text-secondary">
+            <tr>
+              <th class="ps-4">Serie / Folio</th>
+              <th>Tipo</th>
+              <th>Receptor</th>
+              <th>UUID (Folio Fiscal)</th>
+              <th>Fecha</th>
+              <th class="text-end">Total</th>
+              <th class="text-center">Estatus</th>
+              <th class="text-center pe-4">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let f of facturas">
+              <td class="ps-4">
+                <div class="fw-bold text-dark">{{ (f.serie || '') }}{{ f.folio || ('#' + f.id) }}</div>
+                <div class="small text-muted">{{ f.sucursal?.nombre || 'Sucursal' }}</div>
+              </td>
+              <td>
+                <span class="badge rounded-pill px-2.5 py-1 fw-semibold"
+                      [ngClass]="f.tipo === 'global' ? 'bg-info-subtle text-info-emphasis border border-info-subtle' : 'bg-light text-dark border'">
+                  <i class="bi me-1" [ngClass]="f.tipo === 'global' ? 'bi-layers-fill' : 'bi-receipt'"></i>
+                  {{ f.tipo === 'global' ? 'Global' : 'Individual' }}
+                </span>
+                <div class="small text-muted mt-1" *ngIf="f.ventas?.length">
+                  {{ f.ventas.length }} {{ f.ventas.length === 1 ? 'venta' : 'ventas' }}
+                </div>
+              </td>
+              <td>
+                <div class="fw-semibold text-dark text-truncate" style="max-width: 220px;" [title]="f.nombre_receptor">
+                  {{ f.nombre_receptor }}
+                </div>
+                <div class="small text-muted font-monospace">
+                  {{ f.rfc_receptor }} <span class="badge bg-light text-secondary border ms-1">{{ f.uso_cfdi }}</span>
+                </div>
+              </td>
+              <td>
+                <div class="d-flex align-items-center gap-1" *ngIf="f.uuid; else sinUuid">
+                  <code class="small text-secondary bg-light px-2 py-1 rounded border fact-uuid" [title]="f.uuid">
+                    {{ f.uuid | slice:0:13 }}…
+                  </code>
+                  <button type="button" class="btn btn-sm btn-link text-secondary p-0 px-1"
+                          (click)="copiarUuid(f.uuid)" title="Copiar UUID completo">
+                    <i class="bi bi-clipboard"></i>
+                  </button>
+                </div>
+                <ng-template #sinUuid>
+                  <span class="text-muted small">Sin UUID</span>
+                </ng-template>
+              </td>
+              <td class="small text-secondary fw-semibold">
+                {{ (f.fecha_timbrado || f.created_at) | date:'dd/MM/yyyy HH:mm' }}
+              </td>
+              <td class="text-end fw-bold text-dark">
+                {{ f.total | currency }}
+              </td>
+              <td class="text-center">
+                <span class="badge rounded-pill px-2.5 py-1 fw-semibold"
+                      [ngClass]="f.estatus === 'timbrada' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'">
+                  <i class="bi me-1" [ngClass]="f.estatus === 'timbrada' ? 'bi-check-circle-fill' : 'bi-x-circle-fill'"></i>
+                  {{ f.estatus === 'timbrada' ? 'Timbrada' : 'Cancelada' }}
+                </span>
+                <div *ngIf="f.estatus === 'cancelada' && f.motivo_cancelacion" class="small text-muted mt-1">
+                  Motivo SAT: {{ f.motivo_cancelacion }}
+                </div>
+              </td>
+              <td class="text-center pe-4">
+                <div class="d-inline-flex gap-1">
+                  <button class="pcx-action-btn pcx-action-delete"
+                          (click)="descargar(f, 'pdf')"
+                          [disabled]="descargandoId === f.id + '-pdf'"
+                          title="Descargar PDF">
+                    <span *ngIf="descargandoId === f.id + '-pdf'" class="spinner-border spinner-border-sm"></span>
+                    <i *ngIf="descargandoId !== f.id + '-pdf'" class="bi bi-file-earmark-pdf-fill"></i>
+                  </button>
+                  <button class="pcx-action-btn pcx-action-edit"
+                          (click)="descargar(f, 'xml')"
+                          [disabled]="descargandoId === f.id + '-xml'"
+                          title="Descargar XML">
+                    <span *ngIf="descargandoId === f.id + '-xml'" class="spinner-border spinner-border-sm"></span>
+                    <i *ngIf="descargandoId !== f.id + '-xml'" class="bi bi-filetype-xml"></i>
+                  </button>
+                  <button class="pcx-action-btn pcx-action-view"
+                          (click)="enviarPorCorreo(f)"
+                          title="Enviar PDF y XML por correo">
+                    <i class="bi bi-envelope-fill"></i>
+                  </button>
+                  <button class="pcx-action-btn pcx-action-warning"
+                          *ngIf="f.estatus === 'timbrada'"
+                          (click)="abrirModalCancelar(f)"
+                          title="Cancelar CFDI ante el SAT">
+                    <i class="bi bi-x-octagon-fill"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="facturas.length === 0">
+              <td colspan="8" class="text-center py-5 text-muted">
+                <i class="bi bi-file-earmark-x fs-1 d-block mb-2 text-secondary"></i>
+                No hay comprobantes fiscales en el rango seleccionado.<br>
+                <span class="small">Puedes facturar ventas individuales desde el módulo de <strong>Ventas</strong> o emitir una <strong>Factura Global</strong> aquí arriba.</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Factura Global CFDI 4.0 -->
+<div class="modal fade" id="facturaGlobalModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header pcx-modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-layers-fill"></i> Emitir Factura Global CFDI 4.0 (Público en General)
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4 bg-light">
+        <div class="alert alert-info py-2 small rounded-3 mb-3 d-flex align-items-center gap-2">
+          <i class="bi bi-info-circle-fill fs-5"></i>
+          <div>
+            Agrupa ventas completadas que aún no cuentan con factura individual bajo el RFC genérico <code>XAXX010101000</code> (<code>PUBLICO EN GENERAL</code>, Régimen <code>616</code>, Uso <code>S01</code>).
+          </div>
+        </div>
+
+        <!-- Filtros de búsqueda de ventas elegibles -->
+        <div class="card border-0 shadow-sm p-3 rounded-3 bg-white mb-3">
+          <div class="row g-3 align-items-end">
+            <div class="col-12 col-md-4">
+              <label class="form-label small fw-semibold">Sucursal *</label>
+              <select class="form-select form-select-sm" [(ngModel)]="globalForm.idSucursal">
+                <option *ngFor="let s of sucursales" [ngValue]="s.id">{{ s.nombre }}</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-semibold">Fecha Inicio *</label>
+              <input type="date" class="form-control form-control-sm" [(ngModel)]="globalForm.fecha_inicio">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-semibold">Fecha Fin *</label>
+              <input type="date" class="form-control form-control-sm" [(ngModel)]="globalForm.fecha_fin">
+            </div>
+            <div class="col-12 col-md-2">
+              <button class="pcx-btn pcx-btn-primary btn-sm w-100 justify-content-center"
+                      (click)="buscarVentasPendientesGlobal()" [disabled]="buscandoPendientes">
+                <span *ngIf="buscandoPendientes" class="spinner-border spinner-border-sm"></span>
+                <i *ngIf="!buscandoPendientes" class="bi bi-search"></i>
+                Buscar
+              </button>
+            </div>
+          </div>
+
+          <hr class="my-3">
+
+          <!-- Información Global SAT -->
+          <div class="row g-3">
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-semibold">Periodicidad SAT *</label>
+              <select class="form-select form-select-sm" [(ngModel)]="globalForm.periodicidad">
+                <option *ngFor="let p of catalogos.periodicidades_global" [value]="p.clave">{{ p.descripcion }}</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-semibold">Mes *</label>
+              <select class="form-select form-select-sm" [(ngModel)]="globalForm.meses">
+                <option *ngFor="let m of catalogos.meses_global" [value]="m.clave">{{ m.descripcion }}</option>
+              </select>
+            </div>
+            <div class="col-4 col-md-2">
+              <label class="form-label small fw-semibold">Año *</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="globalForm.anio" min="2022" max="2100">
+            </div>
+            <div class="col-8 col-md-4">
+              <label class="form-label small fw-semibold">Forma de Pago Predominante *</label>
+              <select class="form-select form-select-sm" [(ngModel)]="globalForm.forma_pago">
+                <option *ngFor="let fp of catalogos.formas_pago" [value]="fp.clave">{{ fp.descripcion }}</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lista de ventas elegibles -->
+        <div class="card border-0 shadow-sm rounded-3 bg-white">
+          <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-2.5 px-3">
+            <span class="fw-bold small text-secondary text-uppercase">
+              <i class="bi bi-receipt me-1"></i> Ventas Completadas Pendientes de Facturar ({{ ventasPendientesGlobal.length }})
+            </span>
+            <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1.5" *ngIf="seleccionadasGlobal.size > 0">
+              {{ seleccionadasGlobal.size }} seleccionadas · {{ totalSeleccionadoGlobal | currency }}
+            </span>
+          </div>
+
+          <div *ngIf="buscandoPendientes" class="text-center py-4 text-muted">
+            <div class="spinner-border spinner-border-sm text-primary me-2"></div> Buscando ventas elegibles...
+          </div>
+
+          <div class="table-responsive" style="max-height: 290px;" *ngIf="!buscandoPendientes && ventasPendientesGlobal.length > 0">
+            <table class="table table-sm table-hover align-middle mb-0 small">
+              <thead class="table-light sticky-top">
+                <tr>
+                  <th class="ps-3" style="width: 36px;">
+                    <input type="checkbox" class="form-check-input"
+                           [checked]="todasSeleccionadasGlobal"
+                           (change)="toggleTodasGlobal()">
+                  </th>
+                  <th>Folio</th>
+                  <th>Fecha</th>
+                  <th>Cliente</th>
+                  <th>Pago</th>
+                  <th class="text-end">IVA</th>
+                  <th class="text-end pe-3">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let v of ventasPendientesGlobal" (click)="toggleVentaGlobal(v.id)" style="cursor: pointer;">
+                  <td class="ps-3" (click)="$event.stopPropagation()">
+                    <input type="checkbox" class="form-check-input"
+                           [checked]="seleccionadasGlobal.has(v.id)"
+                           (change)="toggleVentaGlobal(v.id)">
+                  </td>
+                  <td class="fw-bold">{{ v.folio || ('#' + v.id) }}</td>
+                  <td>{{ v.fecha | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ v.cliente }}</td>
+                  <td class="text-capitalize">{{ v.metodo_pago || 'efectivo' }}</td>
+                  <td class="text-end text-muted">{{ v.iva | currency }}</td>
+                  <td class="text-end fw-bold pe-3">{{ v.total | currency }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div *ngIf="!buscandoPendientes && busquedaGlobalEjecutada && ventasPendientesGlobal.length === 0"
+               class="text-center py-4 text-muted small">
+            <i class="bi bi-check2-circle fs-3 d-block text-success mb-1"></i>
+            No hay ventas completadas pendientes de facturar en ese rango de fechas.
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer justify-content-between">
+        <div class="small text-secondary" *ngIf="seleccionadasGlobal.size > 0">
+          Total a timbrar: <strong class="text-success fs-6">{{ totalSeleccionadoGlobal | currency }}</strong>
+        </div>
+        <div class="d-flex gap-2 ms-auto">
+          <button type="button" class="pcx-btn pcx-btn-outline" data-bs-dismiss="modal" [disabled]="timbrandoGlobal">Cancelar</button>
+          <button type="button" class="pcx-btn pcx-btn-success"
+                  (click)="timbrarGlobal()"
+                  [disabled]="timbrandoGlobal || seleccionadasGlobal.size === 0">
+            <span *ngIf="timbrandoGlobal" class="spinner-border spinner-border-sm"></span>
+            <i *ngIf="!timbrandoGlobal" class="bi bi-patch-check-fill"></i>
+            {{ timbrandoGlobal ? 'Timbrando en Facturama...' : 'Timbrar Factura Global' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Cancelar CFDI -->
+<div class="modal fade" id="cancelarCfdiModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header pcx-modal-header-danger">
+        <h5 class="modal-title">
+          <i class="bi bi-x-octagon-fill"></i> Cancelar CFDI ante el SAT
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4 bg-light" *ngIf="facturaACancelar">
+        <div class="alert alert-warning py-2 small rounded-3 mb-3">
+          <i class="bi bi-exclamation-triangle-fill me-1"></i>
+          Esta acción solicitará la cancelación del CFDI en Facturama/SAT y liberará las ventas asociadas para volver a facturar si es necesario.
+        </div>
+
+        <div class="bg-white p-3 rounded-3 border mb-3 small">
+          <div><strong>Comprobante:</strong> {{ (facturaACancelar.serie || '') }}{{ facturaACancelar.folio || ('#' + facturaACancelar.id) }}</div>
+          <div><strong>Receptor:</strong> {{ facturaACancelar.nombre_receptor }} ({{ facturaACancelar.rfc_receptor }})</div>
+          <div><strong>Total:</strong> {{ facturaACancelar.total | currency }}</div>
+          <div class="text-truncate" *ngIf="facturaACancelar.uuid"><strong>UUID:</strong> <code>{{ facturaACancelar.uuid }}</code></div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Motivo de Cancelación SAT *</label>
+          <select class="form-select form-select-sm" [(ngModel)]="motivoCancelacion">
+            <option *ngFor="let m of catalogos.motivos_cancelacion" [value]="m.clave">{{ m.descripcion }}</option>
+          </select>
+        </div>
+
+        <div class="mb-2" *ngIf="motivoCancelacion === '01'">
+          <label class="form-label small fw-semibold">UUID del CFDI Sustituto *</label>
+          <input type="text" class="form-control form-control-sm font-monospace"
+                 [(ngModel)]="uuidSustitucion"
+                 placeholder="Ej. 12345678-1234-1234-1234-1234567890AB">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="pcx-btn pcx-btn-outline" data-bs-dismiss="modal" [disabled]="cancelando">Cerrar</button>
+        <button type="button" class="pcx-btn pcx-btn-danger" (click)="confirmarCancelacion()" [disabled]="cancelando">
+          <span *ngIf="cancelando" class="spinner-border spinner-border-sm"></span>
+          <i *ngIf="!cancelando" class="bi bi-x-octagon-fill"></i>
+          {{ cancelando ? 'Cancelando...' : 'Confirmar Cancelación' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

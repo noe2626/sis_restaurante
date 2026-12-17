@@ -48,6 +48,7 @@ export class NavBarComponent implements OnInit, OnDestroy {
   currentUrl: string = '';
   mainNavItems: NavGroupItem[] = [];
   configNavItem: NavGroupItem | null = null;
+  facturacionHabilitada: boolean = false;
 
   private configSub: Subscription | null = null;
   private routerSub: Subscription | null = null;
@@ -80,6 +81,13 @@ export class NavBarComponent implements OnInit, OnDestroy {
       this.subtituloSistema = cfg.subtitulo_login || 'Sistema Integral para Restaurantes';
       this.logoUrl = cfg.logo_url_resuelta || null;
       this.logoError = false;
+      const nuevoEstadoFact = !!cfg.facturacion_habilitada;
+      if (nuevoEstadoFact !== this.facturacionHabilitada) {
+        this.facturacionHabilitada = nuevoEstadoFact;
+        if (this.roleId) {
+          this.buildNavItems();
+        }
+      }
     });
 
     this.routerSub = this.router.events
@@ -130,6 +138,7 @@ export class NavBarComponent implements OnInit, OnDestroy {
       case 4: return 'Preparación';
       case 5: return 'Mesero';
       case 6: return 'Personalizado';
+      case 7: return 'Contador';
       default: return 'Usuario';
     }
   }
@@ -164,10 +173,10 @@ export class NavBarComponent implements OnInit, OnDestroy {
     if (can('pos', [1, 2, 3])) {
       ventasChildren.push({ label: 'Punto de Venta', route: '/ventas', icon: 'bi-shop', iconColor: '#f97316' });
     }
-    if (can('ventas', [1, 2])) {
+    if (can('ventas', [1, 2, 7])) {
       ventasChildren.push({ label: 'Historial de Ventas', route: '/panel/ventas', icon: 'bi-list-stars', iconColor: '#16a34a' });
     }
-    if (can('clientes', [1, 2, 3])) {
+    if (can('clientes', [1, 2, 3, 7])) {
       ventasChildren.push({ label: 'Clientes', route: '/panel/clientes', icon: 'bi-people-fill', iconColor: '#0284c7' });
     }
     if (ventasChildren.length > 0) {
@@ -177,6 +186,17 @@ export class NavBarComponent implements OnInit, OnDestroy {
         icon: 'bi-cart-fill',
         matchPrefixes: ventasChildren.map((c) => c.route),
         children: ventasChildren
+      });
+    }
+
+    // Facturación CFDI 4.0 — SOLO visible cuando Facturama está configurado y activo
+    if (this.facturacionHabilitada && can('facturacion', [1, 7])) {
+      items.push({
+        key: 'facturacion',
+        label: 'Facturación',
+        icon: 'bi-file-earmark-text-fill',
+        route: '/panel/facturacion',
+        matchPrefixes: ['/panel/facturacion']
       });
     }
 
@@ -209,7 +229,7 @@ export class NavBarComponent implements OnInit, OnDestroy {
       });
     }
 
-    if (can('reportes', [1, 2])) {
+    if (can('reportes', [1, 2, 7])) {
       items.push({
         key: 'reportes',
         label: 'Reportes',
@@ -243,10 +263,10 @@ export class NavBarComponent implements OnInit, OnDestroy {
     }
 
     const comprasChildren: SubMenuItem[] = [];
-    if (can('compras', [1, 2])) {
+    if (can('compras', [1, 2, 7])) {
       comprasChildren.push({ label: 'Historial de Compras', route: '/panel/compras', icon: 'bi-bag-check', iconColor: '#2563eb' });
     }
-    if (can('proveedores', [1, 2])) {
+    if (can('proveedores', [1, 2, 7])) {
       comprasChildren.push({ label: 'Proveedores', route: '/panel/proveedores', icon: 'bi-truck', iconColor: '#d97706' });
     }
     if (comprasChildren.length > 0) {
@@ -370,7 +390,7 @@ export class NavBarComponent implements OnInit, OnDestroy {
   }
 
   getHomeRoute(): string {
-    return this.permisosService.getDefaultRoute();
+    return this.permisosService.getDefaultRoute(this.facturacionHabilitada);
   }
 
   cargarSucursales(): void {
@@ -413,7 +433,7 @@ export class NavBarComponent implements OnInit, OnDestroy {
           localStorage.removeItem('idCaja');
           localStorage.removeItem('caja');
           localStorage.removeItem('anchoTicketCaja');
-          const destino = this.permisosService.getDefaultRoute();
+          const destino = this.permisosService.getDefaultRoute(this.facturacionHabilitada);
           this.router.navigate([destino]).then(() => {
             window.location.reload();
           });

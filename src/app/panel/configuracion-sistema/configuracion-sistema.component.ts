@@ -6,6 +6,7 @@ import Swal from 'sweetalert2';
 import { ConfiguracionSistema, ConfiguracionSistemaService } from '../../services/configuracion-sistema.service';
 import { AcercaDeBackendInfo, AcercaDeDesktopInfo, RespaldoInfo, RespaldosService } from '../../services/respaldos.service';
 import { LocalPrinterConfig, LocalPrinterDevice, PrintService } from '../../services/print.service';
+import { CATALOGOS_SAT_DEFAULT, FacturacionService } from '../../services/facturacion.service';
 
 @Component({
   selector: 'app-configuracion-sistema',
@@ -13,7 +14,17 @@ import { LocalPrinterConfig, LocalPrinterDevice, PrintService } from '../../serv
   styleUrl: './configuracion-sistema.component.css'
 })
 export class ConfiguracionSistemaComponent implements OnInit {
-  tabActiva: 'general' | 'respaldos' | 'acerca' = 'general';
+  tabActiva: 'general' | 'facturacion' | 'respaldos' | 'acerca' = 'general';
+
+  // Estado de Facturación CFDI 4.0 (Facturama API Web)
+  formFacturacion: FormGroup;
+  cargandoFacturacion: boolean = false;
+  guardandoFacturacion: boolean = false;
+  probandoFacturacion: boolean = false;
+  tienePasswordFacturacion: boolean = false;
+  facturacionHabilitadaActual: boolean = false;
+  regimenesFiscales = CATALOGOS_SAT_DEFAULT.regimenes_fiscales;
+  resultadoPruebaFact: { ok: boolean; message: string } | null = null;
 
   formConfig: FormGroup;
   cargando: boolean = false;
@@ -59,6 +70,7 @@ export class ConfiguracionSistemaComponent implements OnInit {
     private configService: ConfiguracionSistemaService,
     private respaldosService: RespaldosService,
     private printService: PrintService,
+    private facturacionService: FacturacionService,
     private router: Router,
     private route: ActivatedRoute,
     @Inject(PLATFORM_ID) private platformId: Object
@@ -73,6 +85,18 @@ export class ConfiguracionSistemaComponent implements OnInit {
       minutos_aviso_reservacion: [60, [Validators.required, Validators.min(5), Validators.max(480)]],
       intervalo_sync_segundos: [30, [Validators.required, Validators.min(10), Validators.max(300)]]
     });
+
+    this.formFacturacion = this.fb.group({
+      facturacion_activa: [false],
+      facturacion_proveedor: ['facturama_web'],
+      facturacion_ambiente: ['sandbox', [Validators.required]],
+      facturacion_usuario: ['', [Validators.maxLength(191)]],
+      facturacion_password: ['', [Validators.maxLength(255)]],
+      facturacion_cp_expedicion: ['', [Validators.maxLength(10)]],
+      facturacion_serie: ['', [Validators.maxLength(25)]],
+      facturacion_razon_social: ['', [Validators.maxLength(255)]],
+      facturacion_regimen_emisor: ['']
+    });
   }
 
   ngOnInit(): void {
@@ -85,7 +109,7 @@ export class ConfiguracionSistemaComponent implements OnInit {
       }
       this.route.queryParamMap.subscribe((params) => {
         const tab = params.get('tab');
-        if (tab === 'acerca' || tab === 'respaldos' || tab === 'general') {
+        if (tab === 'acerca' || tab === 'respaldos' || tab === 'general' || tab === 'facturacion') {
           this.cambiarTab(tab);
         }
       });
@@ -336,13 +360,111 @@ export class ConfiguracionSistemaComponent implements OnInit {
   // Pestaña de Respaldos (Exportación e Importación de Base de Datos)
   // ---------------------------------------------------------------------------
 
-  cambiarTab(tab: 'general' | 'respaldos' | 'acerca'): void {
+  cambiarTab(tab: 'general' | 'facturacion' | 'respaldos' | 'acerca'): void {
     this.tabActiva = tab;
-    if (tab === 'respaldos' && !this.respaldoInfo && !this.cargandoRespaldos) {
+    if (tab === 'facturacion' && !this.cargandoFacturacion) {
+      this.cargarConfigFacturacion();
+    } else if (tab === 'respaldos' && !this.respaldoInfo && !this.cargandoRespaldos) {
       this.cargarInfoRespaldos();
     } else if (tab === 'acerca' && !this.acercaDeBackend && !this.cargandoAcercaDe) {
       this.cargarAcercaDe();
     }
+  }
+
+  cargarConfigFacturacion(): void {
+    this.cargandoFacturacion = true;
+    this.resultadoPruebaFact = null;
+    this.facturacionService.getConfig().subscribe({
+      next: (res: any) => {
+        this.cargandoFacturacion = false;
+        if (res && res.success && res.data) {
+          const d = res.data;
+          this.tienePasswordFacturacion = !!d.tiene_password;
+          this.facturacionHabilitadaActual = !!d.facturacion_habilitada;
+          this.formFacturacion.patchValue({
+            facturacion_activa: !!d.facturacion_activa,
+            facturacion_proveedor: d.facturacion_proveedor || 'facturama_web',
+            facturacion_ambiente: d.facturacion_ambiente || 'sandbox',
+            facturacion_usuario: d.facturacion_usuario || '',
+            facturacion_password: '',
+            facturacion_cp_expedicion: d.facturacion_cp_expedicion || '',
+            facturacion_serie: d.facturacion_serie || '',
+            facturacion_razon_social: d.facturacion_razon_social || '',
+            facturacion_regimen_emisor: d.facturacion_regimen_emisor || ''
+          });
+        }
+      },
+      error: (err) => {
+        this.cargandoFacturacion = false;
+        console.error('Error al cargar configuración de facturación:', err);
+      }
+    });
+  }
+
+  probarConexionFacturacion(): void {
+    const val = this.formFacturacion.value;
+    if (!val.facturacion_usuario?.trim() || (!val.facturacion_password?.trim() && !this.tienePasswordFacturacion)) {
+      Swal.fire('Datos incompletos', 'Captura tu usuario y contraseña de Facturama para probar la conexión.', 'warning');
+      return;
+    }
+    this.probandoFacturacion = true;
+    this.resultadoPruebaFact = null;
+    this.facturacionService.probarConexion(val).subscribe({
+      next: (res: any) => {
+        this.probandoFacturacion = false;
+        this.resultadoPruebaFact = {
+          ok: !!res?.success,
+          message: res?.message || 'Conexión exitosa con Facturama.'
+        };
+      },
+      error: (err: any) => {
+        this.probandoFacturacion = false;
+        this.resultadoPruebaFact = {
+          ok: false,
+          message: err?.error?.message || 'No se pudo conectar con Facturama. Verifica credenciales y ambiente.'
+        };
+      }
+    });
+  }
+
+  guardarConfigFacturacion(): void {
+    const val = this.formFacturacion.value;
+    if (val.facturacion_activa) {
+      if (!val.facturacion_usuario?.trim() || (!val.facturacion_password?.trim() && !this.tienePasswordFacturacion)) {
+        Swal.fire('Credenciales requeridas', 'Para habilitar el módulo de Facturación captura el Usuario y Contraseña de Facturama.', 'warning');
+        return;
+      }
+      if (!/^\d{5}$/.test((val.facturacion_cp_expedicion || '').trim())) {
+        Swal.fire('Código Postal requerido', 'Captura el Código Postal de expedición (5 dígitos) registrado en tu cuenta de Facturama.', 'warning');
+        return;
+      }
+    }
+
+    this.guardandoFacturacion = true;
+    this.facturacionService.saveConfig(val).subscribe({
+      next: (res: any) => {
+        this.guardandoFacturacion = false;
+        if (res && res.success) {
+          this.tienePasswordFacturacion = !!res.data?.tiene_password;
+          this.facturacionHabilitadaActual = !!res.data?.facturacion_habilitada;
+          this.formFacturacion.patchValue({ facturacion_password: '' });
+          Swal.fire({
+            icon: 'success',
+            title: this.facturacionHabilitadaActual ? 'Facturación Habilitada' : 'Configuración Guardada',
+            text: this.facturacionHabilitadaActual
+              ? 'El menú de Facturación y los accesos en Ventas y POS ya están activos.'
+              : 'La configuración se guardó y el menú de Facturación permanece oculto.',
+            confirmButtonColor: '#0b1e3d'
+          });
+        } else {
+          Swal.fire('Error', res?.message || 'No se pudo guardar la configuración.', 'error');
+        }
+      },
+      error: (err: any) => {
+        this.guardandoFacturacion = false;
+        Swal.fire('Error', err?.error?.message || 'Error al guardar la configuración de facturación.', 'error');
+      }
+    });
   }
 
   // ---------------------------------------------------------------------------
