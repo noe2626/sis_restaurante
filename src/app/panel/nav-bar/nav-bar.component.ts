@@ -242,6 +242,8 @@ export class NavBarComponent implements OnInit, OnDestroy {
     const invChildren: SubMenuItem[] = [];
     if (can('productos', [1, 2])) {
       invChildren.push({ label: 'Productos', route: '/panel/productos', icon: 'bi-box-seam', iconColor: '#2563eb' });
+      invChildren.push({ label: 'Categorías', route: '/panel/categorias', icon: 'bi-tags-fill', iconColor: '#ea580c' });
+      invChildren.push({ label: 'Creador de Menú', route: '/panel/menu', icon: 'bi-journal-richtext', iconColor: '#16a34a' });
     }
     if (can('inventarios', [1, 2])) {
       invChildren.push({ label: 'Inventarios', route: '/panel/inventarios', icon: 'bi-journal-text', iconColor: '#0284c7' });

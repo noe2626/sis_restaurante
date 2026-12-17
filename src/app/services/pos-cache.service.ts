@@ -63,6 +63,7 @@ export interface PosInitPayload {
   caja: { id: number; caja: string; estatus_predeterminado: number } | null;
   productos: any[];
   productos_rapidos: any[];
+  categorias?: any[];
   promociones: PosPromocion[];
   precios_cliente: PosPrecioCliente[];
   clientes: any[];

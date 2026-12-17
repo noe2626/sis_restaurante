@@ -462,21 +462,25 @@ export const MANUAL_SECTIONS: ManualSection[] = [
     id: 'productos',
     category: 'Inventario y Catálogo',
     categoryIcon: 'bi-box-seam-fill',
-    title: 'Productos y Carga Masiva Excel',
+    title: 'Productos, Categorías y Carga Excel',
     icon: 'bi-box-seam',
     iconColor: '#2563eb',
     route: '/panel/productos',
-    routePrefixes: ['/panel/productos'],
+    routePrefixes: ['/panel/productos', '/panel/categorias'],
     permisoKey: 'productos',
-    summary: 'Administra platillos e insumos: alta individual, carga masiva desde Excel, precios, stock, imágenes, recetas y componentes.',
+    summary: 'Administra platillos e insumos: categorías con color e ícono, alta individual, carga masiva desde Excel, precios, stock, imágenes, recetas y componentes.',
     steps: [
       {
+        title: 'Organiza tus Categorías',
+        detail: 'Desde Inventario → Categorías (o el botón "Categorías" en Productos) crea grupos como Entradas, Platillos, Bebidas o Postres con color, ícono, orden y visibilidad para el Menú.'
+      },
+      {
         title: 'Alta individual de producto',
-        detail: 'Pulsa "Nuevo Producto", captura nombre, clave, unidad de medida (Pza, Kg, Lts), si se inventaría/vende/compra, sección de preparación e imagen opcional.'
+        detail: 'Pulsa "Nuevo Producto", captura nombre, clave, unidad de medida (Pza, Kg, Lts), categoría, si se inventaría/vende/compra, sección de preparación e imagen opcional.'
       },
       {
         title: 'Carga masiva desde Excel (.xlsx / .csv)',
-        detail: 'Pulsa "Importar Excel", descarga la plantilla oficial, llénala con tus productos y súbela para previsualizar cada fila antes de importar. Se aplicará automáticamente a todas las sucursales.'
+        detail: 'Pulsa "Importar Excel", descarga la plantilla oficial (incluye columna opcional "Categoria"), llénala y súbela para previsualizar. Las categorías nuevas se crean automáticamente y todo se aplica a todas las sucursales.'
       },
       {
         title: 'Configura precios y stock',
@@ -490,6 +494,10 @@ export const MANUAL_SECTIONS: ManualSection[] = [
     tips: [
       {
         type: 'tip',
+        text: 'Las categorías activas con productos vendibles aparecen automáticamente como botones de filtro rápido en el Punto de Venta y el Comandero.'
+      },
+      {
+        type: 'tip',
         text: 'Al importar desde Excel, los productos quedan por defecto en "No requiere preparación" y se crean con stock 0 y precio $0.00 en todas las sucursales.'
       },
       {
@@ -501,10 +509,61 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       {
         question: '¿Cómo hago para que un producto salga con foto en la Selección Rápida del POS?',
         answer: 'Edita el producto y en la sección "Imagen para Selección Rápida" sube una foto desde tu PC (se comprime automáticamente) o pega una URL directa/enlace público de Google Drive.'
+      },
+      {
+        question: '¿Si elimino una categoría se borran sus productos?',
+        answer: 'No. Los productos se conservan intactos y pasan automáticamente a "Sin categoría".'
       }
     ],
-    keywords: ['productos', 'excel', 'importar', 'plantilla', 'recetas', 'componentes', 'imagen', 'precio', 'codigo', 'unidad'],
+    keywords: ['productos', 'categorias', 'categoria', 'excel', 'importar', 'plantilla', 'recetas', 'componentes', 'imagen', 'precio', 'codigo', 'unidad'],
     tourId: 'productos'
+  },
+  {
+    id: 'menu-pdf',
+    category: 'Inventario y Catálogo',
+    categoryIcon: 'bi-box-seam-fill',
+    title: 'Creador de Menú (PDF)',
+    icon: 'bi-journal-richtext',
+    iconColor: '#16a34a',
+    route: '/panel/menu',
+    routePrefixes: ['/panel/menu'],
+    permisoKey: 'productos',
+    summary: 'Diseña e imprime o guarda en PDF la carta de tu restaurante sincronizada con tus categorías, fotos, descripciones y precios por sucursal.',
+    steps: [
+      {
+        title: '1. Elige el tipo de diseño',
+        detail: 'Selecciona entre Sencillo (solo texto: nombre, descripción y precio), Con Imágenes (incluye automáticamente las fotos de los platillos) o Personalizado (elige distribución de 1 columna, 2 columnas o tarjetas y decide producto por producto si lleva imagen).'
+      },
+      {
+        title: '2. Selecciona los platillos por categoría',
+        detail: 'En la pestaña Platillos aparecen únicamente los productos con la bandera "Se vende en POS" habilitada. Marca o desmarca categorías completas o platillos individuales, y usa el ícono de lápiz para editar su descripción corta.'
+      },
+      {
+        title: '3. Personaliza estilo, colores y textos',
+        detail: 'Escoge una paleta (Elegante, Moderno, Minimalista o Parrilla), ajusta colores, tamaño de texto, título, subtítulo y pie de página.'
+      },
+      {
+        title: '4. Guarda en PDF o imprime',
+        detail: 'Pulsa "Guardar PDF / Imprimir", elige "Guardar como PDF" en el diálogo de impresión y activa gráficos de fondo para conservar colores y encabezado.'
+      }
+    ],
+    tips: [
+      {
+        type: 'tip',
+        text: 'El diseño y la selección de platillos se guardan automáticamente por sucursal para que, cuando actualices precios, solo entres y exportes tu PDF al instante.'
+      },
+      {
+        type: 'info',
+        text: 'En el modo Personalizado, el botón de imagen junto a cada platillo te permite destacar con foto solo tus especialidades y dejar el resto en texto limpio.'
+      }
+    ],
+    faqs: [
+      {
+        question: '¿Por qué un producto no aparece en la lista del Creador de Menú?',
+        answer: 'El menú solo muestra productos con la opción "Se vende en Punto de Venta" activada, para evitar que se mezclen insumos o materia prima.'
+      }
+    ],
+    keywords: ['menu', 'carta', 'pdf', 'imprimir', 'sencillo', 'imagenes', 'personalizado', 'diseno', 'platillos', 'precios']
   },
   {
     id: 'inventarios',

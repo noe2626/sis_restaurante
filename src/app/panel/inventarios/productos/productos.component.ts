@@ -5,6 +5,7 @@ import Swal from 'sweetalert2';
 import { SucursalesService } from '../../../services/sucursales.service';
 import { PreciosService } from '../../../services/precios.service';
 import { SeccionesPreparacionService } from '../../../services/secciones-preparacion.service';
+import { CategoriaProducto, CategoriasService } from '../../../services/categorias.service';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { MatTableDataSource } from '@angular/material/table';
@@ -23,6 +24,9 @@ export class ProductosComponent implements OnInit {
   productosFiltrados: any[] = [];
   sucursales: any[] = [];
   seccionesPreparacion: any[] = [];
+  categorias: CategoriaProducto[] = [];
+  categoriaFiltroId: number | 'todas' | 'sin_categoria' = 'todas';
+  terminoBusqueda: string = '';
   componentes: any[] = [];
   productosComponentes: any[] = [];
   receta: any[] = [];
@@ -73,6 +77,8 @@ export class ProductosComponent implements OnInit {
       inventariar: boolean;
       se_vende: boolean;
       se_compra: boolean;
+      categoria?: string;
+      categoria_nueva?: boolean;
       estado: 'nuevo' | 'duplicado' | 'error';
       mensaje: string;
     }>;
@@ -83,17 +89,20 @@ export class ProductosComponent implements OnInit {
     private productoService: ProductosService,
     private precioService: PreciosService,
     private sucursalesService: SucursalesService,
-    private seccionesService: SeccionesPreparacionService
+    private seccionesService: SeccionesPreparacionService,
+    private categoriasService: CategoriasService
   ) {
     this.formProd = this.fb.group({
       id: [null, Validators.required],
       nombre: [null, Validators.required],
+      descripcion: [''],
       codigo: [null, Validators.required],
       unidad_medida: ['Pza', Validators.required],
       inventariar: [false, Validators.required],
       se_vende: [true, Validators.required],
       se_compra: [true, Validators.required],
       idSeccion: [1],
+      idCategoria: [null],
       clave_sat: ['90101501'],
       clave_unidad_sat: [''],
       objeto_imp: ['02']
@@ -120,7 +129,17 @@ export class ProductosComponent implements OnInit {
   ngOnInit(): void {
     this.listarProductos();
     this.cargarSeccionesPreparacion();
+    this.cargarCategorias();
     this.setupFilterPredicate();
+  }
+
+  cargarCategorias(): void {
+    this.categoriasService.listarCategorias(true, false).subscribe({
+      next: (res: any) => {
+        this.categorias = res?.success ? (res.data || []) : [];
+      },
+      error: (err) => console.error('Error al cargar categorías:', err)
+    });
   }
 
   cargarSeccionesPreparacion(): void {
@@ -184,11 +203,7 @@ export class ProductosComponent implements OnInit {
       next: (data: any) => {
         if (data.success) {
           this.productos = data.data;
-          this.productosFiltrados = [...this.productos];
-          this.dataSource.data = this.productosFiltrados;
-          this.dataSource.paginator = this.paginator;
-          this.dataSource.sort = this.sort;
-          this.totalItems = this.productosFiltrados.length;
+          this.aplicarFiltrosProductos();
         } else {
           console.log(data);
         }
@@ -199,16 +214,40 @@ export class ProductosComponent implements OnInit {
     });
   }
 
+  seleccionarCategoriaFiltro(catId: number | 'todas' | 'sin_categoria'): void {
+    this.categoriaFiltroId = catId;
+    this.aplicarFiltrosProductos();
+  }
+
   onSearch(event: Event): void {
-    const searchTerm = (event.target as HTMLInputElement).value.toLowerCase();
-    this.productosFiltrados = this.productos.filter(prod =>
-      (prod.nombre && prod.nombre.toLowerCase().includes(searchTerm)) ||
-      (prod.codigo && prod.codigo.toString().toLowerCase().includes(searchTerm))
-    );
+    this.terminoBusqueda = ((event.target as HTMLInputElement).value || '').trim().toLowerCase();
+    this.aplicarFiltrosProductos();
+  }
+
+  private aplicarFiltrosProductos(): void {
+    const term = this.terminoBusqueda;
+    this.productosFiltrados = this.productos.filter(prod => {
+      const catMatch =
+        this.categoriaFiltroId === 'todas' ||
+        (this.categoriaFiltroId === 'sin_categoria' && !prod.idCategoria) ||
+        (typeof this.categoriaFiltroId === 'number' && Number(prod.idCategoria) === this.categoriaFiltroId);
+
+      if (!catMatch) return false;
+      if (!term) return true;
+
+      return (
+        (prod.nombre && prod.nombre.toLowerCase().includes(term)) ||
+        (prod.codigo && prod.codigo.toString().toLowerCase().includes(term)) ||
+        (prod.categoria_nombre && prod.categoria_nombre.toLowerCase().includes(term))
+      );
+    });
     this.dataSource.data = this.productosFiltrados;
     this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
     this.totalItems = this.productosFiltrados.length;
+    if (this.dataSource.paginator) {
+      this.dataSource.paginator.firstPage();
+    }
   }
 
   getSucursales() {
@@ -373,12 +412,14 @@ export class ProductosComponent implements OnInit {
     const producto = {
       id: null,
       nombre: null,
+      descripcion: '',
       codigo: null,
       unidad_medida: 'Pza',
       inventariar: false,
       se_vende: true,
       se_compra: true,
       idSeccion: 1,
+      idCategoria: typeof this.categoriaFiltroId === 'number' ? this.categoriaFiltroId : null,
       clave_sat: '90101501',
       clave_unidad_sat: '',
       objeto_imp: '02'
@@ -391,12 +432,14 @@ export class ProductosComponent implements OnInit {
     const producto = {
       id: prod.id,
       nombre: prod.nombre,
+      descripcion: prod.descripcion || '',
       codigo: prod.codigo,
       unidad_medida: prod.unidad_medida || 'Pza',
       inventariar: prod.inventariar,
       se_vende: prod.se_vende,
       se_compra: prod.se_compra,
       idSeccion: prod.idSeccion ? Number(prod.idSeccion) : 0,
+      idCategoria: prod.idCategoria ? Number(prod.idCategoria) : null,
       clave_sat: prod.clave_sat || '90101501',
       clave_unidad_sat: prod.clave_unidad_sat || '',
       objeto_imp: prod.objeto_imp || '02'
@@ -978,6 +1021,7 @@ export class ProductosComponent implements OnInit {
           const d = res.data;
           document.getElementById('btnCerrarImportarExcelModal')?.click();
           this.limpiarImportacionExcel();
+          this.cargarCategorias();
           this.listarProductos();
 
           Swal.fire({

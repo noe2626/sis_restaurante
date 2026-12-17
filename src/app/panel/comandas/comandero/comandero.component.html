@@ -731,11 +731,40 @@
                 <span class="text-muted" style="font-size: 0.74rem;">Toca un platillo para agregar</span>
               </div>
 
+              <!-- Filtro rápido por Categoría -->
+              <div class="pcx-cat-bar" *ngIf="categorias.length > 0">
+                <button type="button"
+                        class="pcx-cat-chip"
+                        [class.active]="categoriaActiva === 'rapidos'"
+                        [style.background-color]="categoriaActiva === 'rapidos' ? '#0B1E3D' : '#ffffff'"
+                        (click)="seleccionarCategoriaCmd('rapidos')">
+                  <i class="bi bi-lightning-fill" [style.color]="categoriaActiva === 'rapidos' ? '#facc15' : '#f59e0b'"></i>
+                  <span>Más vendidos</span>
+                </button>
+                <button type="button"
+                        class="pcx-cat-chip"
+                        [class.active]="categoriaActiva === 'todos'"
+                        [style.background-color]="categoriaActiva === 'todos' ? '#0B1E3D' : '#ffffff'"
+                        (click)="seleccionarCategoriaCmd('todos')">
+                  <i class="bi bi-grid-fill"></i>
+                  <span>Todos</span>
+                </button>
+                <button type="button"
+                        *ngFor="let cat of categorias"
+                        class="pcx-cat-chip"
+                        [class.active]="categoriaActiva === cat.id"
+                        [style.background-color]="categoriaActiva === cat.id ? (cat.color || '#0B1E3D') : '#ffffff'"
+                        (click)="seleccionarCategoriaCmd(cat.id)">
+                  <i class="bi" [ngClass]="cat.icono || 'bi-tag-fill'" [style.color]="categoriaActiva === cat.id ? '#ffffff' : (cat.color || '#0B1E3D')"></i>
+                  <span>{{ cat.nombre }}</span>
+                </button>
+              </div>
+
               <div class="cmd-modal-quick-wrap">
                 <div class="cmd-modal-quick-grid">
                   <button type="button"
                           class="btn cmd-btn-quick border-0"
-                          *ngFor="let prod of productosRapidos; let i = index"
+                          *ngFor="let prod of productosGridMostrados; let i = index"
                           [ngClass]="{'cmd-btn-quick-img': prod.imagenUrl && !prod.imagenError}"
                           [style.background-color]="(prod.imagenUrl && !prod.imagenError) ? '#ffffff' : colores[i % colores.length]"
                           [disabled]="prod.disabled"

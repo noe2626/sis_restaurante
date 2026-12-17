@@ -41,6 +41,8 @@ export class ComanderoComponent implements OnInit, OnDestroy {
   // Catálogo en RAM (vía PosCacheService)
   productos: any[] = [];
   productosRapidos: any[] = [];
+  categorias: any[] = [];
+  categoriaActiva: 'rapidos' | 'todos' | number = 'rapidos';
   clientes: any[] = [];
   canalesVenta: any[] = [];
   manejaIva: boolean = false;
@@ -278,6 +280,13 @@ export class ComanderoComponent implements OnInit, OnDestroy {
           imagenError: false,
           disabled: this.isDisabled(p)
         }));
+
+        this.categorias = (data.categorias || []).filter((cat: any) =>
+          this.productos.some((p: any) => Number(p.idCategoria) === Number(cat.id))
+        );
+        if (typeof this.categoriaActiva === 'number' && !this.categorias.some((c: any) => Number(c.id) === this.categoriaActiva)) {
+          this.categoriaActiva = 'rapidos';
+        }
 
         this.clientes = data.clientes || [];
         this.canalesVenta = (data.canales_venta || []).filter((c: any) => c.activo === 1 || c.activo === true);
@@ -678,11 +687,26 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     this.notaAbiertaIdx = this.notaAbiertaIdx === idx ? null : idx;
   }
 
+  get productosGridMostrados(): any[] {
+    if (this.categoriaActiva === 'rapidos') {
+      return this.productosRapidos;
+    }
+    if (this.categoriaActiva === 'todos') {
+      return this.productos;
+    }
+    return this.productos.filter((p: any) => Number(p.idCategoria) === this.categoriaActiva);
+  }
+
+  seleccionarCategoriaCmd(cat: 'rapidos' | 'todos' | number): void {
+    this.categoriaActiva = cat;
+  }
+
   customSearch(term: string, item: any): boolean {
     term = term.toLowerCase();
     const codigoMatch = item.codigo && item.codigo.toLowerCase().includes(term);
     const nombreMatch = item.nombre && item.nombre.toLowerCase().includes(term);
-    return nombreMatch || codigoMatch;
+    const catMatch = item.categoria_nombre && item.categoria_nombre.toLowerCase().includes(term);
+    return nombreMatch || codigoMatch || catMatch;
   }
 
   agregarProductoDesdeBuscador(): void {

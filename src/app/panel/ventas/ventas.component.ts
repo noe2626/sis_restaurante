@@ -45,6 +45,8 @@ export class VentasComponent implements OnInit, OnDestroy{
   metodoPago: string = 'efectivo';
   idSucursal:any = 0;
   productosRapidos: any[] = [];
+  categorias: any[] = [];
+  categoriaActiva: 'rapidos' | 'todos' | number = 'rapidos';
   manejaIva: boolean = false;
   imprimeTicket: boolean = true;
   activeTabMovil: 'cliente' | 'productos' | 'carrito' = 'cliente';
@@ -262,6 +264,14 @@ export class VentasComponent implements OnInit, OnDestroy{
           disabled: this.isDisabled(producto)
         }));
 
+        // Categorías activas que tengan al menos un producto vendible
+        this.categorias = (data.categorias || []).filter((cat: any) =>
+          this.productos.some((p: any) => Number(p.idCategoria) === Number(cat.id))
+        );
+        if (typeof this.categoriaActiva === 'number' && !this.categorias.some((c: any) => Number(c.id) === this.categoriaActiva)) {
+          this.categoriaActiva = 'rapidos';
+        }
+
         // 4. Clientes (ya vienen con saldo_pendiente y credito_disponible)
         this.clientes = data.clientes || [];
         if (this.idCliente) {
@@ -311,15 +321,29 @@ export class VentasComponent implements OnInit, OnDestroy{
     this.inicializarPos(true);
   }
 
+  get productosGridMostrados(): any[] {
+    if (this.categoriaActiva === 'rapidos') {
+      return this.productosRapidos;
+    }
+    if (this.categoriaActiva === 'todos') {
+      return this.productos;
+    }
+    return this.productos.filter((p: any) => Number(p.idCategoria) === this.categoriaActiva);
+  }
+
+  seleccionarCategoriaPos(cat: 'rapidos' | 'todos' | number): void {
+    this.categoriaActiva = cat;
+  }
+
   customSearch(term: string, item: any) {
     term = term.toLowerCase(); // Convertir el término a minúsculas para una búsqueda insensible a mayúsculas.
     
-    // Verificamos si el código existe y si contiene el término, de lo contrario, solo buscamos en el nombre.
+    // Verificamos si el código, nombre o categoría contienen el término.
     const codigoMatch = item.codigo && item.codigo.toLowerCase().includes(term);
-    const nombreMatch = item.nombre.toLowerCase().includes(term);
+    const nombreMatch = item.nombre && item.nombre.toLowerCase().includes(term);
+    const catMatch = item.categoria_nombre && item.categoria_nombre.toLowerCase().includes(term);
     
-    // Si coincide con el nombre o con el código, devolver true
-    return nombreMatch || codigoMatch;
+    return nombreMatch || codigoMatch || catMatch;
   }
 
   onProductoChange(): void {

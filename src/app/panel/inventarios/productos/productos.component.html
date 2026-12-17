@@ -14,8 +14,12 @@
       <!-- Buscador rápido -->
       <div class="pcx-search-box">
         <i class="bi bi-search"></i>
-        <input type="text" placeholder="Buscar producto o código..." (input)="onSearch($event)" />
+        <input type="text" placeholder="Buscar producto, código o categoría..." (input)="onSearch($event)" />
       </div>
+      <button class="pcx-btn pcx-btn-outline" routerLink="/panel/categorias">
+        <i class="bi bi-tags-fill text-warning"></i>
+        Categorías
+      </button>
       <button class="pcx-btn pcx-btn-outline" data-bs-toggle="modal" data-bs-target="#importarProductosModal" (click)="abrirModalImportarExcel()">
         <i class="bi bi-file-earmark-spreadsheet-fill text-success"></i>
         Importar Excel
@@ -25,6 +29,32 @@
         Nuevo Producto
       </button>
     </div>
+  </div>
+
+  <!-- Barra de filtro rápido por Categorías -->
+  <div class="d-flex align-items-center gap-2 flex-wrap mb-3" *ngIf="categorias.length > 0">
+    <button type="button"
+            class="btn btn-sm rounded-pill px-3 fw-semibold"
+            [ngClass]="categoriaFiltroId === 'todas' ? 'btn-dark text-white shadow-sm' : 'btn-white bg-white border text-secondary'"
+            (click)="seleccionarCategoriaFiltro('todas')">
+      Todas ({{ productos.length }})
+    </button>
+    <button type="button"
+            *ngFor="let cat of categorias"
+            class="btn btn-sm rounded-pill px-3 fw-semibold d-inline-flex align-items-center gap-1.5"
+            [style.background-color]="categoriaFiltroId === cat.id ? (cat.color || '#0b1e3d') : '#ffffff'"
+            [style.color]="categoriaFiltroId === cat.id ? '#ffffff' : '#334155'"
+            [style.border-color]="categoriaFiltroId === cat.id ? (cat.color || '#0b1e3d') : '#e2e8f0'"
+            (click)="seleccionarCategoriaFiltro(cat.id)">
+      <i class="bi" [ngClass]="cat.icono || 'bi-tag-fill'" [style.color]="categoriaFiltroId === cat.id ? '#ffffff' : (cat.color || '#0b1e3d')"></i>
+      <span>{{ cat.nombre }}</span>
+    </button>
+    <button type="button"
+            class="btn btn-sm rounded-pill px-3 fw-semibold"
+            [ngClass]="categoriaFiltroId === 'sin_categoria' ? 'btn-secondary text-white shadow-sm' : 'btn-white bg-white border text-muted'"
+            (click)="seleccionarCategoriaFiltro('sin_categoria')">
+      Sin categoría
+    </button>
   </div>
 
   <!-- Contenedor Principal (Tabla) -->
@@ -48,13 +78,21 @@
                 <div>
                   <span class="fw-bold text-dark">{{ element.nombre }}</span>
                   <span class="text-muted small ms-2">({{ element.unidad_medida }})</span>
-                  <div *ngIf="element.se_vende" class="mt-0.5">
-                    <span *ngIf="element.seccion_nombre" class="badge bg-light text-secondary border rounded-pill" style="font-size: 0.68rem;">
-                      <i class="bi bi-fire text-danger me-1"></i>{{ element.seccion_nombre }}
+                  <div class="d-flex flex-wrap align-items-center gap-1 mt-0.5">
+                    <span *ngIf="element.categoria_nombre"
+                          class="badge rounded-pill text-white"
+                          [style.background-color]="element.categoria_color || '#0b1e3d'"
+                          style="font-size: 0.68rem;">
+                      <i class="bi me-1" [ngClass]="element.categoria_icono || 'bi-tag-fill'"></i>{{ element.categoria_nombre }}
                     </span>
-                    <span *ngIf="!element.seccion_nombre" class="badge bg-light text-muted border rounded-pill" style="font-size: 0.68rem;">
-                      Sin preparación
-                    </span>
+                    <ng-container *ngIf="element.se_vende">
+                      <span *ngIf="element.seccion_nombre" class="badge bg-light text-secondary border rounded-pill" style="font-size: 0.68rem;">
+                        <i class="bi bi-fire text-danger me-1"></i>{{ element.seccion_nombre }}
+                      </span>
+                      <span *ngIf="!element.seccion_nombre" class="badge bg-light text-muted border rounded-pill" style="font-size: 0.68rem;">
+                        Sin preparación
+                      </span>
+                    </ng-container>
                   </div>
                 </div>
               </div>
@@ -212,8 +250,16 @@
                   </div>
                 </div>
 
+                <!-- Descripción corta (para Menú) -->
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold text-secondary mb-1">Descripción corta (para Menú, opcional)</label>
+                  <textarea class="form-control form-control-sm" rows="2" maxlength="255"
+                            placeholder="Ej. Carne de res 180g, queso cheddar, tocino y papas a la francesa"
+                            formControlName="descripcion"></textarea>
+                </div>
+
                 <!-- Código y Unidad de Medida en la misma fila -->
-                <div class="row g-2">
+                <div class="row g-2 mb-3">
                   <div class="col-6">
                     <label class="form-label small fw-semibold text-secondary mb-1">Código / Clave</label>
                     <input type="text" class="form-control" placeholder="Ej. POL-001" formControlName="codigo">
@@ -228,6 +274,25 @@
                       <ng-option value="Lts">Lts (Litros)</ng-option>
                     </ng-select>
                   </div>
+                </div>
+
+                <!-- Categoría del Producto -->
+                <div>
+                  <label class="form-label small fw-semibold text-secondary mb-1">Categoría (Opcional)</label>
+                  <ng-select formControlName="idCategoria"
+                             [items]="categorias"
+                             bindLabel="nombre"
+                             bindValue="id"
+                             [clearable]="true"
+                             placeholder="Sin categoría"
+                             class="ng-select-bootstrap">
+                    <ng-template ng-option-tmp let-item="item">
+                      <div class="d-flex align-items-center gap-2">
+                        <span class="rounded-circle d-inline-block" style="width: 10px; height: 10px;" [style.background-color]="item.color || '#0b1e3d'"></span>
+                        <span>{{ item.nombre }}</span>
+                      </div>
+                    </ng-template>
+                  </ng-select>
                 </div>
               </div>
 
@@ -839,6 +904,7 @@
                   <th>Nombre</th>
                   <th>Clave</th>
                   <th class="text-center">UM</th>
+                  <th>Categoría</th>
                   <th class="text-center">Inventariar</th>
                   <th class="text-center">Vender</th>
                   <th class="text-center">Comprar</th>
@@ -855,6 +921,11 @@
                   <td class="fw-semibold text-dark">{{ f.nombre || '—' }}</td>
                   <td><code *ngIf="f.codigo" class="text-primary">{{ f.codigo }}</code><span *ngIf="!f.codigo" class="text-muted">—</span></td>
                   <td class="text-center"><span class="badge bg-light text-dark border">{{ f.unidad_medida }}</span></td>
+                  <td>
+                    <span *ngIf="f.categoria" class="badge bg-light text-dark border">{{ f.categoria }}</span>
+                    <span *ngIf="f.categoria_nueva" class="badge bg-info-subtle text-info-emphasis ms-1" style="font-size: 0.65rem;">Nueva</span>
+                    <span *ngIf="!f.categoria" class="text-muted">—</span>
+                  </td>
                   <td class="text-center">
                     <span class="badge rounded-pill" [ngClass]="f.inventariar ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'">
                       {{ f.inventariar ? 'Sí' : 'No' }}

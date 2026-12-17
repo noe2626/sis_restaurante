@@ -1,0 +1,222 @@
+<div class="pcx-page">
+  <!-- Header -->
+  <div class="pcx-page-header">
+    <div class="pcx-page-title-wrap">
+      <div class="pcx-page-icon">
+        <i class="bi bi-tags-fill"></i>
+      </div>
+      <div>
+        <h3 class="pcx-page-title">Categorías de Productos</h3>
+        <p class="pcx-page-subtitle">Organiza tus platillos, bebidas e insumos para filtrar en POS, Comandero y Menú.</p>
+      </div>
+    </div>
+    <div class="pcx-page-actions">
+      <div class="pcx-search-box">
+        <i class="bi bi-search"></i>
+        <input type="text" placeholder="Buscar categoría..." [(ngModel)]="busqueda" (input)="aplicarFiltro()" />
+      </div>
+      <button class="pcx-btn pcx-btn-outline" routerLink="/panel/menu">
+        <i class="bi bi-journal-richtext text-success"></i>
+        Creador de Menú
+      </button>
+      <button class="pcx-btn pcx-btn-outline" routerLink="/panel/productos">
+        <i class="bi bi-box-seam"></i>
+        Ir a Productos
+      </button>
+      <button class="pcx-btn pcx-btn-primary" data-bs-toggle="modal" data-bs-target="#categoriaModal" (click)="nuevaCategoria()">
+        <i class="bi bi-plus-lg"></i>
+        Nueva Categoría
+      </button>
+    </div>
+  </div>
+
+  <!-- Tabla de Categorías -->
+  <div class="pcx-card">
+    <div class="card-body p-0">
+      <div *ngIf="cargando" class="text-center py-5 text-muted">
+        <div class="spinner-border text-primary mb-2" role="status"></div>
+        <div class="small fw-semibold">Cargando categorías...</div>
+      </div>
+
+      <div class="table-responsive" *ngIf="!cargando">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light text-uppercase small text-secondary">
+            <tr>
+              <th class="ps-4" style="width: 8%;">Orden</th>
+              <th style="width: 34%;">Categoría</th>
+              <th class="text-center" style="width: 14%;">Productos</th>
+              <th class="text-center" style="width: 16%;">Menú Digital</th>
+              <th class="text-center" style="width: 12%;">Estatus</th>
+              <th class="text-center pe-4" style="width: 16%;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let cat of categoriasFiltradas">
+              <td class="ps-4">
+                <span class="badge bg-light text-dark border fw-bold px-2.5 py-1">#{{ cat.orden }}</span>
+              </td>
+              <td>
+                <div class="d-flex align-items-center gap-3">
+                  <div class="cat-icon-badge flex-shrink-0" [style.background-color]="cat.color || '#0b1e3d'">
+                    <i class="bi" [ngClass]="cat.icono || 'bi-tag-fill'"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="fw-bold text-dark">{{ cat.nombre }}</div>
+                    <div class="small text-muted text-truncate" style="max-width: 340px;" *ngIf="cat.descripcion">
+                      {{ cat.descripcion }}
+                    </div>
+                  </div>
+                </div>
+              </td>
+              <td class="text-center">
+                <span class="badge rounded-pill bg-primary-subtle text-primary px-3 py-1.5 fw-semibold">
+                  {{ cat.productos_count || 0 }} {{ (cat.productos_count || 0) === 1 ? 'producto' : 'productos' }}
+                </span>
+              </td>
+              <td class="text-center">
+                <span class="badge rounded-pill px-2.5 py-1 fw-semibold"
+                      [ngClass]="cat.mostrar_en_menu ? 'bg-info-subtle text-info-emphasis border border-info-subtle' : 'bg-light text-muted border'">
+                  <i class="bi me-1" [ngClass]="cat.mostrar_en_menu ? 'bi-eye-fill' : 'bi-eye-slash'"></i>
+                  {{ cat.mostrar_en_menu ? 'Visible' : 'Oculta' }}
+                </span>
+              </td>
+              <td class="text-center">
+                <span class="badge rounded-pill px-2.5 py-1 fw-semibold"
+                      [ngClass]="cat.activo ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'">
+                  {{ cat.activo ? 'Activa' : 'Inactiva' }}
+                </span>
+              </td>
+              <td class="text-center pe-4">
+                <div class="d-inline-flex gap-2">
+                  <button class="pcx-action-btn pcx-action-edit"
+                          data-bs-toggle="modal"
+                          data-bs-target="#categoriaModal"
+                          (click)="editarCategoria(cat)"
+                          title="Editar categoría">
+                    <i class="bi bi-pencil-fill"></i>
+                  </button>
+                  <button class="pcx-action-btn pcx-action-delete"
+                          (click)="eliminarCategoria(cat)"
+                          title="Eliminar categoría">
+                    <i class="bi bi-trash3-fill"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="categoriasFiltradas.length === 0">
+              <td colspan="6" class="text-center py-5 text-muted">
+                <i class="bi bi-tags fs-1 d-block mb-2 text-secondary"></i>
+                No hay categorías registradas.<br>
+                <span class="small">Crea categorías como <strong>Entradas</strong>, <strong>Platillos</strong>, <strong>Bebidas</strong> o <strong>Postres</strong> para organizar tu POS y tu Menú.</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Crear / Editar Categoría -->
+<div class="modal fade" id="categoriaModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header pcx-modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-tags-fill"></i>
+          {{ editandoId ? 'Editar Categoría' : 'Nueva Categoría' }}
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body p-4 bg-light">
+        <form [formGroup]="formCat">
+          <!-- Vista previa chip -->
+          <div class="d-flex justify-content-center mb-3">
+            <span class="cat-preview-pill shadow-sm" [style.background-color]="formCat.get('color')?.value || '#0b1e3d'">
+              <i class="bi" [ngClass]="formCat.get('icono')?.value || 'bi-tag-fill'"></i>
+              <span>{{ formCat.get('nombre')?.value || 'Nombre de categoría' }}</span>
+            </span>
+          </div>
+
+          <div class="bg-white p-3 rounded-3 shadow-sm border-0 mb-3">
+            <div class="row g-3">
+              <div class="col-9">
+                <label class="form-label small fw-semibold text-secondary mb-1">Nombre *</label>
+                <input type="text" class="form-control form-control-sm" formControlName="nombre" placeholder="Ej. Bebidas, Platillos, Postres">
+                <div *ngIf="formCat.get('nombre')?.touched && formCat.get('nombre')?.invalid" class="text-danger small mt-1">
+                  El nombre es obligatorio.
+                </div>
+              </div>
+              <div class="col-3">
+                <label class="form-label small fw-semibold text-secondary mb-1">Orden</label>
+                <input type="number" class="form-control form-control-sm" formControlName="orden" min="0">
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold text-secondary mb-1">Descripción (opcional, útil para el Menú)</label>
+                <input type="text" class="form-control form-control-sm" formControlName="descripcion" placeholder="Ej. Refrescos, aguas frescas y coctelería">
+              </div>
+            </div>
+          </div>
+
+          <!-- Selector de Color -->
+          <div class="bg-white p-3 rounded-3 shadow-sm border-0 mb-3">
+            <label class="form-label small fw-semibold text-secondary mb-2 d-block">Color distintivo</label>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <button type="button"
+                      *ngFor="let col of coloresPreset"
+                      class="cat-color-dot"
+                      [style.background-color]="col"
+                      [class.active]="formCat.get('color')?.value === col"
+                      (click)="seleccionarColor(col)"
+                      [title]="col">
+                <i *ngIf="formCat.get('color')?.value === col" class="bi bi-check-lg text-white"></i>
+              </button>
+              <input type="color"
+                     class="form-control form-control-color form-control-sm ms-1"
+                     style="width: 34px; height: 28px; padding: 2px;"
+                     formControlName="color"
+                     title="Elegir color personalizado">
+            </div>
+          </div>
+
+          <!-- Selector de Ícono -->
+          <div class="bg-white p-3 rounded-3 shadow-sm border-0 mb-3">
+            <label class="form-label small fw-semibold text-secondary mb-2 d-block">Ícono</label>
+            <div class="cat-icons-grid">
+              <button type="button"
+                      *ngFor="let it of iconosPreset"
+                      class="cat-icon-btn"
+                      [class.active]="formCat.get('icono')?.value === it.icon"
+                      (click)="seleccionarIcono(it.icon)"
+                      [title]="it.label">
+                <i class="bi" [ngClass]="it.icon"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Switches -->
+          <div class="bg-white p-3 rounded-3 shadow-sm border-0 d-flex flex-wrap justify-content-between gap-2">
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" role="switch" id="chkMostrarMenu" formControlName="mostrar_en_menu">
+              <label class="form-check-label small fw-semibold" for="chkMostrarMenu">Mostrar en Menú Digital</label>
+            </div>
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" role="switch" id="chkActivaCat" formControlName="activo">
+              <label class="form-check-label small fw-semibold" for="chkActivaCat">Categoría Activa</label>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="pcx-btn pcx-btn-outline" data-bs-dismiss="modal" [disabled]="guardando">Cancelar</button>
+        <button type="button" class="pcx-btn pcx-btn-primary" (click)="guardarCategoria()" [disabled]="guardando || formCat.invalid">
+          <span *ngIf="guardando" class="spinner-border spinner-border-sm"></span>
+          <i *ngIf="!guardando" class="bi bi-check-lg"></i>
+          {{ guardando ? 'Guardando...' : 'Guardar Categoría' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

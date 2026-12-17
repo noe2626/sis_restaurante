@@ -1,0 +1,466 @@
+<div class="pcx-page menu-builder-page">
+  <!-- Header (oculto al imprimir/PDF) -->
+  <div class="pcx-page-header hide-on-print">
+    <div class="pcx-page-title-wrap">
+      <div class="pcx-page-icon">
+        <i class="bi bi-journal-richtext"></i>
+      </div>
+      <div>
+        <h3 class="pcx-page-title">Creador de Menú (PDF)</h3>
+        <p class="pcx-page-subtitle">Arma la carta imprimible de tu restaurante usando los productos vendibles en POS y sus precios por sucursal.</p>
+      </div>
+    </div>
+
+    <div class="pcx-page-actions">
+      <div class="d-flex align-items-center gap-2" *ngIf="sucursales.length > 0">
+        <span class="small fw-semibold text-secondary text-nowrap">Sucursal:</span>
+        <select class="form-select form-select-sm bg-white" style="min-width: 170px;"
+                [(ngModel)]="idSucursalSeleccionada"
+                (change)="cargarDatosMenu()">
+          <option *ngFor="let s of sucursales" [ngValue]="s.id">{{ s.nombre }}</option>
+        </select>
+      </div>
+
+      <button type="button" class="pcx-btn pcx-btn-outline" (click)="restablecerDiseno()" title="Restaurar configuración predeterminada">
+        <i class="bi bi-arrow-counterclockwise"></i>
+        Restablecer
+      </button>
+
+      <button type="button" class="pcx-btn pcx-btn-primary" (click)="imprimirOPdf()" [disabled]="cargando || totalProductosIncluidos === 0">
+        <i class="bi bi-file-earmark-pdf-fill"></i>
+        Guardar PDF / Imprimir
+      </button>
+    </div>
+  </div>
+
+  <!-- Loader -->
+  <div *ngIf="cargando" class="pcx-card p-5 text-center text-muted hide-on-print">
+    <div class="spinner-border text-primary mb-2" role="status"></div>
+    <div class="small fw-semibold">Cargando categorías, platillos y precios de la sucursal...</div>
+  </div>
+
+  <!-- Workspace Split: Panel Izquierdo (Config) + Derecha (Hoja Carta en vivo) -->
+  <div class="row g-4 align-items-start" *ngIf="!cargando">
+
+    <!-- PANEL IZQUIERDO: CONFIGURADOR -->
+    <div class="col-12 col-xl-4 hide-on-print">
+      <div class="pcx-card menu-controls-card">
+        <!-- Pestañas internas -->
+        <div class="menu-ctrl-tabs border-bottom">
+          <button type="button" class="menu-ctrl-tab" [class.active]="panelTab === 'diseno'" (click)="panelTab = 'diseno'">
+            <i class="bi bi-palette-fill"></i> Diseño
+          </button>
+          <button type="button" class="menu-ctrl-tab" [class.active]="panelTab === 'productos'" (click)="panelTab = 'productos'">
+            <i class="bi bi-check2-square"></i> Platillos ({{ totalProductosIncluidos }})
+          </button>
+          <button type="button" class="menu-ctrl-tab" [class.active]="panelTab === 'textos'" (click)="panelTab = 'textos'">
+            <i class="bi bi-fonts"></i> Textos
+          </button>
+        </div>
+
+        <div class="menu-ctrl-body p-3">
+
+          <!-- ==================== TAB 1: DISEÑO ==================== -->
+          <div *ngIf="panelTab === 'diseno'" class="d-flex flex-column gap-3">
+            <!-- 3 Modos de diseño pedidos -->
+            <div>
+              <label class="form-label small fw-bold text-uppercase text-secondary mb-2" style="letter-spacing: 0.04em; font-size: 0.72rem;">
+                1. Tipo de Diseño
+              </label>
+              <div class="d-flex flex-column gap-2">
+                <button type="button" class="menu-mode-card" [class.active]="modoDiseno === 'sencillo'" (click)="seleccionarModoDiseno('sencillo')">
+                  <div class="menu-mode-icon bg-primary-subtle text-primary">
+                    <i class="bi bi-list-ul"></i>
+                  </div>
+                  <div class="text-start flex-grow-1">
+                    <div class="fw-bold text-dark small">Sencillo (Solo texto)</div>
+                    <div class="text-muted" style="font-size: 0.74rem;">Nombres, descripciones y precios con formato clásico limpio.</div>
+                  </div>
+                  <i *ngIf="modoDiseno === 'sencillo'" class="bi bi-check-circle-fill text-primary fs-5"></i>
+                </button>
+
+                <button type="button" class="menu-mode-card" [class.active]="modoDiseno === 'con_imagenes'" (click)="seleccionarModoDiseno('con_imagenes')">
+                  <div class="menu-mode-icon bg-warning-subtle text-warning-emphasis">
+                    <i class="bi bi-images"></i>
+                  </div>
+                  <div class="text-start flex-grow-1">
+                    <div class="fw-bold text-dark small">Con Imágenes</div>
+                    <div class="text-muted" style="font-size: 0.74rem;">Incluye automáticamente las fotos dadas de alta en cada producto.</div>
+                  </div>
+                  <i *ngIf="modoDiseno === 'con_imagenes'" class="bi bi-check-circle-fill text-primary fs-5"></i>
+                </button>
+
+                <button type="button" class="menu-mode-card" [class.active]="modoDiseno === 'personalizado'" (click)="seleccionarModoDiseno('personalizado')">
+                  <div class="menu-mode-icon bg-success-subtle text-success">
+                    <i class="bi bi-sliders"></i>
+                  </div>
+                  <div class="text-start flex-grow-1">
+                    <div class="fw-bold text-dark small">Personalizado (Dinámico)</div>
+                    <div class="text-muted" style="font-size: 0.74rem;">Elige distribución libre y decide producto por producto si lleva imagen.</div>
+                  </div>
+                  <i *ngIf="modoDiseno === 'personalizado'" class="bi bi-check-circle-fill text-primary fs-5"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Distribución -->
+            <div>
+              <label class="form-label small fw-bold text-uppercase text-secondary mb-2" style="letter-spacing: 0.04em; font-size: 0.72rem;">
+                2. Distribución en Hoja
+              </label>
+              <div class="btn-group w-100" role="group">
+                <button type="button" class="btn btn-sm fw-semibold"
+                        [ngClass]="distribucion === '1col' ? 'btn-dark' : 'btn-outline-secondary'"
+                        (click)="distribucion = '1col'; guardarPreferenciasLocales()">
+                  <i class="bi bi-view-stacked me-1"></i>1 Columna
+                </button>
+                <button type="button" class="btn btn-sm fw-semibold"
+                        [ngClass]="distribucion === '2col' ? 'btn-dark' : 'btn-outline-secondary'"
+                        (click)="distribucion = '2col'; guardarPreferenciasLocales()">
+                  <i class="bi bi-layout-split me-1"></i>2 Columnas
+                </button>
+                <button type="button" class="btn btn-sm fw-semibold"
+                        *ngIf="modoDiseno === 'personalizado'"
+                        [ngClass]="distribucion === 'grid' ? 'btn-dark' : 'btn-outline-secondary'"
+                        (click)="distribucion = 'grid'; guardarPreferenciasLocales()">
+                  <i class="bi bi-grid-3x3-gap me-1"></i>Tarjetas
+                </button>
+              </div>
+
+              <!-- Atajo rápido de imágenes en modo Personalizado -->
+              <div *ngIf="modoDiseno === 'personalizado'" class="mt-2 p-2.5 bg-light rounded-3 border small">
+                <div class="fw-semibold text-dark mb-1.5">
+                  <i class="bi bi-image text-primary me-1"></i>Imágenes por platillo
+                </div>
+                <div class="text-muted mb-2" style="font-size: 0.74rem;">
+                  En la pestaña <strong>Platillos</strong> puedes activar o desactivar la foto individualmente en cada producto.
+                </div>
+                <div class="d-flex gap-2">
+                  <button type="button" class="btn btn-xs btn-outline-primary flex-fill py-1 fw-semibold" (click)="aplicarImagenTodosPersonalizado(true)">
+                    Mostrar todas
+                  </button>
+                  <button type="button" class="btn btn-xs btn-outline-secondary flex-fill py-1 fw-semibold" (click)="aplicarImagenTodosPersonalizado(false)">
+                    Ocultar todas
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Estilo visual y Colores -->
+            <div>
+              <label class="form-label small fw-bold text-uppercase text-secondary mb-2" style="letter-spacing: 0.04em; font-size: 0.72rem;">
+                3. Estilo Visual y Colores
+              </label>
+              <div class="row g-2 mb-2">
+                <div class="col-6" *ngFor="let t of temasPreset">
+                  <button type="button" class="menu-theme-btn w-100" [class.active]="tema === t.id" (click)="seleccionarTema(t.id)">
+                    <span class="d-flex align-items-center gap-1.5">
+                      <span class="menu-theme-dot" [style.background-color]="t.primario"></span>
+                      <span class="menu-theme-dot" [style.background-color]="t.acento"></span>
+                      <span class="fw-bold small">{{ t.nombre }}</span>
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="row g-2 align-items-center">
+                <div class="col-4">
+                  <label class="form-label small text-muted mb-0.5" style="font-size: 0.72rem;">Principal</label>
+                  <input type="color" class="form-control form-control-color form-control-sm w-100"
+                         [(ngModel)]="colorPrimario" (change)="guardarPreferenciasLocales()">
+                </div>
+                <div class="col-4">
+                  <label class="form-label small text-muted mb-0.5" style="font-size: 0.72rem;">Acento</label>
+                  <input type="color" class="form-control form-control-color form-control-sm w-100"
+                         [(ngModel)]="colorAcento" (change)="guardarPreferenciasLocales()">
+                </div>
+                <div class="col-4">
+                  <label class="form-label small text-muted mb-0.5" style="font-size: 0.72rem;">Texto</label>
+                  <select class="form-select form-select-sm" [(ngModel)]="escalaTexto" (change)="guardarPreferenciasLocales()">
+                    <option value="compacto">Compacto</option>
+                    <option value="normal">Normal</option>
+                    <option value="amplio">Amplio</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Visibilidad rápida -->
+            <div class="pt-2 border-top d-flex flex-column gap-1.5">
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="swMenuLogo" [(ngModel)]="mostrarLogo" (change)="guardarPreferenciasLocales()">
+                <label class="form-check-label small fw-semibold" for="swMenuLogo">Mostrar logotipo del negocio</label>
+              </div>
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="swMenuPrecios" [(ngModel)]="mostrarPrecios" (change)="guardarPreferenciasLocales()">
+                <label class="form-check-label small fw-semibold" for="swMenuPrecios">Mostrar precios</label>
+              </div>
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="swMenuDesc" [(ngModel)]="mostrarDescripciones" (change)="guardarPreferenciasLocales()">
+                <label class="form-check-label small fw-semibold" for="swMenuDesc">Mostrar descripciones de platillos</label>
+              </div>
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="swMenuContacto" [(ngModel)]="mostrarContacto" (change)="guardarPreferenciasLocales()">
+                <label class="form-check-label small fw-semibold" for="swMenuContacto">Mostrar dirección y teléfono de sucursal</label>
+              </div>
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="swMenuCero" [(ngModel)]="ocultarSinPrecio" (change)="guardarPreferenciasLocales()">
+                <label class="form-check-label small fw-semibold" for="swMenuCero">Ocultar productos con precio $0.00</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- ==================== TAB 2: PLATILLOS POR CATEGORÍA ==================== -->
+          <div *ngIf="panelTab === 'productos'" class="d-flex flex-column gap-2.5">
+            <div class="small text-muted bg-light p-2 rounded-3 border">
+              <i class="bi bi-info-circle text-primary me-1"></i>
+              Solo se muestran productos con <strong>"Se vende en POS"</strong> activo. Marca qué platillos incluir por categoría.
+            </div>
+
+            <div class="input-group input-group-sm">
+              <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+              <input type="text" class="form-control" placeholder="Filtrar platillo..." [(ngModel)]="busquedaProductoPanel">
+            </div>
+
+            <div *ngIf="gruposCategorias.length === 0" class="text-center py-4 text-muted small">
+              No hay productos marcados como "Se vende en POS".
+            </div>
+
+            <div class="menu-cat-accordion d-flex flex-column gap-2">
+              <div *ngFor="let grupo of gruposCategorias" class="border rounded-3 bg-white overflow-hidden">
+                <!-- Cabecera de categoría -->
+                <div class="d-flex align-items-center justify-content-between gap-2 px-2.5 py-2 bg-light border-bottom">
+                  <div class="d-flex align-items-center gap-2 min-w-0">
+                    <input type="checkbox" class="form-check-input mt-0"
+                           [(ngModel)]="grupo.incluida"
+                           (change)="guardarPreferenciasLocales()">
+                    <button type="button"
+                            class="btn btn-link btn-sm p-0 text-decoration-none text-dark fw-bold d-flex align-items-center gap-1.5 text-truncate"
+                            (click)="grupo.expandida = !grupo.expandida">
+                      <span class="rounded-circle flex-shrink-0" style="width: 9px; height: 9px;" [style.background-color]="grupo.color"></span>
+                      <span class="text-truncate">{{ grupo.nombre }}</span>
+                    </button>
+                  </div>
+
+                  <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                    <span class="badge bg-white text-secondary border rounded-pill" style="font-size: 0.68rem;">
+                      {{ contarIncluidos(grupo) }}/{{ grupo.productos.length }}
+                    </span>
+                    <button type="button" class="btn btn-link btn-sm p-0 px-1 text-secondary"
+                            (click)="grupo.expandida = !grupo.expandida">
+                      <i class="bi" [ngClass]="grupo.expandida ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Lista de productos de la categoría -->
+                <div *ngIf="grupo.expandida || busquedaProductoPanel.trim() !== ''" class="p-2">
+                  <div class="d-flex justify-content-end gap-2 mb-1.5" style="font-size: 0.72rem;">
+                    <a href="javascript:void(0)" class="text-decoration-none fw-semibold" (click)="toggleTodosEnCategoria(grupo, true)">Marcar todos</a>
+                    <span class="text-muted">·</span>
+                    <a href="javascript:void(0)" class="text-decoration-none text-secondary" (click)="toggleTodosEnCategoria(grupo, false)">Ninguno</a>
+                  </div>
+
+                  <div class="d-flex flex-column gap-1.5">
+                    <div *ngFor="let prod of productosFiltradosPanel(grupo)"
+                         class="menu-prod-picker-row p-1.5 rounded-2 border"
+                         [class.opacity-50]="!grupo.incluida || !prod.incluido">
+                      <div class="d-flex align-items-center justify-content-between gap-2">
+                        <label class="d-flex align-items-center gap-2 mb-0 min-w-0 flex-grow-1 cursor-pointer">
+                          <input type="checkbox" class="form-check-input mt-0 flex-shrink-0"
+                                 [(ngModel)]="prod.incluido"
+                                 [disabled]="!grupo.incluida"
+                                 (change)="guardarPreferenciasLocales()">
+                          <div class="min-w-0">
+                            <div class="fw-semibold text-dark small text-truncate">{{ prod.nombre }}</div>
+                            <div class="text-muted" style="font-size: 0.72rem;">
+                              {{ prod.precio | currency }}
+                              <span *ngIf="prod.imagenUrl" class="text-success ms-1" title="Tiene foto"><i class="bi bi-image-fill"></i></span>
+                            </div>
+                          </div>
+                        </label>
+
+                        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                          <!-- Toggle individual de imagen SOLO en modo Personalizado -->
+                          <button *ngIf="modoDiseno === 'personalizado' && prod.imagenUrl"
+                                  type="button"
+                                  class="btn btn-xs py-0.5 px-1.5 border rounded-2"
+                                  [ngClass]="prod.mostrarImagenCustom ? 'btn-primary text-white border-primary' : 'btn-light text-muted'"
+                                  (click)="prod.mostrarImagenCustom = !prod.mostrarImagenCustom; guardarPreferenciasLocales()"
+                                  [title]="prod.mostrarImagenCustom ? 'Quitar imagen a este platillo' : 'Mostrar imagen en este platillo'">
+                            <i class="bi" [ngClass]="prod.mostrarImagenCustom ? 'bi-image-fill' : 'bi-image'"></i>
+                          </button>
+
+                          <!-- Editar descripción rápida -->
+                          <button type="button"
+                                  class="btn btn-xs btn-light border py-0.5 px-1.5 text-secondary rounded-2"
+                                  (click)="iniciarEdicionDescripcion(prod)"
+                                  title="Editar descripción del platillo">
+                            <i class="bi bi-pencil"></i>
+                          </button>
+                        </div>
+                      </div>
+
+                      <!-- Editor inline de descripción -->
+                      <div *ngIf="editandoDescId === prod.id" class="mt-2 pt-2 border-top">
+                        <textarea class="form-control form-control-sm mb-1.5" rows="2" maxlength="255"
+                                  [(ngModel)]="editandoDescTexto"
+                                  placeholder="Descripción corta del platillo para el menú..."></textarea>
+                        <div class="d-flex justify-content-end gap-1">
+                          <button type="button" class="btn btn-xs btn-outline-secondary py-0.5 px-2" (click)="cancelarEdicionDescripcion()" [disabled]="guardandoDesc">
+                            Cancelar
+                          </button>
+                          <button type="button" class="btn btn-xs btn-primary py-0.5 px-2" (click)="guardarDescripcionProducto(prod)" [disabled]="guardandoDesc">
+                            {{ guardandoDesc ? 'Guardando...' : 'Guardar' }}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ==================== TAB 3: TEXTOS ==================== -->
+          <div *ngIf="panelTab === 'textos'" class="d-flex flex-column gap-3">
+            <div>
+              <label class="form-label small fw-semibold text-secondary mb-1">Título principal del menú</label>
+              <input type="text" class="form-control form-control-sm"
+                     [(ngModel)]="tituloMenu" (input)="guardarPreferenciasLocales()"
+                     placeholder="Ej. NUESTRA CARTA">
+            </div>
+            <div>
+              <label class="form-label small fw-semibold text-secondary mb-1">Subtítulo / Slogan</label>
+              <input type="text" class="form-control form-control-sm"
+                     [(ngModel)]="subtituloMenu" (input)="guardarPreferenciasLocales()"
+                     placeholder="Ej. Cocina tradicional · Ingredientes frescos">
+            </div>
+            <div>
+              <label class="form-label small fw-semibold text-secondary mb-1">Mensaje al pie del menú</label>
+              <textarea class="form-control form-control-sm" rows="3"
+                        [(ngModel)]="mensajePie" (input)="guardarPreferenciasLocales()"
+                        placeholder="Ej. Horario, pedidos por WhatsApp, IVA incluido..."></textarea>
+            </div>
+            <div class="alert alert-light border small text-muted mb-0">
+              <i class="bi bi-printer me-1 text-primary"></i>
+              Al pulsar <strong>Guardar PDF / Imprimir</strong>, elige destino <strong>"Guardar como PDF"</strong> y activa <em>"Gráficos en segundo plano"</em> si tu navegador lo solicita.
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL DERECHO: VISTA PREVIA EN VIVO (HOJA CARTA / ÁREA IMPRIMIBLE) -->
+    <div class="col-12 col-xl-8 menu-preview-col">
+      <div class="menu-preview-toolbar hide-on-print d-flex justify-content-between align-items-center mb-2 px-1">
+        <span class="small fw-semibold text-secondary">
+          <i class="bi bi-eye-fill text-primary me-1"></i>
+          Vista previa en vivo ·
+          <span class="text-dark">
+            {{ modoDiseno === 'sencillo' ? 'Diseño Sencillo' : (modoDiseno === 'con_imagenes' ? 'Diseño Con Imágenes' : 'Diseño Personalizado') }}
+          </span>
+        </span>
+        <span class="badge bg-white text-secondary border rounded-pill px-2.5 py-1">
+          {{ gruposParaVistaPrevia.length }} categorías · {{ totalProductosIncluidos }} platillos
+        </span>
+      </div>
+
+      <!-- HOJA DEL MENÚ -->
+      <div class="menu-sheet"
+           [ngClass]="[
+             'menu-theme-' + tema,
+             'menu-scale-' + escalaTexto,
+             'menu-mode-' + modoDiseno
+           ]"
+           [style.--menu-primary]="colorPrimario"
+           [style.--menu-accent]="colorAcento">
+
+        <!-- ENCABEZADO DE LA CARTA -->
+        <header class="menu-sheet-header">
+          <div class="menu-sheet-logo-wrap" *ngIf="mostrarLogo && logoUrl && !logoError">
+            <img [src]="logoUrl" [alt]="nombreNegocio" class="menu-sheet-logo" referrerpolicy="no-referrer" (error)="logoError = true">
+          </div>
+          <div class="menu-sheet-brand">{{ nombreNegocio }}</div>
+          <h1 class="menu-sheet-title" *ngIf="tituloMenu.trim()">{{ tituloMenu }}</h1>
+          <p class="menu-sheet-subtitle" *ngIf="subtituloMenu.trim()">{{ subtituloMenu }}</p>
+          <div class="menu-sheet-contact" *ngIf="mostrarContacto && (sucursalActual?.direccion || sucursalActual?.telefono)">
+            <span *ngIf="sucursalActual?.direccion"><i class="bi bi-geo-alt-fill me-1"></i>{{ sucursalActual.direccion }}</span>
+            <span *ngIf="sucursalActual?.direccion && sucursalActual?.telefono" class="mx-2">·</span>
+            <span *ngIf="sucursalActual?.telefono"><i class="bi bi-telephone-fill me-1"></i>{{ sucursalActual.telefono }}</span>
+          </div>
+        </header>
+
+        <!-- CUERPO DEL MENÚ -->
+        <main class="menu-sheet-body"
+              [ngClass]="{
+                'menu-layout-1col': distribucionEfectiva === '1col',
+                'menu-layout-2col': distribucionEfectiva === '2col',
+                'menu-layout-grid': distribucionEfectiva === 'grid'
+              }">
+
+          <div *ngIf="gruposParaVistaPrevia.length === 0" class="text-center py-5 text-muted">
+            <i class="bi bi-journal-x fs-1 d-block mb-2 opacity-50"></i>
+            <div class="fw-semibold">No hay platillos seleccionados para mostrar</div>
+            <div class="small mt-1">Activa categorías y platillos en la pestaña <strong>Platillos</strong> del panel izquierdo.</div>
+          </div>
+
+          <section *ngFor="let grupo of gruposParaVistaPrevia" class="menu-category-block">
+            <div class="menu-category-header"
+                 [style.--cat-color]="tema === 'moderno' ? grupo.color : colorPrimario">
+              <div class="menu-category-title-row">
+                <span *ngIf="tema === 'moderno'" class="menu-category-icon" [style.background-color]="grupo.color">
+                  <i class="bi" [ngClass]="grupo.icono || 'bi-tag-fill'"></i>
+                </span>
+                <h2 class="menu-category-title">{{ grupo.nombre }}</h2>
+              </div>
+              <p class="menu-category-desc" *ngIf="grupo.descripcion">{{ grupo.descripcion }}</p>
+            </div>
+
+            <!-- Lista / Cuadrícula de platillos -->
+            <div class="menu-items-wrap"
+                 [ngClass]="{
+                   'menu-items-grid': distribucionEfectiva === 'grid',
+                   'menu-items-photo-list': distribucionEfectiva !== 'grid' && modoDiseno !== 'sencillo'
+                 }">
+
+              <article *ngFor="let prod of grupo.productosVisibles"
+                       class="menu-dish-item"
+                       [class.has-photo]="debeMostrarImagen(prod)"
+                       [class.is-card]="distribucionEfectiva === 'grid'">
+
+                <!-- FOTO DEL PLATILLO (solo si aplica por modo / selección individual) -->
+                <div *ngIf="debeMostrarImagen(prod)" class="menu-dish-photo-wrap">
+                  <img [src]="prod.imagenUrl"
+                       [alt]="prod.nombre"
+                       class="menu-dish-photo"
+                       referrerpolicy="no-referrer"
+                       (error)="prod.imagenError = true">
+                </div>
+
+                <!-- INFO DEL PLATILLO -->
+                <div class="menu-dish-info">
+                  <div class="menu-dish-head">
+                    <span class="menu-dish-name">{{ prod.nombre }}</span>
+                    <span class="menu-dish-dots" *ngIf="mostrarPrecios && distribucionEfectiva !== 'grid'"></span>
+                    <span class="menu-dish-price" *ngIf="mostrarPrecios">{{ prod.precio | currency:'MXN':'symbol':'1.2-2' }}</span>
+                  </div>
+                  <p class="menu-dish-desc" *ngIf="mostrarDescripciones && prod.descripcion">
+                    {{ prod.descripcion }}
+                  </p>
+                </div>
+              </article>
+
+            </div>
+          </section>
+        </main>
+
+        <!-- PIE DE PÁGINA -->
+        <footer class="menu-sheet-footer" *ngIf="mensajePie.trim()">
+          {{ mensajePie }}
+        </footer>
+      </div>
+    </div>
+  </div>
+</div>

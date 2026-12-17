@@ -4,6 +4,8 @@ import { LoginComponent } from './auth/login/login.component';
 import { InicioComponent } from './panel/inicio/inicio.component';
 import { VentasComponent } from './panel/ventas/ventas.component';
 import { ProductosComponent } from './panel/inventarios/productos/productos.component';
+import { CategoriasComponent } from './panel/inventarios/categorias/categorias.component';
+import { MenuPdfComponent } from './panel/inventarios/menu-pdf/menu-pdf.component';
 import { SucursalesComponent } from './auth/sucursales/sucursales.component';
 import { InventariosComponent } from './panel/inventarios/inventarios/inventarios.component';
 import { ProveedoresComponent } from './panel/compras/proveedores/proveedores.component';
@@ -48,6 +50,8 @@ const routes: Routes = [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: DashboardComponent, canActivate: [roleGuard], data: { roles: [1, 2, 3], permiso: 'dashboard' } },
       { path: 'productos', component: ProductosComponent, canActivate: [roleGuard], data: { roles: [1, 2], permiso: 'productos' } },
+      { path: 'categorias', component: CategoriasComponent, canActivate: [roleGuard], data: { roles: [1, 2], permiso: 'productos' } },
+      { path: 'menu', component: MenuPdfComponent, canActivate: [roleGuard], data: { roles: [1, 2], permiso: 'productos' } },
       { path: 'inventarios', component: InventariosComponent, canActivate: [roleGuard], data: { roles: [1, 2], permiso: 'inventarios' } },
       { path: 'mermas', component: MermasComponent, canActivate: [roleGuard], data: { roles: [1, 2], permiso: 'mermas' } },
       { path: 'fabricaciones', component: FabricacionesComponent, canActivate: [roleGuard], data: { roles: [1, 2], permiso: 'fabricaciones' } },

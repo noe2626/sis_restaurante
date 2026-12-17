@@ -11,6 +11,8 @@ import { NavBarComponent } from './panel/nav-bar/nav-bar.component';
 import { VentasComponent } from './panel/ventas/ventas.component';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { ProductosComponent } from './panel/inventarios/productos/productos.component';
+import { CategoriasComponent } from './panel/inventarios/categorias/categorias.component';
+import { MenuPdfComponent } from './panel/inventarios/menu-pdf/menu-pdf.component';
 import { SucursalesComponent } from './auth/sucursales/sucursales.component';
 import { InventariosComponent } from './panel/inventarios/inventarios/inventarios.component';
 import { MatPaginatorModule } from '@angular/material/paginator';
@@ -65,6 +67,8 @@ import { A11yModule } from "@angular/cdk/a11y";
     NavBarComponent,
     VentasComponent,
     ProductosComponent,
+    CategoriasComponent,
+    MenuPdfComponent,
     SucursalesComponent,
     InventariosComponent,
     AperturaComponent,

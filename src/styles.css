@@ -584,6 +584,45 @@ body {
   color: var(--pcx-orange-dark);
 }
 
+/* Barra horizontal de chips de Categorías (POS & Comandero) */
+.pcx-cat-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 10px;
+  scrollbar-width: thin;
+}
+
+.pcx-cat-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.pcx-cat-chip:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
+.pcx-cat-chip.active {
+  color: #ffffff !important;
+  border-color: transparent !important;
+  box-shadow: 0 2px 6px rgba(11, 30, 61, 0.18);
+}
+
 /* ==========================================================================
    PRINT STYLES - DISEÑO DE IMPRESIÓN PROFESIONAL DE REPORTES
    ========================================================================== */
@@ -877,6 +916,49 @@ body {
     max-width: 100% !important;
     height: auto !important;
     max-height: 350px !important;
+  }
+
+  /* ========================================================================
+     PRINT STYLES - CREADOR DE MENÚ (PDF CARTA / A4)
+     ======================================================================== */
+  .menu-builder-page {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .menu-preview-col {
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .menu-sheet {
+    max-width: 100% !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+  }
+
+  .menu-sheet.menu-scale-compacto { font-size: 11.5px !important; }
+  .menu-sheet.menu-scale-normal { font-size: 13px !important; }
+  .menu-sheet.menu-scale-amplio { font-size: 14.5px !important; }
+
+  .menu-sheet .menu-dish-photo {
+    width: 100% !important;
+    height: 100% !important;
+    max-height: none !important;
+    object-fit: cover !important;
+  }
+
+  .menu-sheet .menu-sheet-logo {
+    max-height: 70px !important;
+    width: auto !important;
   }
 
   /* Configuración de página de impresión */

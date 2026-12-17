@@ -65,12 +65,14 @@ export class ProductosService {
 
     const formData = new FormData();
     formData.append('nombre', producto.nombre ?? '');
+    formData.append('descripcion', producto.descripcion ?? '');
     formData.append('codigo', producto.codigo ?? '');
     formData.append('unidad_medida', producto.unidad_medida ?? 'Pza');
     formData.append('inventariar', producto.inventariar ? '1' : '0');
     formData.append('se_vende', producto.se_vende ? '1' : '0');
     formData.append('se_compra', producto.se_compra ? '1' : '0');
     formData.append('idSeccion', producto.idSeccion && Number(producto.idSeccion) > 0 ? String(producto.idSeccion) : '');
+    formData.append('idCategoria', producto.idCategoria && Number(producto.idCategoria) > 0 ? String(producto.idCategoria) : '');
     if (producto.clave_sat !== undefined) {
       formData.append('clave_sat', producto.clave_sat || '90101501');
     }
