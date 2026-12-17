@@ -1,11 +1,12 @@
-<div class="container-fluid bg-light" style="margin-top: -10px; padding-left: 0; height: calc(100vh - 60px);">
-  <div class="d-flex" style="height: 100%;">
-    <div class="sidebar-wrapper border-0 shadow-sm p-3 bg-white sticky-top p-0 hide-on-print" [class.collapsed]="sidebarCollapsed">
-      <!-- Botón de Colapso -->
-      <div class="nav flex-column gap-1">
+<div class="container-fluid reportes-shell" style="margin-top: -6px; padding-left: 0; padding-right: 0;">
+  <div class="d-flex reportes-layout">
+    <div class="sidebar-wrapper border rounded-4 shadow-sm p-3 bg-white sticky-top hide-on-print" [class.collapsed]="sidebarCollapsed" style="border-color: #E2E8F0 !important;">
+      <!-- Botón de Colapso (solo escritorio) -->
+      <div class="nav flex-column gap-1 reportes-nav">
         <button
-          class="nav-link text-start text-danger rounded-3 px-3 py-2.5 fw-semibold transition-all border-0 w-100 d-flex align-items-center"
-          (click)="toggleSidebar()" [title]="sidebarCollapsed ? 'Resumen General' : ''">
+          class="nav-link d-none d-lg-flex text-start rounded-3 px-3 py-2.5 fw-bold transition-all border-0 w-100 align-items-center"
+          style="color: var(--pcx-navy);"
+          (click)="toggleSidebar()" [title]="sidebarCollapsed ? 'Expandir menú de reportes' : 'Contraer menú'">
           <i class="bi bi-list-task fs-5" [class.me-2]="!sidebarCollapsed"></i>
           <span class="sidebar-text" *ngIf="!sidebarCollapsed">REPORTES</span>
         </button>
@@ -93,11 +94,11 @@
     </div>
 
     <!-- Contenido reportes -->
-    <div class="content-wrapper flex-fill" [class.expanded]="sidebarCollapsed" style="padding: 10px;">
+    <div class="content-wrapper flex-fill" [class.expanded]="sidebarCollapsed">
 
       <!-- Cabecera de Impresión Limpia (Visible solo al imprimir) -->
       <div class="print-header show-on-print-only mb-4" style="display: none;">
-        <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3" style="border-bottom: 2px solid #dc3545 !important;">
+        <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3" style="border-bottom: 2px solid #0B1E3D !important;">
           <div>
             <h2 class="fw-bold text-dark m-0">{{ getFriendlyTabName() }}</h2>
             <p class="text-secondary m-0 small">Generado desde el Sistema de Administración</p>
@@ -106,7 +107,7 @@
             <img *ngIf="logoUrl" [src]="logoUrl" [alt]="nombreNegocio" referrerpolicy="no-referrer"
                  style="max-height: 44px; max-width: 90px; object-fit: contain;">
             <div>
-              <h4 class="m-0 fw-bold text-danger text-uppercase" style="letter-spacing: 0.05em;">{{ nombreNegocio }}</h4>
+              <h4 class="m-0 fw-bold text-uppercase" style="letter-spacing: 0.05em; color: #0B1E3D;">{{ nombreNegocio }}</h4>
               <p class="m-0 text-muted small">{{ fechaHoy | date: 'dd/MM/yyyy HH:mm' }}</p>
             </div>
           </div>
@@ -144,35 +145,37 @@
       </div>
       
       <!-- Fila de Encabezado y Filtros -->
-      <div class="row hide-on-print">
-        <h3 class="fw-bold text-dark d-flex align-items-center mb-1">
-          <i class="bi bi-graph-up-arrow text-danger me-3" style="font-size: 2rem;"></i>
+      <div class="d-flex align-items-center gap-2 mb-2 hide-on-print">
+        <div class="pcx-page-icon" style="width: 38px; height: 38px; font-size: 1.15rem;">
+          <i class="bi bi-graph-up-arrow"></i>
+        </div>
+        <h3 class="pcx-page-title mb-0">
           Reportes y Estadísticas Financieras
         </h3>
       </div>
-      <div class="card border-0 hide-on-print">
-        <div class="row align-items-center bg-white m-2">
+      <div class="pcx-card hide-on-print p-2 p-md-3" style="overflow: visible;">
+        <div class="row g-2 align-items-end">
           
           <!-- Fecha Inicio (Solo si no es pestaña Inventario) -->
-          <div class="col-2" *ngIf="activeTab !== 'inventario'">
+          <div class="col-6 col-md-3 col-lg-2" *ngIf="activeTab !== 'inventario'">
             <div>
-              <label for="fechaInicio" class="fs-7 text-secondary">Fecha Inicio</label>
+              <label for="fechaInicio" class="fs-8 text-secondary fw-semibold mb-1 d-block">Fecha Inicio</label>
               <input type="date" class="form-control border-0 bg-light rounded-3 py-2" id="fechaInicio"
                 [(ngModel)]="fechaInicio" (change)="onFilterChange()">
             </div>
           </div>
           
           <!-- Fecha Fin (Solo si no es pestaña Inventario) -->
-          <div class="col-2" *ngIf="activeTab !== 'inventario'">
+          <div class="col-6 col-md-3 col-lg-2" *ngIf="activeTab !== 'inventario'">
             <div>
-              <label for="fechaFin" class="fs-7 text-secondary">Fecha Fin</label>
+              <label for="fechaFin" class="fs-8 text-secondary fw-semibold mb-1 d-block">Fecha Fin</label>
               <input type="date" class="form-control border-0 bg-light rounded-3 py-2" id="fechaFin"
                 [(ngModel)]="fechaFin" (change)="onFilterChange()">
             </div>
           </div>
           
           <!-- Sucursal -->
-          <div [ngClass]="activeTab === 'inventario' ? 'col-2' : 'col-2'">
+          <div class="col-12 col-sm-6 col-md-4 col-lg-2">
             <div>
               <label for="idSucursal" class="fs-8 text-secondary fw-semibold mb-1 d-block">Sucursal</label>
               <ng-select class="custom-ng-select border-0 bg-light rounded-3" 
@@ -189,7 +192,7 @@
           </div>
           
           <!-- Filtros de Compras Detalladas -->
-          <div class="col-2" *ngIf="activeTab === 'compras-detallado'">
+          <div class="col-12 col-sm-6 col-md-4 col-lg-2" *ngIf="activeTab === 'compras-detallado'">
             <div>
               <label class="fs-8 text-secondary fw-semibold mb-1 d-block">Productos / Insumos</label>
               <div class="dropdown w-100">
@@ -204,7 +207,7 @@
                     <span *ngIf="idProductosSelected.length === 0" class="text-secondary small">Todos los Productos</span>
                     <span *ngIf="idProductosSelected.length === 1" class="text-dark small fw-semibold text-truncate">{{ getTextoBotonProductos() }}</span>
                     <div *ngIf="idProductosSelected.length > 1" class="d-flex align-items-center gap-1">
-                      <span class="badge bg-danger rounded-pill fs-9">{{ idProductosSelected.length }}</span>
+                      <span class="badge rounded-pill fs-9" style="background: var(--pcx-navy);">{{ idProductosSelected.length }}</span>
                       <span class="text-dark small fw-semibold">Seleccionados</span>
                     </div>
                   </div>
@@ -219,7 +222,7 @@
 
                 <div class="dropdown-menu dropdown-menu-start shadow-lg border-0 rounded-4 p-3 mt-1" 
                      aria-labelledby="dropdownFiltroProductosCompras" 
-                     style="min-width: 320px; max-width: 380px; z-index: 1050;">
+                     style="min-width: 260px; max-width: min(380px, calc(100vw - 48px)); z-index: 1050;">
                   
                   <!-- Buscador en tiempo real -->
                   <div class="input-group input-group-sm mb-2 shadow-sm rounded-3 overflow-hidden border">
@@ -264,7 +267,7 @@
                          class="d-flex align-items-center py-1.5 px-2 rounded-2 hover-bg-light cursor-pointer mb-0.5"
                          (click)="toggleProductoSeleccionado(prod.id)">
                       <i class="bi fs-6 me-2" 
-                         [ngClass]="estaProductoSeleccionado(prod.id) ? 'bi-check-square-fill text-danger' : 'bi-square text-muted opacity-75'"></i>
+                         [ngClass]="estaProductoSeleccionado(prod.id) ? 'bi-check-square-fill text-primary' : 'bi-square text-muted opacity-75'"></i>
                       <span class="fs-8 text-dark text-truncate flex-grow-1" [class.fw-bold]="estaProductoSeleccionado(prod.id)">
                         {{ prod.nombre }}
                       </span>
@@ -283,7 +286,7 @@
             </div>
           </div>
           
-          <div class="col-2" *ngIf="activeTab === 'compras-detallado'">
+          <div class="col-12 col-sm-6 col-md-4 col-lg-2" *ngIf="activeTab === 'compras-detallado'">
             <div>
               <label class="fs-8 text-secondary fw-semibold mb-1 d-block">Proveedor</label>
               <ng-select class="custom-ng-select border-0 bg-light rounded-3" [(ngModel)]="idProveedorSelected"
@@ -296,7 +299,7 @@
             </div>
           </div>
           
-          <div class="col-2" *ngIf="activeTab === 'compras-detallado'">
+          <div class="col-12 col-sm-6 col-md-4 col-lg-2" *ngIf="activeTab === 'compras-detallado'">
             <div>
               <label class="fs-8 text-secondary fw-semibold mb-1 d-block">Tipo de Pago</label>
               <ng-select class="custom-ng-select border-0 bg-light rounded-3" [(ngModel)]="tipoPagoSelected"
@@ -309,7 +312,7 @@
           </div>
           
           <!-- Filtros de Ventas Detalladas -->
-          <div class="col-2" *ngIf="activeTab === 'ventas-detallado'">
+          <div class="col-12 col-sm-6 col-md-4 col-lg-2" *ngIf="activeTab === 'ventas-detallado'">
             <div>
               <label class="fs-8 text-secondary fw-semibold mb-1 d-block">Productos / Platillos</label>
               <div class="dropdown w-100">
@@ -324,7 +327,7 @@
                     <span *ngIf="idProductosSelected.length === 0" class="text-secondary small">Todos los Productos</span>
                     <span *ngIf="idProductosSelected.length === 1" class="text-dark small fw-semibold text-truncate">{{ getTextoBotonProductos() }}</span>
                     <div *ngIf="idProductosSelected.length > 1" class="d-flex align-items-center gap-1">
-                      <span class="badge bg-danger rounded-pill fs-9">{{ idProductosSelected.length }}</span>
+                      <span class="badge rounded-pill fs-9" style="background: var(--pcx-navy);">{{ idProductosSelected.length }}</span>
                       <span class="text-dark small fw-semibold">Seleccionados</span>
                     </div>
                   </div>
@@ -339,7 +342,7 @@
 
                 <div class="dropdown-menu dropdown-menu-start shadow-lg border-0 rounded-4 p-3 mt-1" 
                      aria-labelledby="dropdownFiltroProductosVentas" 
-                     style="min-width: 320px; max-width: 380px; z-index: 1050;">
+                     style="min-width: 260px; max-width: min(380px, calc(100vw - 48px)); z-index: 1050;">
                   
                   <!-- Buscador en tiempo real -->
                   <div class="input-group input-group-sm mb-2 shadow-sm rounded-3 overflow-hidden border">
@@ -384,7 +387,7 @@
                          class="d-flex align-items-center py-1.5 px-2 rounded-2 hover-bg-light cursor-pointer mb-0.5"
                          (click)="toggleProductoSeleccionado(prod.id)">
                       <i class="bi fs-6 me-2" 
-                         [ngClass]="estaProductoSeleccionado(prod.id) ? 'bi-check-square-fill text-danger' : 'bi-square text-muted opacity-75'"></i>
+                         [ngClass]="estaProductoSeleccionado(prod.id) ? 'bi-check-square-fill text-primary' : 'bi-square text-muted opacity-75'"></i>
                       <span class="fs-8 text-dark text-truncate flex-grow-1" [class.fw-bold]="estaProductoSeleccionado(prod.id)">
                         {{ prod.nombre }}
                       </span>
@@ -403,7 +406,7 @@
             </div>
           </div>
           
-          <div class="col-2" *ngIf="activeTab === 'ventas-detallado'">
+          <div class="col-12 col-sm-6 col-md-4 col-lg-2" *ngIf="activeTab === 'ventas-detallado'">
             <div>
               <label class="fs-8 text-secondary fw-semibold mb-1 d-block">Cliente</label>
               <ng-select class="custom-ng-select border-0 bg-light rounded-3" [(ngModel)]="idClienteSelected"
@@ -416,7 +419,7 @@
             </div>
           </div>
           
-          <div class="col-2" *ngIf="activeTab === 'ventas-detallado'">
+          <div class="col-12 col-sm-6 col-md-4 col-lg-2" *ngIf="activeTab === 'ventas-detallado'">
             <div>
               <label class="fs-8 text-secondary fw-semibold mb-1 d-block">Tipo de Pago</label>
               <ng-select class="custom-ng-select border-0 bg-light rounded-3" [(ngModel)]="tipoPagoSelected"
@@ -429,7 +432,7 @@
           </div>
           
           <!-- Filtros de Histórico / Ajustes de Inventario -->
-          <div class="col-3" *ngIf="activeTab === 'historico-inventario' || activeTab === 'ajustes-inventario'">
+          <div class="col-12 col-sm-6 col-md-4 col-lg-3" *ngIf="activeTab === 'historico-inventario' || activeTab === 'ajustes-inventario'">
             <div>
               <label class="fs-8 text-secondary fw-semibold mb-1 d-block">Producto / Insumo</label>
               <ng-select class="custom-ng-select border-0 bg-light rounded-3" [(ngModel)]="idProductoSelected"
@@ -443,7 +446,7 @@
           </div>
 
           <!-- Filtros de Reporte de Comandas / Detalle de Rondas -->
-          <div class="col-2" *ngIf="activeTab === 'comandas' || activeTab === 'comandas-detalle'">
+          <div class="col-6 col-md-4 col-lg-2" *ngIf="activeTab === 'comandas' || activeTab === 'comandas-detalle'">
             <div>
               <label class="fs-8 text-secondary fw-semibold mb-1 d-block">Mesero</label>
               <ng-select class="custom-ng-select border-0 bg-light rounded-3" [(ngModel)]="idMeseroSelected"
@@ -454,7 +457,7 @@
             </div>
           </div>
 
-          <div class="col-2" *ngIf="activeTab === 'comandas' || activeTab === 'comandas-detalle'">
+          <div class="col-6 col-md-4 col-lg-2" *ngIf="activeTab === 'comandas' || activeTab === 'comandas-detalle'">
             <div>
               <label class="fs-8 text-secondary fw-semibold mb-1 d-block">Cocinero</label>
               <ng-select class="custom-ng-select border-0 bg-light rounded-3" [(ngModel)]="idCocineroSelected"
@@ -465,7 +468,7 @@
             </div>
           </div>
 
-          <div class="col-2" *ngIf="activeTab === 'comandas' || activeTab === 'comandas-detalle'">
+          <div class="col-12 col-sm-6 col-md-4 col-lg-2" *ngIf="activeTab === 'comandas' || activeTab === 'comandas-detalle'">
             <div>
               <label class="fs-8 text-secondary fw-semibold mb-1 d-block">Estatus</label>
               <ng-select class="custom-ng-select border-0 bg-light rounded-3" [(ngModel)]="estatusComandaSelected"
@@ -479,7 +482,7 @@
           </div>
 
           <!-- Buscador por Folio de Comanda o Venta (solo en Detalle de Rondas) -->
-          <div class="col-12 col-md-5 mt-2" *ngIf="activeTab === 'comandas-detalle'">
+          <div class="col-12 col-lg-5" *ngIf="activeTab === 'comandas-detalle'">
             <label class="fs-8 text-secondary fw-semibold mb-1 d-block">Buscar por Folio de Comanda (C...) o Folio de Venta (V...)</label>
             <div class="input-group input-group-sm">
               <span class="input-group-text bg-light border-0"><i class="bi bi-search text-muted"></i></span>
@@ -491,7 +494,7 @@
                       (click)="limpiarBusquedaFolio()" title="Limpiar folio">
                 <i class="bi bi-x-lg"></i>
               </button>
-              <button class="btn btn-danger px-3 fw-semibold" type="button" (click)="aplicarBusquedaFolio()">
+              <button class="btn btn-pcx-navy px-3 fw-semibold" type="button" (click)="aplicarBusquedaFolio()">
                 Buscar Folio
               </button>
             </div>
@@ -500,8 +503,8 @@
       </div>
       
       <!-- Contenedor Dinámico de Componentes Hijos -->
-      <div class="row mt-2" style="height: calc(100vh - 200px); overflow-y: auto; padding-right: 5px;">
-        <div class="w-100">
+      <div class="row mt-2 mx-0 reportes-body-scroll">
+        <div class="w-100 px-0">
           <app-reporte-general *ngIf="activeTab === 'general'" 
             [fechaInicio]="fechaInicio" 
             [fechaFin]="fechaFin" 

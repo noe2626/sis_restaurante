@@ -1,21 +1,23 @@
-<div class="container-fluid py-4 bg-light min-vh-100">
+<div class="pcx-page">
   <!-- Header del Componente -->
-  <div class="row mb-4 align-items-center">
-    <div class="col-md-6">
-      <h3 class="fw-bold text-dark d-flex align-items-center mb-1">
-        <i class="bi bi-shop text-primary me-3" style="font-size: 2rem;"></i>
-        Administración de Sucursales
-      </h3>
-      <p class="text-muted mb-0">Registra y modifica las sucursales del negocio y configura los parámetros de facturación (IVA).</p>
-    </div>
-    <div class="col-md-6 text-md-end mt-3 mt-md-0 d-flex gap-2 justify-content-md-end align-items-center">
-      <!-- Buscador rápido -->
-      <div class="input-group shadow-sm rounded-pill  bg-white search-container" style="max-width: 250px;">
-        <span class="input-group-text bg-white border-0"><i class="bi bi-search text-muted"></i></span>
-        <input type="text" [(ngModel)]="searchText" class="form-control border-0 py-2 fs-7 ps-0" placeholder="Buscar sucursal o dirección...">
+  <div class="pcx-page-header">
+    <div class="pcx-page-title-wrap">
+      <div class="pcx-page-icon">
+        <i class="bi bi-shop"></i>
       </div>
-      <button class="btn btn-primary d-inline-flex align-items-center gap-2 px-4 py-2 rounded-pill shadow-sm fw-semibold" (click)="abrirModalNuevo()">
-        <i class="bi bi-plus-circle-fill fs-5"></i>
+      <div>
+        <h3 class="pcx-page-title">Administración de Sucursales</h3>
+        <p class="pcx-page-subtitle">Registra y modifica las sucursales del negocio y configura los parámetros de facturación (IVA).</p>
+      </div>
+    </div>
+    <div class="pcx-page-actions">
+      <!-- Buscador rápido -->
+      <div class="pcx-search-box">
+        <i class="bi bi-search"></i>
+        <input type="text" [(ngModel)]="searchText" placeholder="Buscar sucursal o dirección...">
+      </div>
+      <button class="pcx-btn pcx-btn-primary" (click)="abrirModalNuevo()">
+        <i class="bi bi-plus-lg"></i>
         Nueva Sucursal
       </button>
     </div>
@@ -29,10 +31,10 @@
   </div>
 
   <!-- Contenedor Principal (Tabla) -->
-  <div class="card border-0 shadow-sm rounded-4 " *ngIf="!loading">
-    <div class="card-header bg-white py-3 border-bottom-0">
-      <h6 class="text-uppercase text-muted fw-bold mb-0 small tracking-wider">
-        <i class="bi bi-list-nested me-2 text-primary"></i> Sucursales Registradas
+  <div class="pcx-card" *ngIf="!loading">
+    <div class="pcx-card-header">
+      <h6 class="pcx-card-title">
+        <i class="bi bi-list-nested"></i> Sucursales Registradas
       </h6>
     </div>
     <div class="card-body p-0">
@@ -58,13 +60,15 @@
               </td>
               <td>
                 <div class="d-flex align-items-center">
-                  <div class="avatar-circle-suc bg-primary text-white fw-bold me-3">
+                  <div class="pcx-avatar me-3">
                     <i class="bi bi-shop"></i>
                   </div>
-                  <span class="fw-bold text-dark">{{ sucursal.nombre }}</span>
-                  <div class="text-muted small mt-0.5 d-flex align-items-center gap-1" *ngIf="sucursal.telefono" style="font-size: 0.75rem;">
-                    <i class="bi bi-telephone-fill text-secondary"></i>
-                    <span>{{ sucursal.telefono }}</span>
+                  <div>
+                    <span class="fw-bold text-dark d-block">{{ sucursal.nombre }}</span>
+                    <div class="text-muted small d-flex align-items-center gap-1" *ngIf="sucursal.telefono" style="font-size: 0.75rem;">
+                      <i class="bi bi-telephone-fill text-secondary"></i>
+                      <span>{{ sucursal.telefono }}</span>
+                    </div>
                   </div>
                 </div>
               </td>
@@ -100,16 +104,15 @@
               </td>
               <td class="pe-4 text-end">
                 <div class="d-inline-flex gap-2">
-                  <button class="btn btn-outline-primary btn-sm rounded-circle p-2 d-flex align-items-center justify-content-center" (click)="abrirModalEditar(sucursal)" title="Editar sucursal" style="width: 32px; height: 32px;">
-                    <i class="bi bi-pencil-fill fs-8"></i>
+                  <button class="pcx-action-btn pcx-action-edit" (click)="abrirModalEditar(sucursal)" title="Editar sucursal">
+                    <i class="bi bi-pencil-fill"></i>
                   </button>
-                  <button class="btn btn-sm rounded-circle p-2 d-flex align-items-center justify-content-center" 
-                          [ngClass]="sucursal.estatus == 1 ? 'btn-outline-danger' : 'btn-outline-success'"
+                  <button class="pcx-action-btn"
+                          [ngClass]="sucursal.estatus == 1 ? 'pcx-action-delete' : 'pcx-action-success'"
                           [disabled]="sucursal.id === 1"
-                          (click)="toggleEstatusSucursal(sucursal)" 
-                          [title]="sucursal.id === 1 ? 'La sucursal matriz no puede ser desactivada' : (sucursal.estatus == 1 ? 'Dar de baja sucursal' : 'Activar sucursal')" 
-                          style="width: 32px; height: 32px;">
-                    <i class="bi fs-8" [ngClass]="sucursal.estatus == 1 ? 'bi-x-circle-fill' : 'bi-check-circle-fill'"></i>
+                          (click)="toggleEstatusSucursal(sucursal)"
+                          [title]="sucursal.id === 1 ? 'La sucursal matriz no puede ser desactivada' : (sucursal.estatus == 1 ? 'Dar de baja sucursal' : 'Activar sucursal')">
+                    <i class="bi" [ngClass]="sucursal.estatus == 1 ? 'bi-x-circle-fill' : 'bi-check-circle-fill'"></i>
                   </button>
                 </div>
               </td>
@@ -130,10 +133,10 @@
 <!-- Modal para Crear/Editar Sucursal -->
 <div class="modal fade" id="sucursalAdminModal" tabindex="-1" aria-labelledby="sucursalAdminModalLabel" aria-hidden="true" data-bs-backdrop="static">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content border-0 shadow-lg rounded-4">
-      <div class="modal-header bg-gradient bg-primary text-white py-3 rounded-top-4">
-        <h5 class="modal-title fw-bold d-flex align-items-center" id="sucursalAdminModalLabel">
-          <i class="bi" [ngClass]="isEditMode ? 'bi-pencil-square me-2' : 'bi-plus-circle-fill me-2'"></i>
+    <div class="modal-content">
+      <div class="modal-header pcx-modal-header">
+        <h5 class="modal-title" id="sucursalAdminModalLabel">
+          <i class="bi" [ngClass]="isEditMode ? 'bi-pencil-square' : 'bi-plus-circle-fill'"></i>
           {{ isEditMode ? 'Editar Sucursal' : 'Nueva Sucursal' }}
         </h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -237,10 +240,10 @@
           </div>
 
         </div>
-        <div class="modal-footer border-top-0 bg-white py-3 rounded-bottom-4 justify-content-end gap-2">
-          <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
-          <button type="submit" class="btn btn-primary rounded-pill px-4 shadow-sm fw-semibold">
-            <i class="bi bi-check-circle-fill me-1"></i>
+        <div class="modal-footer justify-content-end gap-2">
+          <button type="button" class="pcx-btn pcx-btn-outline" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="pcx-btn pcx-btn-primary">
+            <i class="bi bi-check-circle-fill"></i>
             {{ isEditMode ? 'Guardar Cambios' : 'Crear Sucursal' }}
           </button>
         </div>

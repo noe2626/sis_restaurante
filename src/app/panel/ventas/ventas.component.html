@@ -693,10 +693,10 @@
 <div class="modal fade" id="finalizarModal" tabindex="-1" role="dialog" aria-labelledby="finalizarModalLabel"
     aria-hidden="true" data-bs-backdrop="static">
     <div class="modal-dialog modal-dialog-centered" role="document">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
-            <div class="modal-header bg-success text-white py-3 border-bottom-0">
-                <h5 class="modal-title fw-bold text-center w-100" id="finalizarModalLabel">
-                    <i class="bi bi-check-circle-fill me-2"></i>Venta Completada
+        <div class="modal-content">
+            <div class="modal-header pcx-modal-header-success">
+                <h5 class="modal-title justify-content-center w-100" id="finalizarModalLabel">
+                    <i class="bi bi-check-circle-fill"></i> Venta Completada
                 </h5>
             </div>
             <div class="modal-body p-4 bg-light">
@@ -815,10 +815,10 @@
 <!-- Modal de Abonos desde POS -->
 <div class="modal fade" id="abonosPosModal" tabindex="-1" aria-labelledby="abonosPosModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-xl">
-        <div class="modal-content" style="border-radius: 16px; overflow: hidden;">
-            <div class="modal-header bg-primary text-white py-3 border-0">
-                <h5 class="modal-title fw-bold text-center w-100" id="abonosPosModalLabel">
-                    <i class="bi bi-wallet2 me-2"></i>Cuentas por Cobrar - {{ clienteSeleccionado?.nombre }}
+        <div class="modal-content">
+            <div class="modal-header pcx-modal-header">
+                <h5 class="modal-title" id="abonosPosModalLabel">
+                    <i class="bi bi-wallet2"></i> Cuentas por Cobrar - {{ clienteSeleccionado?.nombre }}
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -919,12 +919,12 @@
 <!-- Modal Pedidos Pendientes -->
 <div class="modal fade" id="pedidosPendientesModal" tabindex="-1" aria-labelledby="pedidosPendientesModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered">
-    <div class="modal-content" style="border-radius: 16px; overflow: hidden; border: none; shadow: 0 10px 30px rgba(0,0,0,0.15);">
-      <div class="modal-header bg-info text-white py-3 border-0 bg-gradient d-flex justify-content-between align-items-center">
-        <h5 class="modal-title fw-bold text-center" id="pedidosPendientesModalLabel">
-          <i class="bi bi-clock-history me-2"></i>Pedidos Pendientes (Órdenes)
+    <div class="modal-content">
+      <div class="modal-header pcx-modal-header d-flex justify-content-between align-items-center">
+        <h5 class="modal-title" id="pedidosPendientesModalLabel">
+          <i class="bi bi-clock-history"></i> Pedidos Pendientes (Órdenes)
         </h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close" style="width: 30px;"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-0 bg-light">
           <table class="table table-hover align-middle bg-white overflow-hidden shadow-sm small mb-0">
@@ -1016,12 +1016,12 @@
 <!-- Modal Entregar Orden POS -->
 <div class="modal fade" id="entregarOrdenPosModal" tabindex="-1" aria-labelledby="entregarOrdenPosModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content" style="border-radius: 16px; overflow: hidden; border: none; shadow: 0 10px 30px rgba(0,0,0,0.15);">
-      <div class="modal-header bg-success text-white py-3 border-0 bg-gradient d-flext justify-content-between align-items-center">
-        <h5 class="modal-title fw-bold text-center" id="entregarOrdenPosModalLabel">
-          <i class="bi bi-cash-coin me-2"></i>Cobrar Orden: {{ ordenACobrar?.folio }}
+    <div class="modal-content">
+      <div class="modal-header pcx-modal-header-success d-flex justify-content-between align-items-center">
+        <h5 class="modal-title" id="entregarOrdenPosModalLabel">
+          <i class="bi bi-cash-coin"></i> Cobrar Orden: {{ ordenACobrar?.folio }}
         </h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close" style="width: 30px;"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-4 bg-light">
         <div class="p-3 bg-white border border-light rounded-3 shadow-sm mb-3">

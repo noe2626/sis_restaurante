@@ -1,26 +1,28 @@
-<div class="container-fluid" style="width: 95%;">
+<div class="pcx-page">
   <!-- Header del Componente -->
-  <div class="row mb-4 align-items-center">
-    <div class="col-md-6">
-      <h3 class="fw-bold text-dark d-flex align-items-center mb-1">
-        <i class="bi bi-hammer text-primary me-3" style="font-size: 2rem;"></i>
-        Fabricación / Producción
-      </h3>
-      <p class="text-muted mb-0">Registra y administra lotes de productos elaborados en la sucursal.</p>
+  <div class="pcx-page-header">
+    <div class="pcx-page-title-wrap">
+      <div class="pcx-page-icon">
+        <i class="bi bi-hammer"></i>
+      </div>
+      <div>
+        <h3 class="pcx-page-title">Fabricación / Producción</h3>
+        <p class="pcx-page-subtitle">Registra y administra lotes de productos elaborados en la sucursal.</p>
+      </div>
     </div>
-    <div class="col-md-6 text-md-end mt-3 mt-md-0 d-flex gap-2 justify-content-md-end align-items-center">
-      <button class="btn btn-primary d-inline-flex align-items-center gap-2 px-4 py-2 shadow-sm fw-semibold bg-gradient border-0 text-white" (click)="abrirModal()">
-        <i class="bi bi-plus-circle-fill fs-5"></i>
+    <div class="pcx-page-actions">
+      <button class="pcx-btn pcx-btn-primary" (click)="abrirModal()">
+        <i class="bi bi-plus-lg"></i>
         Nueva Fabricación
       </button>
     </div>
   </div>
 
   <!-- Contenedor Principal (Tabla) -->
-  <div class="card border-0 shadow-sm rounded-4 ">
-    <div class="card-header bg-white py-3 border-bottom-0">
-      <h6 class="text-uppercase text-muted fw-bold mb-0 small tracking-wider">
-        <i class="bi bi-list-nested me-2 text-primary"></i> Historial de Fabricaciones
+  <div class="pcx-card">
+    <div class="pcx-card-header">
+      <h6 class="pcx-card-title">
+        <i class="bi bi-list-nested"></i> Historial de Fabricaciones
       </h6>
     </div>
     <div class="card-body p-0">
@@ -71,7 +73,7 @@
                 {{ fab.user?.name || 'N/A' }}
               </td>
               <td class="text-center">
-                <button class="btn btn-outline-danger btn-sm rounded-circle p-2 d-inline-flex align-items-center justify-content-center" (click)="eliminar(fab.id)" title="Anular Fabricación" style="width: 32px; height: 32px;">
+                <button class="pcx-action-btn pcx-action-delete" (click)="eliminar(fab.id)" title="Anular Fabricación">
                   <i class="bi bi-x-circle-fill"></i>
                 </button>
               </td>
@@ -97,10 +99,10 @@
 <!-- Modal Registrar Fabricación -->
 <div class="modal fade" id="fabricacionModal" tabindex="-1" aria-labelledby="fabricacionModalLabel" aria-hidden="true" data-bs-backdrop="static">
   <div class="modal-dialog modal-dialog-centered modal-lg">
-    <div class="modal-content border-0 shadow-lg rounded-4">
-      <div class="modal-header bg-gradient bg-primary text-white py-3 rounded-top-4">
-        <h5 class="modal-title fw-bold d-flex align-items-center" id="fabricacionModalLabel">
-          <i class="bi bi-hammer me-2"></i> Registrar Nueva Fabricación
+    <div class="modal-content">
+      <div class="modal-header pcx-modal-header">
+        <h5 class="modal-title" id="fabricacionModalLabel">
+          <i class="bi bi-hammer"></i> Registrar Nueva Fabricación
         </h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
@@ -206,10 +208,10 @@
             <i class="bi bi-exclamation-circle me-1"></i> Este producto no tiene una receta registrada. Se incrementará el stock del producto directamente sin descontar insumos.
           </div>
 
-          <div class="modal-footer border-top-0 bg-white py-3 rounded-bottom-4 justify-content-end gap-2 px-0 pb-0 mt-4">
-            <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
-            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm" [disabled]="!fabricForm.form.valid">
-              Confirmar Registro
+          <div class="d-flex justify-content-end gap-2 pt-3 border-top mt-4">
+            <button type="button" class="pcx-btn pcx-btn-outline" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="pcx-btn pcx-btn-primary" [disabled]="!fabricForm.form.valid">
+              <i class="bi bi-check-circle-fill"></i> Confirmar Registro
             </button>
           </div>
 

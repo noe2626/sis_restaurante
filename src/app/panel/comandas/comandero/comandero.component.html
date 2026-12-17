@@ -889,15 +889,15 @@
 <!-- ========================================================= -->
 <div class="modal fade" id="dividirCuentaModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
   <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-    <div class="modal-content border-0 shadow-lg rounded-4" *ngIf="cuentaActiva">
-      <div class="modal-header bg-warning text-dark py-3 rounded-top-4">
+    <div class="modal-content" *ngIf="cuentaActiva">
+      <div class="modal-header pcx-modal-header">
         <div>
-          <h5 class="modal-title fw-bold mb-0">
-            <i class="bi bi-scissors me-2"></i>Dividir Cuenta — {{ cuentaActiva.referencia }}
+          <h5 class="modal-title mb-0">
+            <i class="bi bi-scissors text-warning"></i> Dividir Cuenta — {{ cuentaActiva.referencia }}
           </h5>
-          <div class="small text-dark-emphasis">Reparte los productos entre 2 o más cuentas (puedes dejarlas abiertas o enviarlas todas a caja).</div>
+          <div class="small text-white-50 mt-1">Reparte los productos entre 2 o más cuentas (puedes dejarlas abiertas o enviarlas todas a caja).</div>
         </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
 
       <div class="modal-body p-3 p-md-4 bg-light">
@@ -1039,13 +1039,13 @@
 <!-- ========================================================= -->
 <div class="modal fade" id="transferirCuentaModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-    <div class="modal-content border-0 shadow-lg rounded-4" *ngIf="cuentaActiva">
-      <div class="modal-header bg-dark text-white py-3 rounded-top-4">
+    <div class="modal-content" *ngIf="cuentaActiva">
+      <div class="modal-header pcx-modal-header">
         <div>
-          <h5 class="modal-title fw-bold mb-0">
-            <i class="bi bi-arrow-left-right me-2 text-info"></i>Transferir / Mover — {{ cuentaActiva.referencia }}
+          <h5 class="modal-title mb-0">
+            <i class="bi bi-arrow-left-right text-warning"></i> Transferir / Mover — {{ cuentaActiva.referencia }}
           </h5>
-          <div class="small text-white-50">Cambia la cuenta completa a otra mesa/barra o mueve solo ciertos productos a otra cuenta.</div>
+          <div class="small text-white-50 mt-1">Cambia la cuenta completa a otra mesa/barra o mueve solo ciertos productos a otra cuenta.</div>
         </div>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
@@ -1221,13 +1221,13 @@
 <!-- ========================================================= -->
 <div class="modal fade" id="reservacionesHoyModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-    <div class="modal-content border-0 shadow-lg rounded-4">
-      <div class="modal-header bg-danger text-white py-3 rounded-top-4">
+    <div class="modal-content">
+      <div class="modal-header pcx-modal-header">
         <div>
-          <h5 class="modal-title fw-bold mb-0">
-            <i class="bi bi-calendar2-check-fill me-2"></i>Reservaciones Activas de Hoy ({{ reservacionesHoy.length }})
+          <h5 class="modal-title mb-0">
+            <i class="bi bi-calendar2-check-fill text-warning"></i> Reservaciones Activas de Hoy ({{ reservacionesHoy.length }})
           </h5>
-          <div class="small text-white-50">Al abrir la cuenta de una reservación, su estatus cambia automáticamente a "En mesa".</div>
+          <div class="small text-white-50 mt-1">Al abrir la cuenta de una reservación, su estatus cambia automáticamente a "En mesa".</div>
         </div>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>

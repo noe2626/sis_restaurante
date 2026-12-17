@@ -1,31 +1,33 @@
-<div class="container-fluid py-4 bg-light min-vh-100">
+<div class="pcx-page">
   <!-- Header del Componente -->
-  <div class="row mb-4 align-items-center">
-    <div class="col-md-6">
-      <h3 class="fw-bold text-dark d-flex align-items-center mb-1">
-        <i class="bi bi-tags-fill text-danger me-3" style="font-size: 2rem;"></i>
-        Promociones
-      </h3>
-      <p class="text-muted mb-0">Gestiona las ofertas, descuentos y promociones aplicables en el punto de venta.</p>
-    </div>
-    <div class="col-md-6 text-md-end mt-3 mt-md-0 d-flex gap-2 justify-content-md-end align-items-center">
-      <!-- Buscador rápido -->
-      <div class="input-group shadow-sm rounded-pill  bg-white search-container" style="max-width: 250px;">
-        <span class="input-group-text bg-white border-0"><i class="bi bi-search text-muted"></i></span>
-        <input class="form-control border-0 py-2 fs-7 ps-0" type="text" placeholder="Buscar producto o descripción..." (input)="onSearch($event)" />
+  <div class="pcx-page-header">
+    <div class="pcx-page-title-wrap">
+      <div class="pcx-page-icon pcx-page-icon-orange">
+        <i class="bi bi-tags-fill"></i>
       </div>
-      <button class="btn btn-danger d-inline-flex align-items-center gap-2 px-4 py-2 rounded-pill shadow-sm fw-semibold text-white border-0 bg-gradient" data-bs-toggle="modal" data-bs-target="#promocionesModal" (click)="nuevaPromocion()">
-        <i class="bi bi-plus-circle-fill fs-5"></i>
+      <div>
+        <h3 class="pcx-page-title">Promociones</h3>
+        <p class="pcx-page-subtitle">Gestiona las ofertas, descuentos y promociones aplicables en el punto de venta.</p>
+      </div>
+    </div>
+    <div class="pcx-page-actions">
+      <!-- Buscador rápido -->
+      <div class="pcx-search-box">
+        <i class="bi bi-search"></i>
+        <input type="text" placeholder="Buscar producto o descripción..." (input)="onSearch($event)" />
+      </div>
+      <button class="pcx-btn pcx-btn-primary" data-bs-toggle="modal" data-bs-target="#promocionesModal" (click)="nuevaPromocion()">
+        <i class="bi bi-plus-lg"></i>
         Nueva Promoción
       </button>
     </div>
   </div>
 
   <!-- Contenedor Principal (Tabla) -->
-  <div class="card border-0 shadow-sm rounded-4 ">
-    <div class="card-header bg-white py-3 border-bottom-0">
-      <h6 class="text-uppercase text-muted fw-bold mb-0 small tracking-wider">
-        <i class="bi bi-list-nested me-2 text-danger"></i> Promociones Registradas
+  <div class="pcx-card">
+    <div class="pcx-card-header">
+      <h6 class="pcx-card-title">
+        <i class="bi bi-list-nested"></i> Promociones Registradas
       </h6>
     </div>
     <div class="card-body p-0">
@@ -121,8 +123,8 @@
           <ng-container matColumnDef="modificar">
             <th mat-header-cell *matHeaderCellDef class="table-light text-uppercase fs-7 text-secondary text-center" style="width: 5%;"> Editar </th>
             <td mat-cell *matCellDef="let element" class="text-center">
-              <button class="btn btn-outline-primary btn-sm rounded-circle p-2 d-inline-flex align-items-center justify-content-center" data-bs-toggle="modal" data-bs-target="#promocionesModal" (click)="setEditar(element)" title="Editar promoción" style="width: 32px; height: 32px;">
-                <i class="bi bi-pencil-fill fs-8"></i>
+              <button class="pcx-action-btn pcx-action-edit" data-bs-toggle="modal" data-bs-target="#promocionesModal" (click)="setEditar(element)" title="Editar promoción">
+                <i class="bi bi-pencil-fill"></i>
               </button>
             </td>
           </ng-container>
@@ -131,8 +133,8 @@
           <ng-container matColumnDef="eliminar">
             <th mat-header-cell *matHeaderCellDef class="table-light text-uppercase fs-7 text-secondary text-center pe-4" style="width: 5%;"> Eliminar </th>
             <td mat-cell *matCellDef="let element" class="text-center pe-4">
-              <button class="btn btn-outline-danger btn-sm rounded-circle p-2 d-inline-flex align-items-center justify-content-center" (click)="eliminar(element.id)" title="Eliminar promoción" style="width: 32px; height: 32px;">
-                <i class="bi bi-trash-fill fs-8"></i>
+              <button class="pcx-action-btn pcx-action-delete" (click)="eliminar(element.id)" title="Eliminar promoción">
+                <i class="bi bi-trash-fill"></i>
               </button>
             </td>
           </ng-container>
@@ -156,10 +158,10 @@
 <!-- Modal para Crear/Editar Promoción -->
 <div class="modal fade" id="promocionesModal" tabindex="-1" aria-labelledby="promocionesModalLabel" aria-hidden="true" data-bs-backdrop="static">
   <div class="modal-dialog modal-lg modal-dialog-centered">
-    <div class="modal-content border-0 shadow-lg rounded-4">
-      <div class="modal-header bg-gradient bg-danger text-white py-3 rounded-top-4">
-        <h5 class="modal-title fw-bold d-flex align-items-center" id="promocionesModalLabel">
-          <i class="bi bi-tags-fill me-2"></i>
+    <div class="modal-content">
+      <div class="modal-header pcx-modal-header">
+        <h5 class="modal-title" id="promocionesModalLabel">
+          <i class="bi bi-tags-fill"></i>
           Información de la Promoción
         </h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close" id="closeModalBtn"></button>
@@ -322,10 +324,10 @@
           </div>
 
         </div>
-        <div class="modal-footer border-top-0 bg-white py-3 rounded-bottom-4 justify-content-end gap-2">
-          <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
-          <button type="submit" class="btn btn-danger rounded-pill px-4 shadow-sm fw-semibold text-white border-0 bg-gradient" (click)="guardar()" [disabled]="formPromo.invalid">
-            <i class="bi bi-check-circle-fill me-1"></i> Guardar
+        <div class="modal-footer justify-content-end gap-2">
+          <button type="button" class="pcx-btn pcx-btn-outline" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="pcx-btn pcx-btn-primary" (click)="guardar()" [disabled]="formPromo.invalid">
+            <i class="bi bi-check-circle-fill"></i> Guardar
           </button>
         </div>
       </form>

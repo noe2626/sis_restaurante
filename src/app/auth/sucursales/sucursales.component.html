@@ -2,14 +2,17 @@
 
 <div class="modal fade" id="sucursalModal" tabindex="-1" role="dialog" aria-labelledby="sucursalModalLabel"
     aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
-    <div class="modal-dialog" role="document">
+    <div class="modal-dialog modal-dialog-centered" role="document">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="sucursalModal">Selecciona una sucursal</h5>
+            <div class="modal-header pcx-modal-header">
+                <h5 class="modal-title" id="sucursalModalLabel">
+                    <i class="bi bi-shop-window"></i> Selecciona una sucursal
+                </h5>
             </div>
-            <div class="modal-body">
-                <ng-select [(ngModel)]="idSucursal" 
-                           name="idSucursal" 
+            <div class="modal-body p-4">
+                <label class="form-label fw-semibold text-dark small mb-2">Sucursal de trabajo</label>
+                <ng-select [(ngModel)]="idSucursal"
+                           name="idSucursal"
                            [items]="sucursales"
                            bindLabel="sucursal"
                            bindValue="idSucursal"
@@ -19,7 +22,9 @@
                 </ng-select>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-primary" (click)="entrar()">Entrar</button>
+                <button type="button" class="pcx-btn pcx-btn-primary px-4" (click)="entrar()">
+                    <i class="bi bi-box-arrow-in-right"></i> Entrar
+                </button>
             </div>
         </div>
     </div>

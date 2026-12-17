@@ -1,38 +1,39 @@
-<div class="container-fluid py-2">
+<div class="pcx-page">
   <!-- Header del Componente -->
-  <div class="row mb-0 align-items-center">
-    <div class="col-md-6">
-      <h3 class="fw-bold text-dark d-flex align-items-center mb-1">
-        <i class="bi bi-boxes text-success me-3" style="font-size: 2rem;"></i>
-        Inventario Físico
-      </h3>
-      <p class="text-muted mb-0">Consulta y actualiza el stock físico y los precios de venta por sucursal.</p>
+  <div class="pcx-page-header">
+    <div class="pcx-page-title-wrap">
+      <div class="pcx-page-icon">
+        <i class="bi bi-boxes"></i>
+      </div>
+      <div>
+        <h3 class="pcx-page-title">Inventario Físico</h3>
+        <p class="pcx-page-subtitle">Consulta y actualiza el stock físico y los precios de venta por sucursal.</p>
+      </div>
     </div>
-    <div class="col-md-6 text-md-end mt-3 mt-md-0 d-flex gap-2 justify-content-md-end align-items-center">
+    <div class="pcx-page-actions">
       <!-- Filtro Sucursal -->
-      <div class="d-flex align-items-center bg-white shadow-sm rounded-pill px-3 py-1 border border-light" style="max-width: 280px;">
+      <div class="d-flex align-items-center bg-white px-3 border" style="height: 40px; border-radius: 10px; border-color: #CBD5E1 !important;">
         <span class="text-secondary small fw-bold me-2"><i class="bi bi-shop"></i></span>
-        <select (change)="this.listarProductos()" [(ngModel)]="idSucursal" id="idSucursal" class="form-select border-0 bg-transparent py-1 fs-7 ps-0 fw-semibold cursor-pointer" disabled>
+        <select (change)="this.listarProductos()" [(ngModel)]="idSucursal" id="idSucursal" class="form-select border-0 bg-transparent py-0 fs-7 ps-0 fw-semibold" disabled>
           <option *ngFor="let sucursal of sucursales" [value]="sucursal.idSucursal">{{ sucursal.sucursal }}</option>
         </select>
       </div>
 
       <!-- Buscador rápido -->
-      <div class="input-group shadow-sm bg-white search-container" style="max-width: 230px; border-radius: 5px;">
-        <span class="input-group-text bg-white border-0"><i class="bi bi-search text-muted"></i></span>
-        <input class="form-control border-0 py-2 fs-7 ps-0 " type="text" placeholder="Buscar por Nombre/Código..." (input)="onSearch($event)" />
+      <div class="pcx-search-box">
+        <i class="bi bi-search"></i>
+        <input type="text" placeholder="Buscar por Nombre/Código..." (input)="onSearch($event)" />
       </div>
+
+      <button class="pcx-btn pcx-btn-success" (click)="guardar()">
+        <i class="bi bi-check-circle-fill"></i>
+        Guardar Cambios
+      </button>
     </div>
   </div>
 
   <!-- Contenedor Principal (Tabla) -->
-  <div class="card-header pt-2 pb-2 border-bottom-0 d-flex justify-content-end align-items-center">
-    <button class="btn btn-success d-inline-flex align-items-center gap-2 px-4 py-1.5 shadow-sm fw-semibold text-white border-0 bg-gradient" (click)="guardar()">
-      <i class="bi bi-check-circle-fill fs-6"></i>
-      Guardar Cambios
-    </button>
-  </div>
-  <div class="card border-0 shadow-sm rounded-4 ">
+  <div class="pcx-card">
     <div class="card-body p-0">
       <div class="table-responsive">
         <table mat-table [dataSource]="dataSource" matSort class="table table-hover align-middle mb-0">

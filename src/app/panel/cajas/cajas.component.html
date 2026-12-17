@@ -1,21 +1,23 @@
-<div class="container-fluid py-4 bg-light min-vh-100">
+<div class="pcx-page">
   <!-- Header del Componente -->
-  <div class="row mb-4 align-items-center">
-    <div class="col-md-6">
-      <h3 class="fw-bold text-dark d-flex align-items-center mb-1">
-        <i class="bi bi-cash-coin text-success me-3" style="font-size: 2rem;"></i>
-        Administración de Cajas
-      </h3>
-      <p class="text-muted mb-0">Registra y modifica las cajas de venta para cada sucursal y supervisa sus saldos en efectivo.</p>
-    </div>
-    <div class="col-md-6 text-md-end mt-3 mt-md-0 d-flex gap-2 justify-content-md-end align-items-center">
-      <!-- Buscador rápido -->
-      <div class="input-group shadow-sm rounded-pill  bg-white search-container" style="max-width: 250px;">
-        <span class="input-group-text bg-white border-0"><i class="bi bi-search text-muted"></i></span>
-        <input type="text" [(ngModel)]="searchText" class="form-control border-0 py-2 fs-7 ps-0" placeholder="Buscar caja o sucursal...">
+  <div class="pcx-page-header">
+    <div class="pcx-page-title-wrap">
+      <div class="pcx-page-icon">
+        <i class="bi bi-cash-coin"></i>
       </div>
-      <button class="btn btn-success d-inline-flex align-items-center gap-2 px-4 py-2 rounded-pill shadow-sm fw-semibold" (click)="abrirModalNuevo()">
-        <i class="bi bi-plus-circle-fill fs-5"></i>
+      <div>
+        <h3 class="pcx-page-title">Administración de Cajas</h3>
+        <p class="pcx-page-subtitle">Registra y modifica las cajas de venta para cada sucursal y supervisa sus saldos en efectivo.</p>
+      </div>
+    </div>
+    <div class="pcx-page-actions">
+      <!-- Buscador rápido -->
+      <div class="pcx-search-box">
+        <i class="bi bi-search"></i>
+        <input type="text" [(ngModel)]="searchText" placeholder="Buscar caja o sucursal...">
+      </div>
+      <button class="pcx-btn pcx-btn-primary" (click)="abrirModalNuevo()">
+        <i class="bi bi-plus-lg"></i>
         Nueva Caja
       </button>
     </div>
@@ -23,16 +25,16 @@
 
   <!-- Loading State -->
   <div class="d-flex justify-content-center my-5" *ngIf="loading">
-    <div class="spinner-border text-success" role="status" style="width: 3rem; height: 3rem;">
+    <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
       <span class="visually-hidden">Cargando...</span>
     </div>
   </div>
 
   <!-- Contenedor Principal (Tabla) -->
-  <div class="card border-0 shadow-sm rounded-4 " *ngIf="!loading">
-    <div class="card-header bg-white py-3 border-bottom-0">
-      <h6 class="text-uppercase text-muted fw-bold mb-0 small tracking-wider">
-        <i class="bi bi-list-nested me-2 text-success"></i> Cajas Registradas
+  <div class="pcx-card" *ngIf="!loading">
+    <div class="pcx-card-header">
+      <h6 class="pcx-card-title">
+        <i class="bi bi-list-nested"></i> Cajas Registradas
       </h6>
     </div>
     <div class="card-body p-0">
@@ -57,7 +59,7 @@
               </td>
               <td>
                 <div class="d-flex align-items-center">
-                  <div class="avatar-circle-caja bg-success text-white fw-bold me-3">
+                  <div class="pcx-avatar me-3">
                     <i class="bi bi-inbox-fill"></i>
                   </div>
                   <span class="fw-bold text-dark">{{ caja.caja }}</span>
@@ -95,15 +97,14 @@
               </td>
               <td class="pe-4 text-end">
                 <div class="d-inline-flex gap-2">
-                  <button class="btn btn-outline-primary btn-sm rounded-circle p-2 d-flex align-items-center justify-content-center" (click)="abrirModalEditar(caja)" title="Editar caja" style="width: 32px; height: 32px;">
-                    <i class="bi bi-pencil-fill fs-8"></i>
+                  <button class="pcx-action-btn pcx-action-edit" (click)="abrirModalEditar(caja)" title="Editar caja">
+                    <i class="bi bi-pencil-fill"></i>
                   </button>
-                  <button class="btn btn-sm rounded-circle p-2 d-flex align-items-center justify-content-center" 
-                          [ngClass]="caja.idStatus == 1 ? 'btn-outline-danger' : 'btn-outline-success'"
-                          (click)="toggleEstatusCaja(caja)" 
-                          [title]="caja.idStatus == 1 ? 'Dar de baja caja' : 'Activar caja'" 
-                          style="width: 32px; height: 32px;">
-                    <i class="bi fs-8" [ngClass]="caja.idStatus == 1 ? 'bi-x-circle-fill' : 'bi-check-circle-fill'"></i>
+                  <button class="pcx-action-btn"
+                          [ngClass]="caja.idStatus == 1 ? 'pcx-action-delete' : 'pcx-action-success'"
+                          (click)="toggleEstatusCaja(caja)"
+                          [title]="caja.idStatus == 1 ? 'Dar de baja caja' : 'Activar caja'">
+                    <i class="bi" [ngClass]="caja.idStatus == 1 ? 'bi-x-circle-fill' : 'bi-check-circle-fill'"></i>
                   </button>
                 </div>
               </td>
@@ -124,10 +125,10 @@
 <!-- Modal para Crear/Editar Caja -->
 <div class="modal fade" id="cajaAdminModal" tabindex="-1" aria-labelledby="cajaAdminModalLabel" aria-hidden="true" data-bs-backdrop="static">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content border-0 shadow-lg rounded-4">
-      <div class="modal-header bg-gradient bg-success text-white py-3 rounded-top-4">
-        <h5 class="modal-title fw-bold d-flex align-items-center" id="cajaAdminModalLabel">
-          <i class="bi" [ngClass]="isEditMode ? 'bi-pencil-square me-2' : 'bi-plus-circle-fill me-2'"></i>
+    <div class="modal-content">
+      <div class="modal-header pcx-modal-header">
+        <h5 class="modal-title" id="cajaAdminModalLabel">
+          <i class="bi" [ngClass]="isEditMode ? 'bi-pencil-square' : 'bi-plus-circle-fill'"></i>
           {{ isEditMode ? 'Editar Caja' : 'Nueva Caja' }}
         </h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -228,10 +229,10 @@
           </div>
 
         </div>
-        <div class="modal-footer border-top-0 bg-white py-3 rounded-bottom-4 justify-content-end gap-2">
-          <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
-          <button type="submit" class="btn btn-success rounded-pill px-4 shadow-sm fw-semibold text-white">
-            <i class="bi bi-check-circle-fill me-1"></i>
+        <div class="modal-footer justify-content-end gap-2">
+          <button type="button" class="pcx-btn pcx-btn-outline" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="pcx-btn pcx-btn-primary">
+            <i class="bi bi-check-circle-fill"></i>
             {{ isEditMode ? 'Guardar Cambios' : 'Crear Caja' }}
           </button>
         </div>

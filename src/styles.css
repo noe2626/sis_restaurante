@@ -152,6 +152,439 @@ body {
 }
 
 /* ==========================================================================
+   POSCOMANDEX DESIGN SYSTEM — SISTEMA VISUAL UNIFICADO
+   ========================================================================== */
+
+/* Contenedor estándar de página dentro de .pcx-main-stage */
+.pcx-page {
+  width: 100%;
+  padding: 4px 6px 20px;
+}
+
+/* Cabecera uniforme de módulo */
+.pcx-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.pcx-page-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pcx-page-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(11, 30, 61, 0.1), rgba(19, 45, 88, 0.06));
+  border: 1px solid rgba(11, 30, 61, 0.12);
+  color: var(--pcx-navy);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
+
+.pcx-page-icon-orange {
+  background: rgba(249, 115, 22, 0.12);
+  border-color: rgba(249, 115, 22, 0.22);
+  color: var(--pcx-orange-dark);
+}
+
+.pcx-page-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #0F172A;
+  letter-spacing: -0.015em;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.pcx-page-subtitle {
+  font-size: 0.85rem;
+  color: #64748B;
+  margin: 3px 0 0 0;
+  line-height: 1.35;
+}
+
+.pcx-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Buscador estándar */
+.pcx-search-box {
+  display: flex;
+  align-items: center;
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-radius: 10px;
+  padding: 0 12px;
+  height: 40px;
+  min-width: 220px;
+  max-width: 290px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pcx-search-box:focus-within {
+  border-color: var(--pcx-navy);
+  box-shadow: 0 0 0 3px rgba(11, 30, 61, 0.12);
+}
+
+.pcx-search-box i {
+  color: #64748B;
+  font-size: 0.92rem;
+  margin-right: 8px;
+}
+
+.pcx-search-box input {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  width: 100%;
+  font-size: 0.875rem;
+  color: #0F172A;
+  padding: 0;
+}
+
+.pcx-search-box input::placeholder {
+  color: #94A3B8;
+}
+
+/* Botones POSComandex uniformes (esquinas modernas 9px-10px) */
+.pcx-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pcx-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.pcx-btn-sm {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 0.82rem;
+  border-radius: 8px;
+}
+
+.pcx-btn-primary {
+  background-color: var(--pcx-navy);
+  border-color: var(--pcx-navy);
+  color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(11, 30, 61, 0.18);
+}
+
+.pcx-btn-primary:hover:not(:disabled) {
+  background-color: var(--pcx-navy-mid);
+  border-color: var(--pcx-navy-mid);
+  color: #FFFFFF;
+  box-shadow: 0 4px 10px rgba(11, 30, 61, 0.24);
+}
+
+.pcx-btn-orange {
+  background: linear-gradient(135deg, var(--pcx-orange-bright), var(--pcx-orange));
+  border-color: var(--pcx-orange);
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(249, 115, 22, 0.28);
+}
+
+.pcx-btn-orange:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--pcx-orange), var(--pcx-orange-dark));
+  border-color: var(--pcx-orange-dark);
+  color: #FFFFFF;
+}
+
+.pcx-btn-success {
+  background-color: #16A34A;
+  border-color: #16A34A;
+  color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(22, 163, 74, 0.2);
+}
+
+.pcx-btn-success:hover:not(:disabled) {
+  background-color: #15803D;
+  border-color: #15803D;
+  color: #FFFFFF;
+}
+
+.pcx-btn-danger {
+  background-color: #DC2626;
+  border-color: #DC2626;
+  color: #FFFFFF;
+}
+
+.pcx-btn-danger:hover:not(:disabled) {
+  background-color: #B91C1C;
+  border-color: #B91C1C;
+  color: #FFFFFF;
+}
+
+.pcx-btn-outline {
+  background-color: #FFFFFF;
+  border-color: #CBD5E1;
+  color: #334155;
+}
+
+.pcx-btn-outline:hover:not(:disabled) {
+  background-color: #F8FAFC;
+  border-color: #94A3B8;
+  color: #0F172A;
+}
+
+/* Tarjeta estándar POSComandex */
+.pcx-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
+}
+
+.pcx-card-header {
+  background: #FFFFFF;
+  padding: 14px 20px;
+  border-bottom: 1px solid #EEF2F7;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pcx-card-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #475569;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Botones de acción en tablas (uniformes 32x32) */
+.pcx-action-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.84rem;
+  transition: all 0.14s ease;
+  cursor: pointer;
+}
+
+.pcx-action-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.pcx-action-edit {
+  color: var(--pcx-navy);
+  border-color: rgba(11, 30, 61, 0.2);
+  background: rgba(11, 30, 61, 0.04);
+}
+.pcx-action-edit:hover:not(:disabled) {
+  background: var(--pcx-navy);
+  border-color: var(--pcx-navy);
+  color: #FFFFFF;
+}
+
+.pcx-action-delete {
+  color: #DC2626;
+  border-color: rgba(220, 38, 38, 0.22);
+  background: rgba(220, 38, 38, 0.04);
+}
+.pcx-action-delete:hover:not(:disabled) {
+  background: #DC2626;
+  border-color: #DC2626;
+  color: #FFFFFF;
+}
+
+.pcx-action-view {
+  color: #2563EB;
+  border-color: rgba(37, 99, 235, 0.22);
+  background: rgba(37, 99, 235, 0.05);
+}
+.pcx-action-view:hover:not(:disabled) {
+  background: #2563EB;
+  border-color: #2563EB;
+  color: #FFFFFF;
+}
+
+.pcx-action-success {
+  color: #16A34A;
+  border-color: rgba(22, 163, 74, 0.24);
+  background: rgba(22, 163, 74, 0.05);
+}
+.pcx-action-success:hover:not(:disabled) {
+  background: #16A34A;
+  border-color: #16A34A;
+  color: #FFFFFF;
+}
+
+.pcx-action-warning {
+  color: #D97706;
+  border-color: rgba(217, 119, 6, 0.25);
+  background: rgba(245, 158, 11, 0.08);
+}
+.pcx-action-warning:hover:not(:disabled) {
+  background: #F59E0B;
+  border-color: #F59E0B;
+  color: #FFFFFF;
+}
+
+/* Modales unificados POSComandex */
+.modal-content {
+  border: none;
+  border-radius: 16px;
+  box-shadow: 0 22px 54px rgba(7, 20, 41, 0.26);
+  overflow: hidden;
+}
+
+.modal-header.pcx-modal-header {
+  background: linear-gradient(135deg, #071429 0%, #0B1E3D 60%, #132D58 100%) !important;
+  color: #FFFFFF !important;
+  border-bottom: none;
+  padding: 1rem 1.35rem;
+}
+
+.modal-header.pcx-modal-header .modal-title {
+  color: #FFFFFF !important;
+  font-weight: 700;
+  font-size: 1.05rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.modal-header.pcx-modal-header-danger {
+  background: linear-gradient(135deg, #991B1B 0%, #DC2626 100%) !important;
+  color: #FFFFFF !important;
+  border-bottom: none;
+  padding: 1rem 1.35rem;
+}
+
+.modal-header.pcx-modal-header-warning {
+  background: linear-gradient(135deg, #B45309 0%, #D97706 100%) !important;
+  color: #FFFFFF !important;
+  border-bottom: none;
+  padding: 1rem 1.35rem;
+}
+
+.modal-header.pcx-modal-header-success {
+  background: linear-gradient(135deg, #15803D 0%, #16A34A 100%) !important;
+  color: #FFFFFF !important;
+  border-bottom: none;
+  padding: 1rem 1.35rem;
+}
+
+.modal-footer {
+  border-top: 1px solid #EEF2F7;
+  padding: 0.9rem 1.35rem;
+  background-color: #F8FAFC;
+}
+
+/* Armonización global de controles, tablas y paginadores */
+.btn {
+  border-radius: 9px;
+}
+
+.form-control,
+.form-select {
+  border-radius: 9px;
+  border-color: #CBD5E1;
+}
+
+.input-group > .form-control,
+.input-group > .form-select,
+.input-group > .input-group-text {
+  border-radius: 0;
+}
+.input-group > :first-child {
+  border-top-left-radius: 9px !important;
+  border-bottom-left-radius: 9px !important;
+}
+.input-group > :last-child {
+  border-top-right-radius: 9px !important;
+  border-bottom-right-radius: 9px !important;
+}
+
+.table thead th,
+.mat-mdc-header-cell {
+  background-color: #F8FAFC !important;
+  color: #475569 !important;
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em;
+  border-bottom-color: #E2E8F0 !important;
+}
+
+.table tbody td,
+.mat-mdc-cell {
+  border-bottom-color: #F1F5F9 !important;
+}
+
+.table-hover tbody tr:hover td,
+.mat-mdc-table .mat-mdc-row:hover .mat-mdc-cell {
+  background-color: #F8FAFC;
+}
+
+.mat-mdc-paginator {
+  background-color: #FFFFFF !important;
+  border-top: 1px solid #EEF2F7;
+}
+
+/* Avatar sutil reutilizable en tablas */
+.pcx-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(11, 30, 61, 0.09);
+  color: var(--pcx-navy);
+  font-weight: 700;
+  font-size: 0.92rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pcx-avatar-orange {
+  background: rgba(249, 115, 22, 0.12);
+  color: var(--pcx-orange-dark);
+}
+
+/* ==========================================================================
    PRINT STYLES - DISEÑO DE IMPRESIÓN PROFESIONAL DE REPORTES
    ========================================================================== */
 @media print {
@@ -279,6 +712,9 @@ body {
 
   .flex-fill,
   .content-wrapper,
+  .reportes-shell,
+  .reportes-layout,
+  .reportes-body-scroll,
   .row.mt-2,
   .table-responsive,
   div[style*="overflow-y: auto"],

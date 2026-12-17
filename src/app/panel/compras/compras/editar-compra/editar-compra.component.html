@@ -1,150 +1,182 @@
-<div class="container">
-    <br>
-    <div class="row mb-3 align-items-center">
-        <div class="col-12 d-flex align-items-center gap-3">
-            <a routerLink="/panel/compras" class="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px; border-radius: 50%;">
-                <i class="fa-solid fa-arrow-left" style="font-size: 1.25rem;"></i>
-            </a>
-            <h5 class="mb-0">Registrar Compra</h5>
-        </div>
+<div class="pcx-page">
+  <div class="pcx-page-header">
+    <div class="pcx-page-title-wrap">
+      <a routerLink="/panel/compras" class="pcx-btn pcx-btn-outline px-3 text-decoration-none" title="Volver a Compras">
+        <i class="bi bi-arrow-left"></i>
+      </a>
+      <div>
+        <h3 class="pcx-page-title">Registrar Compra</h3>
+        <p class="pcx-page-subtitle">Captura los datos del proveedor y agrega los productos o insumos comprados.</p>
+      </div>
     </div>
-    <div class="row g-3 mb-3">
-        <div class="col-12 col-md-3">
-            <label class="form-label font-weight-bold mb-1">Proveedor</label>
-            <ng-select [items]="proveedores"
-                             bindLabel="nombre"
-                             bindValue="id"
-                             [(ngModel)]="idProveedor"
-                             placeholder="Buscar Proveedor"
-                             class="" 
-                             [appendTo]="'body'"
-                             [virtualScroll]="true"
-                             [searchable]="true"
-                             [searchFn]="customSearch">
-                    <ng-template ng-option-tmp let-item="item">
-                        <div class="d-flex justify-content-between">
-                            <span>{{ item?.nombre }}</span>
-                        </div>
-                    </ng-template>
-            </ng-select>
-        </div>
-        <div class="col-12 col-md-2">
-            <label class="form-label font-weight-bold mb-1">Folio Proveedor</label>
-            <input type="text" class="form-control" placeholder="Folio Proveedor (Opcional)" [(ngModel)]="folio_proveedor" style="height: 38px;">
-        </div>
-        <div class="col-12 col-md-2">
-            <label class="form-label font-weight-bold mb-1">Tipo de Registro</label>
-            <select class="form-select" [(ngModel)]="estatus" style="height: 38px;">
-                <option [value]="1">Compra Directa</option>
-                <option [value]="2">Orden de Compra</option>
-                <option [value]="3">Compra a Crédito</option>
-            </select>
-        </div>
-        <div class="col-12 col-md-2" *ngIf="estatus != 3">
-            <label class="form-label font-weight-bold mb-1">Método de Pago</label>
-            <select class="form-select" [(ngModel)]="metodo_pago" style="height: 38px;">
-                <option value="efectivo">Efectivo</option>
-                <option value="transferencia">Transferencia</option>
-                <option value="tarjeta">Tarjeta</option>
-            </select>
-        </div>
-        <div class="col-12 col-md-2" *ngIf="estatus == 3">
-            <label class="form-label font-weight-bold mb-1" style="visibility: hidden;">Método</label>
-            <input type="text" class="form-control" value="Crédito" readonly style="height: 38px;">
-        </div>
-        <div class="col-12 col-md-3">
-            <label class="form-label font-weight-bold mb-1">Fecha / Hora de Registro</label>
-            <input type="datetime-local" class="form-control" [(ngModel)]="fechaCompra" name="fechaCompra" style="height: 38px;">
-        </div>
-    </div>
-    <br>
-    <div class="row">
-        <div class="col-5">
-            <ng-select [items]="productos"
-                        bindLabel="nombre"
-                        bindValue="id"
-                        placeholder="Buscar Producto"
-                        class="" 
-                        [appendTo]="'body'"
-                        [virtualScroll]="true"
-                        [searchable]="true"
-                        [searchFn]="customSearch"
-                        [(ngModel)]="idProducto">
-                        <ng-template ng-option-tmp let-item="item">
-                        <div class="d-flex justify-content-between">
-                            <span>{{ item?.nombre }} <small class="text-muted">({{ item?.unidad_medida }})</small></span>
-                            <small class="text-muted">{{ item?.codigo || 'N/A' }}</small>
-                        </div>
-                        </ng-template>
-                    </ng-select>
-        </div>
-        <div class="col-2">
-            <button class="btn btn-primary w-100" (click)="agregarProducto()">Agregar</button>
-        </div>
-    </div>
-    <br>
-        <div class="row">
-                    <div class="col-9">
-                        <table  mat-table [dataSource]="dataSource">
-                             <ng-container matColumnDef="producto">
-                                 <th mat-header-cell *matHeaderCellDef class="th-table" style="width: 20%;"> Nombre </th>
-                                 <td mat-cell *matCellDef="let element"> {{element.nombre}} </td>
-                             </ng-container>
-                             <ng-container matColumnDef="codigo">
-                                 <th mat-header-cell *matHeaderCellDef class="th-table" style="width: 20%;"> Código </th>
-                                 <td mat-cell *matCellDef="let element"> {{element.codigo}} </td>
-                             </ng-container>
-                             <ng-container matColumnDef="cantidad">
-                                 <th mat-header-cell *matHeaderCellDef class="th-table" style="width: 10%; text-align: right;"> Cantidad </th>
-                                 <td mat-cell *matCellDef="let element" style="padding-right: 0; padding-left: 0;"><input [(ngModel)]="element.cantidad" type="number" step="any" class="input-cantidad" (change)="calcularTotales(element)"/> </td>
-                             </ng-container>
-                             <ng-container matColumnDef="unidad_medida">
-                                 <th mat-header-cell *matHeaderCellDef class="th-table" style="width: 8%; text-align: center;"> Medida </th>
-                                 <td mat-cell *matCellDef="let element" style="text-align: center;" class="fw-semibold text-secondary"> {{element.unidad_medida}} </td>
-                             </ng-container>
-                             <ng-container matColumnDef="precio">
-                                 <th mat-header-cell *matHeaderCellDef class="th-table" style="width: 10%; text-align: right;"> Precio </th>
-                                <td mat-cell *matCellDef="let element" style="padding-right: 0; padding-left: 0;"><input [(ngModel)]="element.precio" type="number" step="any" class="input-cantidad" (change)="calcularTotales(element)"/> </td>
-                            </ng-container>
-                            <ng-container matColumnDef="iva">
-                                <th mat-header-cell *matHeaderCellDef class="th-table" style="width: 10%; text-align: center;"> IVA(%) </th>
-                                <td mat-cell *matCellDef="let element" style="text-align: center;"><input [(ngModel)]="element.iva" type="number" step="any" class="input-cantidad" (change)="calcularTotales(element)"/> </td>
-                            </ng-container>
+  </div>
 
-                            <ng-container matColumnDef="subtotal">
-                                <th mat-header-cell *matHeaderCellDef class="th-table" style="width: 15%; text-align: right;"> Subtotal </th>
-                                <td mat-cell *matCellDef="let element" style="text-align: right; padding-left: 0;"> {{element.subtotal | currency}} </td>
-                            </ng-container>
-                            <ng-container matColumnDef="total">
-                                <th mat-header-cell *matHeaderCellDef class="th-table" style="width: 15%; text-align: right;"> Total </th>
-                                <td mat-cell *matCellDef="let element" style="padding-right: 0; padding-left: 0;"><input [(ngModel)]="element.total" type="number" step="any" class="input-cantidad" (change)="calcularInverso(element)"/> </td>
-                            </ng-container>
-                            <ng-container matColumnDef="eliminar">
-                                <th mat-header-cell *matHeaderCellDef class="th-table" style="width: 6%; text-align: center;"> </th>
-                                <td mat-cell *matCellDef="let element; let i = index" style="text-align: center;">
-                                    <a style="cursor: pointer;" (click)="eliminarProducto(i)">
-                                        <i style="color: red; font-size: 18px;" class="bi bi-trash"></i>
-                                    </a>
-                                </td>
-                            </ng-container>
-            
-                            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-                            <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
-            
-                        </table>
-            
-                    </div>
-                    <div class="col-3">
-                        <h6 style="text-align: right;">Subtotal: </h6>
-                        <input style="text-align: right;" type="text" [ngModel]="subtotal | currency" readonly class="form-control">
-                        <br>
-                        <h6 style="text-align: right;">IVA: </h6>
-                        <input style="text-align: right;" type="text" [ngModel]="iva | currency" readonly class="form-control">
-                        <br>
-                        <h6 style="text-align: right;">Total: </h6>
-                        <input style="text-align: right;" type="text" [ngModel]="total | currency" readonly class="form-control">
-                        <br>
-                        <button class="btn btn-primary w-100" (click)="guardarCompra()">Guardar</button>
-                    </div>
+  <!-- Datos de la compra -->
+  <div class="pcx-card p-3 p-md-4 mb-3">
+    <div class="row g-3">
+      <div class="col-12 col-md-3">
+        <label class="form-label fw-semibold small text-secondary mb-1">Proveedor</label>
+        <ng-select [items]="proveedores"
+                   bindLabel="nombre"
+                   bindValue="id"
+                   [(ngModel)]="idProveedor"
+                   placeholder="Buscar Proveedor"
+                   class="ng-select-bootstrap"
+                   [appendTo]="'body'"
+                   [virtualScroll]="true"
+                   [searchable]="true"
+                   [searchFn]="customSearch">
+          <ng-template ng-option-tmp let-item="item">
+            <div class="d-flex justify-content-between">
+              <span>{{ item?.nombre }}</span>
+            </div>
+          </ng-template>
+        </ng-select>
+      </div>
+      <div class="col-12 col-md-2">
+        <label class="form-label fw-semibold small text-secondary mb-1">Folio Proveedor</label>
+        <input type="text" class="form-control" placeholder="Opcional" [(ngModel)]="folio_proveedor" style="height: 40px;">
+      </div>
+      <div class="col-12 col-md-2">
+        <label class="form-label fw-semibold small text-secondary mb-1">Tipo de Registro</label>
+        <select class="form-select" [(ngModel)]="estatus" style="height: 40px;">
+          <option [value]="1">Compra Directa</option>
+          <option [value]="2">Orden de Compra</option>
+          <option [value]="3">Compra a Crédito</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-2" *ngIf="estatus != 3">
+        <label class="form-label fw-semibold small text-secondary mb-1">Método de Pago</label>
+        <select class="form-select" [(ngModel)]="metodo_pago" style="height: 40px;">
+          <option value="efectivo">Efectivo</option>
+          <option value="transferencia">Transferencia</option>
+          <option value="tarjeta">Tarjeta</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-2" *ngIf="estatus == 3">
+        <label class="form-label fw-semibold small text-secondary mb-1">Método de Pago</label>
+        <input type="text" class="form-control bg-light" value="Crédito" readonly style="height: 40px;">
+      </div>
+      <div class="col-12 col-md-3">
+        <label class="form-label fw-semibold small text-secondary mb-1">Fecha / Hora de Registro</label>
+        <input type="datetime-local" class="form-control" [(ngModel)]="fechaCompra" name="fechaCompra" style="height: 40px;">
+      </div>
+    </div>
+
+    <hr class="my-3 text-muted opacity-25">
+
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-md-7 col-lg-6">
+        <label class="form-label fw-semibold small text-secondary mb-1">Agregar Producto / Insumo</label>
+        <ng-select [items]="productos"
+                   bindLabel="nombre"
+                   bindValue="id"
+                   placeholder="Buscar Producto por nombre o código..."
+                   class="ng-select-bootstrap"
+                   [appendTo]="'body'"
+                   [virtualScroll]="true"
+                   [searchable]="true"
+                   [searchFn]="customSearch"
+                   [(ngModel)]="idProducto">
+          <ng-template ng-option-tmp let-item="item">
+            <div class="d-flex justify-content-between">
+              <span>{{ item?.nombre }} <small class="text-muted">({{ item?.unidad_medida }})</small></span>
+              <small class="text-muted">{{ item?.codigo || 'N/A' }}</small>
+            </div>
+          </ng-template>
+        </ng-select>
+      </div>
+      <div class="col-12 col-md-3 col-lg-2">
+        <button class="pcx-btn pcx-btn-primary w-100" (click)="agregarProducto()">
+          <i class="bi bi-plus-lg"></i> Agregar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabla de productos y totales -->
+  <div class="row g-3">
+    <div class="col-12 col-lg-9">
+      <div class="pcx-card">
+        <div class="table-responsive">
+          <table mat-table [dataSource]="dataSource" class="table table-hover align-middle mb-0">
+            <ng-container matColumnDef="producto">
+              <th mat-header-cell *matHeaderCellDef class="ps-3" style="width: 22%;">Nombre</th>
+              <td mat-cell *matCellDef="let element" class="ps-3 fw-semibold text-dark">{{element.nombre}}</td>
+            </ng-container>
+            <ng-container matColumnDef="codigo">
+              <th mat-header-cell *matHeaderCellDef style="width: 14%;">Código</th>
+              <td mat-cell *matCellDef="let element"><code class="small text-secondary">{{element.codigo}}</code></td>
+            </ng-container>
+            <ng-container matColumnDef="cantidad">
+              <th mat-header-cell *matHeaderCellDef style="width: 11%; text-align: right;">Cantidad</th>
+              <td mat-cell *matCellDef="let element" style="padding-right: 4px; padding-left: 4px;">
+                <input [(ngModel)]="element.cantidad" type="number" step="any" class="form-control form-control-sm text-end input-cantidad" (change)="calcularTotales(element)"/>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="unidad_medida">
+              <th mat-header-cell *matHeaderCellDef style="width: 8%; text-align: center;">Medida</th>
+              <td mat-cell *matCellDef="let element" class="text-center fw-semibold text-secondary">{{element.unidad_medida}}</td>
+            </ng-container>
+            <ng-container matColumnDef="precio">
+              <th mat-header-cell *matHeaderCellDef style="width: 12%; text-align: right;">Precio</th>
+              <td mat-cell *matCellDef="let element" style="padding-right: 4px; padding-left: 4px;">
+                <input [(ngModel)]="element.precio" type="number" step="any" class="form-control form-control-sm text-end input-cantidad" (change)="calcularTotales(element)"/>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="iva">
+              <th mat-header-cell *matHeaderCellDef style="width: 9%; text-align: center;">IVA(%)</th>
+              <td mat-cell *matCellDef="let element" style="padding-right: 4px; padding-left: 4px;">
+                <input [(ngModel)]="element.iva" type="number" step="any" class="form-control form-control-sm text-center input-cantidad" (change)="calcularTotales(element)"/>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="subtotal">
+              <th mat-header-cell *matHeaderCellDef style="width: 11%; text-align: right;">Subtotal</th>
+              <td mat-cell *matCellDef="let element" class="text-end text-secondary fw-semibold">{{element.subtotal | currency}}</td>
+            </ng-container>
+            <ng-container matColumnDef="total">
+              <th mat-header-cell *matHeaderCellDef style="width: 13%; text-align: right;">Total</th>
+              <td mat-cell *matCellDef="let element" style="padding-right: 4px; padding-left: 4px;">
+                <input [(ngModel)]="element.total" type="number" step="any" class="form-control form-control-sm text-end fw-bold input-cantidad" (change)="calcularInverso(element)"/>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="eliminar">
+              <th mat-header-cell *matHeaderCellDef style="width: 6%; text-align: center;"></th>
+              <td mat-cell *matCellDef="let element; let i = index" class="text-center pe-2">
+                <button type="button" class="pcx-action-btn pcx-action-delete" (click)="eliminarProducto(i)" title="Quitar producto">
+                  <i class="bi bi-trash-fill"></i>
+                </button>
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+          </table>
         </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-3">
+      <div class="pcx-card p-3 p-md-4">
+        <h6 class="pcx-card-title mb-3 pb-2 border-bottom">
+          <i class="bi bi-calculator"></i> Resumen de Compra
+        </h6>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-secondary mb-1 d-block text-end">Subtotal</label>
+          <input type="text" [ngModel]="subtotal | currency" readonly class="form-control text-end bg-light fw-semibold">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-secondary mb-1 d-block text-end">IVA</label>
+          <input type="text" [ngModel]="iva | currency" readonly class="form-control text-end bg-light fw-semibold">
+        </div>
+        <div class="mb-4">
+          <label class="form-label small fw-bold text-dark mb-1 d-block text-end">Total</label>
+          <input type="text" [ngModel]="total | currency" readonly class="form-control text-end bg-light fw-bold fs-5 text-success">
+        </div>
+        <button class="pcx-btn pcx-btn-success w-100" (click)="guardarCompra()">
+          <i class="bi bi-check-circle-fill"></i> Guardar Compra
+        </button>
+      </div>
+    </div>
+  </div>
 </div>

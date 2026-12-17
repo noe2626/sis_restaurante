@@ -1,32 +1,34 @@
-<div class="container-fluid py-4 bg-light min-vh-100">
+<div class="pcx-page">
   <!-- Header del Componente -->
-  <div class="row mb-4 align-items-center">
-    <div class="col-md-6">
-      <h3 class="fw-bold text-dark d-flex align-items-center mb-1">
-        <i class="bi bi-clock-history text-primary me-3" style="font-size: 2rem;"></i>
-        Control de Sesiones de Caja
-      </h3>
-      <p class="text-muted mb-0">Monitorea las sesiones activas en cada sucursal y cierra de forma segura aquellas que se queden abiertas.</p>
+  <div class="pcx-page-header">
+    <div class="pcx-page-title-wrap">
+      <div class="pcx-page-icon">
+        <i class="bi bi-clock-history"></i>
+      </div>
+      <div>
+        <h3 class="pcx-page-title">Control de Sesiones de Caja</h3>
+        <p class="pcx-page-subtitle">Monitorea las sesiones activas en cada sucursal y cierra de forma segura aquellas que se queden abiertas.</p>
+      </div>
     </div>
-    <div class="col-md-6 mt-3 mt-md-0 d-flex flex-wrap gap-2 justify-content-md-end align-items-center">
+    <div class="pcx-page-actions">
       <!-- Selector de Estado de Sesión -->
-      <div class="btn-group shadow-sm bg-white p-1 rounded-pill" role="group" aria-label="Filtrar por Estado">
-        <button type="button" 
-                class="btn rounded-pill px-3 py-1.5 fs-7 fw-semibold border-0 transition-all"
-                [class.btn-primary]="filterStatus === 'todas'"
+      <div class="btn-group bg-white p-1 border" style="border-radius: 10px; border-color: #CBD5E1 !important;" role="group" aria-label="Filtrar por Estado">
+        <button type="button"
+                class="btn btn-sm px-3 fw-semibold border-0"
+                [class.btn-pcx-navy]="filterStatus === 'todas'"
                 [class.btn-light]="filterStatus !== 'todas'"
                 (click)="filterStatus = 'todas'">
           Todas
         </button>
-        <button type="button" 
-                class="btn rounded-pill px-3 py-1.5 fs-7 fw-semibold border-0 transition-all"
+        <button type="button"
+                class="btn btn-sm px-3 fw-semibold border-0"
                 [class.btn-warning]="filterStatus === 'abiertas'"
                 [class.btn-light]="filterStatus !== 'abiertas'"
                 (click)="filterStatus = 'abiertas'">
           Abiertas
         </button>
-        <button type="button" 
-                class="btn rounded-pill px-3 py-1.5 fs-7 fw-semibold border-0 transition-all"
+        <button type="button"
+                class="btn btn-sm px-3 fw-semibold border-0"
                 [class.btn-secondary]="filterStatus === 'cerradas'"
                 [class.btn-light]="filterStatus !== 'cerradas'"
                 (click)="filterStatus = 'cerradas'">
@@ -35,15 +37,14 @@
       </div>
 
       <!-- Buscador rápido -->
-      <div class="input-group shadow-sm rounded-pill bg-white search-container" style="max-width: 280px;">
-        <span class="input-group-text bg-white border-0"><i class="bi bi-search text-muted"></i></span>
-        <input type="text" [(ngModel)]="searchText" class="form-control border-0 py-2 fs-7 ps-0" placeholder="Buscar caja, sucursal o cajero...">
+      <div class="pcx-search-box">
+        <i class="bi bi-search"></i>
+        <input type="text" [(ngModel)]="searchText" placeholder="Buscar caja, sucursal o cajero...">
       </div>
-      
+
       <!-- Botón de Recargar -->
-      <button class="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center rounded-circle shadow-sm" 
-              (click)="cargarDatos()" 
-              style="width: 38px; height: 38px;" 
+      <button class="pcx-btn pcx-btn-outline px-3"
+              (click)="cargarDatos()"
               title="Recargar datos">
         <i class="bi bi-arrow-clockwise"></i>
       </button>
@@ -58,10 +59,10 @@
   </div>
 
   <!-- Contenedor Principal (Tabla) -->
-  <div class="card border-0 shadow-sm rounded-4" *ngIf="!loading">
-    <div class="card-header bg-white py-3 border-bottom-0 d-flex justify-content-between align-items-center">
-      <h6 class="text-uppercase text-muted fw-bold mb-0 small tracking-wider">
-        <i class="bi bi-hdd-network me-2 text-primary"></i> Estado de Cajas y Sesiones
+  <div class="pcx-card" *ngIf="!loading">
+    <div class="pcx-card-header">
+      <h6 class="pcx-card-title">
+        <i class="bi bi-hdd-network"></i> Estado de Cajas y Sesiones
       </h6>
       <span class="badge bg-primary-subtle text-primary border rounded-pill px-3 py-1.5 fs-8 fw-semibold">
         Total Cajas: {{ cajasFiltradas.length }}
@@ -132,9 +133,9 @@
               </td>
               <td class="pe-4 text-end">
                 <!-- Solo supervisores (roleId === 2) o administradores (roleId === 1) pueden forzar el cierre de una caja activa -->
-                <button *ngIf="caja.active_session && (roleId === 1 || roleId === 2 || roleId === 6)" 
-                        class="btn btn-danger btn-sm rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-1.5 fw-semibold shadow-sm text-uppercase fs-8 hover-scale" 
-                        (click)="cerrarSesionForzado(caja)" 
+                <button *ngIf="caja.active_session && (roleId === 1 || roleId === 2 || roleId === 6)"
+                        class="pcx-btn pcx-btn-sm pcx-btn-danger"
+                        (click)="cerrarSesionForzado(caja)"
                         title="Forzar Cierre de Sesión">
                   <i class="bi bi-lock-fill"></i>
                   Cerrar
