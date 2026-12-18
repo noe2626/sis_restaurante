@@ -25,6 +25,7 @@ import { NavCajaComponent } from './panel/ventas/cajas/nav-caja/nav-caja.compone
 import { ProveedoresComponent } from './panel/compras/proveedores/proveedores.component';
 import { ComprasComponent } from './panel/compras/compras/compras.component';
 import { EditarCompraComponent } from './panel/compras/compras/editar-compra/editar-compra.component';
+import { GastosComponent } from './panel/compras/gastos/gastos.component';
 import { VentasListaComponent } from './panel/ventas/ventas-lista/ventas-lista.component';
 import { NuevaVentaComponent } from './panel/ventas/nueva-venta/nueva-venta.component';
 import { ClientesComponent } from './panel/clientes/clientes.component';
@@ -76,6 +77,7 @@ import { A11yModule } from "@angular/cdk/a11y";
     ProveedoresComponent,
     ComprasComponent,
     EditarCompraComponent,
+    GastosComponent,
     VentasListaComponent,
     NuevaVentaComponent,
     ClientesComponent,

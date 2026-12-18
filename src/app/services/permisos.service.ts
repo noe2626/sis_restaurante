@@ -70,10 +70,11 @@ export const PERMISOS_CATALOGO: PermisoGrupo[] = [
   },
   {
     groupKey: 'compras',
-    groupLabel: 'Compras',
+    groupLabel: 'Compras y Egresos',
     groupIcon: 'bi-bag-fill',
     items: [
       { key: 'compras', label: 'Historial de Compras', route: '/panel/compras', icon: 'bi-bag-check', iconColor: '#2563eb', defaultRoles: [1, 2, 7] },
+      { key: 'gastos', label: 'Gastos Operativos', route: '/panel/gastos', icon: 'bi-cash-coin', iconColor: '#dc2626', defaultRoles: [1, 2, 7] },
       { key: 'proveedores', label: 'Proveedores', route: '/panel/proveedores', icon: 'bi-truck', iconColor: '#d97706', defaultRoles: [1, 2, 7] }
     ]
   },

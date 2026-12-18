@@ -268,6 +268,9 @@ export class NavBarComponent implements OnInit, OnDestroy {
     if (can('compras', [1, 2, 7])) {
       comprasChildren.push({ label: 'Historial de Compras', route: '/panel/compras', icon: 'bi-bag-check', iconColor: '#2563eb' });
     }
+    if (can('gastos', [1, 2, 7])) {
+      comprasChildren.push({ label: 'Gastos Operativos', route: '/panel/gastos', icon: 'bi-cash-coin', iconColor: '#dc2626' });
+    }
     if (can('proveedores', [1, 2, 7])) {
       comprasChildren.push({ label: 'Proveedores', route: '/panel/proveedores', icon: 'bi-truck', iconColor: '#d97706' });
     }

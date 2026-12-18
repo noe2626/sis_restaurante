@@ -601,32 +601,45 @@ export const MANUAL_SECTIONS: ManualSection[] = [
   },
   {
     id: 'compras',
-    category: 'Compras y Proveedores',
+    category: 'Compras y Egresos',
     categoryIcon: 'bi-bag-fill',
-    title: 'Compras y Proveedores',
+    title: 'Compras, Gastos Operativos y Proveedores',
     icon: 'bi-bag-check',
     iconColor: '#2563eb',
     route: '/panel/compras',
-    routePrefixes: ['/panel/compras', '/panel/proveedores'],
+    routePrefixes: ['/panel/compras', '/panel/gastos', '/panel/proveedores'],
     permisoKey: 'compras',
-    summary: 'Registra compras de insumos/mercancía, abonos a proveedores y actualiza automáticamente el inventario al recibir mercancía.',
+    summary: 'Registra compras de insumos, abonos a proveedores y gastos operativos fijos o diarios (renta, luz, gas, nómina, limpieza) para calcular tu Utilidad Neta Real.',
     steps: [
       {
         title: 'Da de alta tus proveedores',
         detail: 'En Compras → Proveedores guarda nombre, teléfono, correo y RFC de tus proveedores.'
       },
       {
-        title: 'Registra una compra',
+        title: 'Registra una compra de insumos',
         detail: 'En Compras → Historial de Compras agrega los productos marcados como "Se compra", sus costos y cantidades; el inventario se incrementa al guardar.'
+      },
+      {
+        title: 'Registra Gastos Operativos',
+        detail: 'En Compras → Gastos Operativos captura egresos no inventariables (renta, luz, agua, gas, nómina, mantenimiento, limpieza) por categoría, sucursal y método de pago; marca los gastos fijos mensuales y crea categorías adicionales si lo necesitas.'
       },
       {
         title: 'Gestiona abonos',
         detail: 'Para compras a crédito registra abonos parciales hasta liquidar el saldo pendiente.'
       }
     ],
-    tips: [],
+    tips: [
+      {
+        type: 'tip',
+        text: 'Todos los gastos operativos activos se descuentan automáticamente junto con las compras de insumos en el Reporte General para mostrar tu Utilidad Neta Real.'
+      },
+      {
+        type: 'info',
+        text: 'Tanto Administradores y Supervisores como el rol Contador tienen acceso a Gastos Operativos (restringido a sus sucursales asignadas).'
+      }
+    ],
     faqs: [],
-    keywords: ['compras', 'proveedores', 'insumos', 'abonos', 'costos', 'entrada inventario']
+    keywords: ['compras', 'gastos', 'egresos', 'renta', 'luz', 'gas', 'nomina', 'utilidad neta', 'proveedores', 'insumos', 'abonos', 'costos', 'contador']
   },
   {
     id: 'reportes',

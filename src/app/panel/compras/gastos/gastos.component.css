@@ -1,0 +1,30 @@
+.gasto-kpi {
+  border-left: 4px solid transparent;
+}
+
+.gasto-kpi-danger { border-left-color: #dc2626; }
+.gasto-kpi-primary { border-left-color: #2563eb; }
+.gasto-kpi-amber { border-left-color: #d97706; }
+
+.gasto-kpi-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+
+.gasto-color-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.gasto-color-dot.active {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 3.5px #0b1e3d;
+}

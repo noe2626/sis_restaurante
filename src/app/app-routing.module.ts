@@ -11,6 +11,7 @@ import { InventariosComponent } from './panel/inventarios/inventarios/inventario
 import { ProveedoresComponent } from './panel/compras/proveedores/proveedores.component';
 import { ComprasComponent } from './panel/compras/compras/compras.component';
 import { EditarCompraComponent } from './panel/compras/compras/editar-compra/editar-compra.component';
+import { GastosComponent } from './panel/compras/gastos/gastos.component';
 import { VentasListaComponent } from './panel/ventas/ventas-lista/ventas-lista.component';
 import { NuevaVentaComponent } from './panel/ventas/nueva-venta/nueva-venta.component';
 import { ClientesComponent } from './panel/clientes/clientes.component';
@@ -58,6 +59,7 @@ const routes: Routes = [
       { path: 'proveedores', component: ProveedoresComponent, canActivate: [roleGuard], data: { roles: [1, 2, 7], permiso: 'proveedores' } },
       { path: 'compras', component: ComprasComponent, canActivate: [roleGuard], data: { roles: [1, 2, 7], permiso: 'compras' } },
       { path: 'compras/editar', component: EditarCompraComponent, canActivate: [roleGuard], data: { roles: [1, 2, 7], permiso: 'compras' } },
+      { path: 'gastos', component: GastosComponent, canActivate: [roleGuard], data: { roles: [1, 2, 7], permiso: 'gastos' } },
       { path: 'ventas', component: VentasListaComponent, canActivate: [roleGuard], data: { roles: [1, 2, 7], permiso: 'ventas' } },
       { path: 'ventas/nueva', component: NuevaVentaComponent, canActivate: [roleGuard], data: { roles: [1, 2, 7], permiso: 'ventas' } },
       { path: 'clientes', component: ClientesComponent, canActivate: [roleGuard], data: { roles: [1, 2, 3, 7], permiso: 'clientes' } },
