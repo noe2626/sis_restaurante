@@ -1,0 +1,105 @@
+.lock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2050;
+  background: radial-gradient(circle at top right, rgba(249, 115, 22, 0.22), transparent 42%),
+              linear-gradient(155deg, rgba(7, 20, 41, 0.97) 0%, rgba(11, 30, 61, 0.98) 60%, rgba(16, 40, 79, 0.97) 100%);
+  backdrop-filter: blur(18px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  animation: lockFadeIn 0.16s ease-out;
+}
+
+@keyframes lockFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.lock-card {
+  width: 100%;
+  max-width: 420px;
+  background: #ffffff;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.45);
+}
+
+.lock-header {
+  background: linear-gradient(135deg, #071429 0%, #0b1e3d 55%, #133163 100%);
+  padding: 1.75rem 1.5rem 1.5rem;
+  color: #ffffff;
+  border-bottom: 3px solid #f97316;
+}
+
+.lock-logo {
+  width: 62px;
+  height: 62px;
+  border-radius: 16px;
+  object-fit: cover;
+  background: #ffffff;
+  padding: 4px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+.lock-icon-badge {
+  width: 62px;
+  height: 62px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #ff9f0a, #ea580c);
+  color: #ffffff;
+  font-size: 1.8rem;
+  box-shadow: 0 8px 20px rgba(249, 115, 22, 0.35);
+}
+
+.lock-clock {
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.lock-date {
+  font-size: 0.85rem;
+  color: rgba(226, 232, 240, 0.88);
+  margin-top: 0.25rem;
+}
+
+.lock-biz {
+  font-size: 0.76rem;
+  color: #ff9f0a;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.lock-body {
+  padding: 1.5rem 1.65rem 1.35rem;
+}
+
+.btn-lock-submit {
+  background: linear-gradient(135deg, #0b1e3d 0%, #163a72 100%);
+  border: none;
+  color: #ffffff;
+  transition: transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.btn-lock-submit:hover:not(:disabled) {
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(11, 30, 61, 0.28);
+  transform: translateY(-1px);
+}
+
+.btn-lock-submit:disabled {
+  opacity: 0.65;
+  color: #ffffff;
+}

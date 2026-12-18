@@ -1,0 +1,54 @@
+.asist-tabs-pill {
+  display: inline-flex;
+  background: #e2e8f0;
+  padding: 4px;
+  border-radius: 999px;
+  gap: 4px;
+}
+
+.asist-tab-btn {
+  border: 0;
+  background: transparent;
+  color: #475569;
+  font-weight: 700;
+  font-size: 0.82rem;
+  padding: 7px 14px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.asist-tab-btn:hover {
+  color: #0b1e3d;
+}
+
+.asist-tab-btn.active {
+  background: #0b1e3d;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(11, 30, 61, 0.2);
+}
+
+.asist-clock-banner {
+  background: linear-gradient(135deg, #071429 0%, #0b1e3d 65%, #132d58 100%);
+}
+
+.asist-clock-time {
+  font-size: 2.4rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.asist-clock-date {
+  font-size: 0.85rem;
+  opacity: 0.82;
+  margin-top: 4px;
+}
+
+.asist-kpi-green { border-top: 3px solid #16a34a; }
+.asist-kpi-amber { border-top: 3px solid #f59e0b; }
+.asist-kpi-navy { border-top: 3px solid #0b1e3d; }

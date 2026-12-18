@@ -1,0 +1,276 @@
+<div class="kiosk-shell">
+  <!-- Barra superior Kiosco -->
+  <header class="kiosk-topbar">
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <div class="d-flex align-items-center gap-2">
+        <img *ngIf="logoUrl && !logoError" [src]="logoUrl" [alt]="nombreNegocio"
+             (error)="logoError = true" class="kiosk-brand-logo">
+        <span *ngIf="!logoUrl || logoError" class="kiosk-brand-icon">
+          <i class="bi bi-fingerprint"></i>
+        </span>
+        <div>
+          <div class="kiosk-brand-title">{{ nombreNegocio }}</div>
+          <div class="kiosk-brand-sub">Modo Kiosco · Checador de Personal</div>
+        </div>
+      </div>
+
+      <span *ngIf="autorizado && terminal" class="kiosk-terminal-pill">
+        <i class="bi bi-shield-check text-success me-1"></i>
+        <strong>{{ terminal.nombre }}</strong>
+        <span *ngIf="terminal.sucursal" class="opacity-75 ms-1">· {{ terminal.sucursal }}</span>
+      </span>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+      <button *ngIf="autorizado" type="button" class="kiosk-top-btn" (click)="cargarEmpleados()"
+              title="Actualizar lista de personal">
+        <i class="bi bi-arrow-clockwise"></i>
+        <span class="d-none d-sm-inline">Actualizar</span>
+      </button>
+      <button type="button" class="kiosk-top-btn kiosk-top-btn-close" (click)="cerrarVentanaOVolver()"
+              title="Cerrar ventana del Checador">
+        <i class="bi bi-x-lg"></i>
+        <span class="d-none d-sm-inline">Cerrar</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Estado: Verificando -->
+  <main *ngIf="verificando" class="kiosk-center-state">
+    <div class="text-center text-white">
+      <div class="spinner-border text-warning mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
+      <div class="fw-semibold fs-5">Verificando autorización del equipo...</div>
+    </div>
+  </main>
+
+  <!-- Estado: Equipo NO autorizado -->
+  <main *ngIf="!verificando && !autorizado" class="kiosk-center-state">
+    <div class="kiosk-locked-card text-center">
+      <div class="kiosk-locked-icon mx-auto mb-3">
+        <i class="bi bi-shield-lock-fill"></i>
+      </div>
+      <h4 class="fw-bold text-dark mb-2">Equipo no autorizado como Checador</h4>
+      <p class="text-muted small mb-4">
+        Por seguridad, el registro de asistencia solo está disponible en las computadoras del restaurante autorizadas por un Administrador o Supervisor.
+      </p>
+      <button type="button" class="btn btn-primary rounded-pill px-4 fw-semibold" (click)="cerrarVentanaOVolver()">
+        <i class="bi bi-box-arrow-in-left me-1"></i> Volver al Inicio de Sesión
+      </button>
+    </div>
+  </main>
+
+  <!-- Estado: Kiosco Autorizado -->
+  <main *ngIf="!verificando && autorizado" class="kiosk-main container-fluid">
+    <div class="row g-4 justify-content-center align-items-stretch">
+
+      <!-- Columna izquierda: Reloj + Selector + Teclado numérico + Botones -->
+      <div class="col-12 col-lg-7 col-xl-6">
+        <div class="kiosk-card h-100 d-flex flex-column">
+          <!-- Reloj gigante -->
+          <div class="kiosk-clock-strip text-center">
+            <div class="kiosk-clock-time">{{ ahora | date:'HH:mm:ss' }}</div>
+            <div class="kiosk-clock-date text-capitalize">{{ ahora | date:'EEEE, d \'de\' MMMM yyyy' }}</div>
+          </div>
+
+          <div class="p-4 flex-grow-1 d-flex flex-column justify-content-between">
+            <div>
+              <!-- Feedback en vivo -->
+              <div *ngIf="feedbackMsg"
+                   class="alert py-2 px-3 fw-semibold d-flex align-items-center gap-2 mb-3 rounded-3"
+                   [ngClass]="feedbackTipo === 'success' ? 'alert-success border-success-subtle' : 'alert-danger border-danger-subtle'">
+                <i class="bi fs-5" [ngClass]="feedbackTipo === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'"></i>
+                <span>{{ feedbackMsg }}</span>
+              </div>
+
+              <!-- 1. Seleccionar empleado -->
+              <div class="mb-3">
+                <label class="form-label small fw-bold text-uppercase text-secondary mb-1">1. Selecciona tu nombre *</label>
+                <ng-select [items]="empleados"
+                           bindLabel="name"
+                           bindValue="id"
+                           [(ngModel)]="selectedUserId"
+                           [loading]="cargando"
+                           placeholder="Buscar o seleccionar empleado..."
+                           notFoundText="No se encontraron empleados">
+                  <ng-template ng-option-tmp let-item="item">
+                    <div class="d-flex justify-content-between align-items-center py-1">
+                      <div>
+                        <span class="fw-bold">{{ item.name }}</span>
+                        <small class="text-muted ms-1">({{ item.rol }})</small>
+                      </div>
+                      <span class="badge rounded-pill"
+                            [ngClass]="item.estatus_actual === 'en_turno' ? 'bg-success-subtle text-success' :
+                                       (item.estatus_actual === 'en_descanso' ? 'bg-warning-subtle text-warning-emphasis' : 'bg-light text-muted border')">
+                        {{ item.estatus_actual === 'en_turno' ? 'En turno' : (item.estatus_actual === 'en_descanso' ? 'Descanso' : 'Fuera') }}
+                      </span>
+                    </div>
+                  </ng-template>
+                </ng-select>
+              </div>
+
+              <!-- Estado del empleado seleccionado -->
+              <div *ngIf="empleadoSeleccionado as emp" class="kiosk-selected-banner mb-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                  <div>
+                    <span class="fw-bold text-dark fs-6">{{ emp.name }}</span>
+                    <span class="text-muted small ms-1">({{ emp.rol }})</span>
+                  </div>
+                  <span class="badge rounded-pill px-3 py-2 fw-semibold"
+                        [ngClass]="emp.estatus_actual === 'en_turno' ? 'bg-success text-white' :
+                                   (emp.estatus_actual === 'en_descanso' ? 'bg-warning text-dark' : 'bg-secondary-subtle text-secondary')">
+                    {{ emp.estatus_actual === 'en_turno' ? 'Actualmente en turno' :
+                       (emp.estatus_actual === 'en_descanso' ? 'Actualmente en descanso' : 'Sin turno abierto') }}
+                  </span>
+                </div>
+                <div *ngIf="emp.hora_entrada" class="small text-muted mt-1">
+                  Entrada registrada a las <strong>{{ emp.hora_entrada | date:'HH:mm' }}</strong>
+                  <span *ngIf="emp.minutos_descanso > 0"> · Descanso acumulado: <strong>{{ emp.minutos_descanso }}m</strong></span>
+                </div>
+              </div>
+
+              <!-- 2. PIN / Contraseña + Teclado táctil -->
+              <div class="row g-3 mb-3 align-items-start">
+                <div class="col-12 col-sm-6">
+                  <label class="form-label small fw-bold text-uppercase text-secondary mb-1">2. PIN o Contraseña *</label>
+                  <input type="password"
+                         class="form-control form-control-lg text-center fw-bold kiosk-pin-input"
+                         [(ngModel)]="clave"
+                         placeholder="••••"
+                         autocomplete="off"
+                         (keyup.enter)="onEnterClave()">
+                  <div class="mt-3">
+                    <label class="form-label small fw-semibold text-secondary mb-1">Nota (Opcional)</label>
+                    <input type="text"
+                           class="form-control form-control-sm"
+                           [(ngModel)]="notas"
+                           placeholder="Ej. Turno vespertino"
+                           maxlength="160">
+                  </div>
+                </div>
+
+                <!-- Teclado numérico táctil para PIN rápido -->
+                <div class="col-12 col-sm-6">
+                  <div class="kiosk-numpad">
+                    <button type="button" class="kiosk-key" (click)="agregarDigito('1')">1</button>
+                    <button type="button" class="kiosk-key" (click)="agregarDigito('2')">2</button>
+                    <button type="button" class="kiosk-key" (click)="agregarDigito('3')">3</button>
+                    <button type="button" class="kiosk-key" (click)="agregarDigito('4')">4</button>
+                    <button type="button" class="kiosk-key" (click)="agregarDigito('5')">5</button>
+                    <button type="button" class="kiosk-key" (click)="agregarDigito('6')">6</button>
+                    <button type="button" class="kiosk-key" (click)="agregarDigito('7')">7</button>
+                    <button type="button" class="kiosk-key" (click)="agregarDigito('8')">8</button>
+                    <button type="button" class="kiosk-key" (click)="agregarDigito('9')">9</button>
+                    <button type="button" class="kiosk-key kiosk-key-muted" (click)="limpiarClave()">C</button>
+                    <button type="button" class="kiosk-key" (click)="agregarDigito('0')">0</button>
+                    <button type="button" class="kiosk-key kiosk-key-muted" (click)="borrarDigito()" title="Borrar">
+                      <i class="bi bi-backspace-fill"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. Botones grandes de acción -->
+            <div class="row g-2 pt-3 border-top">
+              <div class="col-6">
+                <button type="button"
+                        class="btn btn-success w-100 fw-bold py-3 rounded-3 kiosk-action-btn"
+                        [disabled]="procesando || !selectedUserId || (empleadoSeleccionado && empleadoSeleccionado.estatus_actual !== 'fuera')"
+                        (click)="marcar('entrada')">
+                  <i class="bi bi-box-arrow-in-right fs-5 me-2"></i>Entrada
+                </button>
+              </div>
+              <div class="col-6">
+                <button type="button"
+                        class="btn btn-danger w-100 fw-bold py-3 rounded-3 kiosk-action-btn"
+                        [disabled]="procesando || !selectedUserId || (empleadoSeleccionado && empleadoSeleccionado.estatus_actual === 'fuera')"
+                        (click)="marcar('salida')">
+                  <i class="bi bi-box-arrow-right fs-5 me-2"></i>Salida
+                </button>
+              </div>
+              <div class="col-6">
+                <button type="button"
+                        class="btn btn-outline-secondary w-100 fw-semibold py-2 rounded-3"
+                        [disabled]="procesando || !selectedUserId || empleadoSeleccionado?.estatus_actual !== 'en_turno'"
+                        (click)="marcar('inicio_descanso')">
+                  <i class="bi bi-cup-hot me-1"></i>Iniciar Descanso
+                </button>
+              </div>
+              <div class="col-6">
+                <button type="button"
+                        class="btn btn-primary w-100 fw-semibold py-2 rounded-3"
+                        [disabled]="procesando || !selectedUserId || empleadoSeleccionado?.estatus_actual !== 'en_descanso'"
+                        (click)="marcar('fin_descanso')">
+                  <i class="bi bi-play-fill me-1"></i>Regresar de Descanso
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Columna derecha: Personal actualmente en turno -->
+      <div class="col-12 col-lg-5 col-xl-4">
+        <div class="kiosk-card kiosk-staff-card h-100">
+          <div class="kiosk-staff-header">
+            <div>
+              <h6 class="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
+                <i class="bi bi-people-fill text-primary"></i>
+                <span>Personal en Turno Ahora</span>
+              </h6>
+              <div class="text-muted" style="font-size: 0.78rem;">Toca un nombre para seleccionarlo rápido.</div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 justify-content-end">
+              <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-2 fw-semibold">
+                {{ totalEnTurno }} activo{{ totalEnTurno === 1 ? '' : 's' }}
+              </span>
+              <span *ngIf="totalEnDescanso > 0" class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-3 py-2 fw-semibold">
+                {{ totalEnDescanso }} desc.
+              </span>
+            </div>
+          </div>
+
+          <div class="kiosk-staff-list">
+            <div *ngIf="empleadosActivos.length === 0" class="text-center text-muted py-5 px-3">
+              <i class="bi bi-clock-history fs-1 d-block mb-2 opacity-25"></i>
+              <div class="fw-semibold">Aún no hay personal en turno</div>
+              <div class="small mt-1">Selecciona tu nombre e ingresa tu PIN para registrar tu entrada.</div>
+            </div>
+
+            <button type="button"
+                    *ngFor="let emp of empleadosActivos"
+                    class="kiosk-staff-row"
+                    [class.selected]="selectedUserId === emp.id"
+                    (click)="seleccionarDesdeLista(emp)">
+              <div class="d-flex align-items-center gap-3 text-start">
+                <span class="kiosk-avatar"
+                      [ngClass]="emp.estatus_actual === 'en_descanso' ? 'bg-warning-subtle text-warning-emphasis' : 'bg-success-subtle text-success'">
+                  {{ (emp.name || 'U').charAt(0).toUpperCase() }}
+                </span>
+                <div>
+                  <div class="fw-bold text-dark">{{ emp.name }}</div>
+                  <div class="text-muted" style="font-size: 0.78rem;">
+                    {{ emp.rol }} · Entrada {{ emp.hora_entrada | date:'HH:mm' }}
+                  </div>
+                </div>
+              </div>
+              <span class="badge rounded-pill px-3 py-2 fw-semibold"
+                    [ngClass]="emp.estatus_actual === 'en_descanso' ? 'bg-warning text-dark' : 'bg-success-subtle text-success'">
+                {{ emp.estatus_actual === 'en_descanso' ? 'Descanso' : 'En turno' }}
+              </span>
+            </button>
+          </div>
+
+          <div class="kiosk-staff-footer">
+            <span>Plantilla en sucursal: <strong class="text-dark">{{ empleados.length }}</strong></span>
+            <span class="d-inline-flex align-items-center gap-1">
+              <i class="bi bi-shield-check text-success"></i>
+              <span>Solo terminal autorizada</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>

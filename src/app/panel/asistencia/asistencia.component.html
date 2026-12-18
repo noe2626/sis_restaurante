@@ -1,0 +1,570 @@
+<div class="pcx-page">
+  <!-- Header -->
+  <div class="pcx-page-header hide-on-print">
+    <div class="pcx-page-title-wrap">
+      <div class="pcx-page-icon">
+        <i class="bi bi-clock-fill"></i>
+      </div>
+      <div>
+        <h3 class="pcx-page-title">Control de Asistencia y Turnos</h3>
+        <p class="pcx-page-subtitle">Checador con PIN en equipos autorizados del restaurante y resumen de horas para nómina.</p>
+      </div>
+    </div>
+
+    <div class="pcx-page-actions">
+      <div class="asist-tabs-pill">
+        <button type="button" class="asist-tab-btn" [class.active]="tabActiva === 'checador'" (click)="cambiarTab('checador')">
+          <i class="bi bi-fingerprint"></i> Checador
+        </button>
+        <button type="button" class="asist-tab-btn" [class.active]="tabActiva === 'historial'" (click)="cambiarTab('historial')">
+          <i class="bi bi-clock-history"></i> Historial
+        </button>
+        <button type="button" class="asist-tab-btn" [class.active]="tabActiva === 'nomina'" (click)="cambiarTab('nomina')">
+          <i class="bi bi-calendar2-week"></i> Resumen Nómina
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- TAB 1: CHECADOR EN VIVO + PERSONAL HOY                    -->
+  <!-- ========================================================= -->
+  <div *ngIf="tabActiva === 'checador'" class="row g-4 align-items-start">
+    <!-- Columna Izquierda: Reloj + Mi Turno + Checador Compartido -->
+    <div class="col-12 col-lg-5 d-flex flex-column gap-3">
+
+      <!-- Reloj Digital y Autorización de Equipos Físicos -->
+      <div class="pcx-card overflow-hidden">
+        <div class="asist-clock-banner p-4 text-center text-white">
+          <div class="asist-clock-time">{{ ahora | date:'HH:mm:ss' }}</div>
+          <div class="asist-clock-date text-capitalize">{{ ahora | date:'EEEE, d \'de\' MMMM yyyy' }}</div>
+        </div>
+
+        <div class="p-3">
+          <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+            <span class="small fw-bold text-uppercase text-secondary" style="letter-spacing: 0.04em;">
+              <i class="bi bi-pc-display-horizontal me-1 text-primary"></i>Equipos Autorizados
+            </span>
+            <span class="badge rounded-pill px-2.5 py-1 fw-semibold"
+                  [ngClass]="terminalActual ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'">
+              {{ terminalActual ? 'Este equipo: Autorizado' : 'Este equipo: Sin autorizar' }}
+            </span>
+          </div>
+
+          <div *ngIf="terminalActual" class="small text-muted mb-2.5">
+            Activo como <strong>{{ terminalActual.nombre }}</strong>
+            <span *ngIf="terminalActual.sucursal?.nombre"> ({{ terminalActual.sucursal.nombre }})</span>.
+            El botón <strong>Checador</strong> aparece en Login y en la barra solo en este equipo.
+          </div>
+          <div *ngIf="!terminalActual" class="small text-muted mb-2.5">
+            Autoriza la computadora de caja o recepción para que el personal cheque con su PIN únicamente desde el restaurante.
+          </div>
+
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <button *ngIf="terminalActual" type="button" class="pcx-btn pcx-btn-success flex-fill justify-content-center btn-sm"
+                    (click)="abrirChecadorKiosco()">
+              <i class="bi bi-fingerprint"></i> Abrir Checador Kiosco
+            </button>
+            <button *ngIf="puedeEditar && !terminalActual" type="button" class="pcx-btn pcx-btn-primary flex-fill justify-content-center btn-sm"
+                    [disabled]="autorizandoEquipo" (click)="abrirModalAutorizarEquipo()">
+              <i class="bi bi-shield-check"></i> Autorizar este equipo como Checador
+            </button>
+            <button *ngIf="puedeEditar && terminalActual" type="button" class="pcx-btn pcx-btn-outline btn-sm text-danger border-danger-subtle"
+                    (click)="revocarTerminal(terminalActual)" title="Quitar autorización a este equipo">
+              <i class="bi bi-shield-x"></i> Revocar este
+            </button>
+          </div>
+
+          <!-- Selección de pantalla/monitor local para abrir la ventana Kiosco -->
+          <div *ngIf="terminalActual && soportaPantallas" class="bg-light rounded-3 p-2.5 border mb-3" style="padding: 0.7rem 0.85rem;">
+            <div class="d-flex justify-content-between align-items-center mb-1.5 gap-2">
+              <label class="form-label small fw-bold text-secondary mb-0" style="font-size: 0.74rem;">
+                <i class="bi bi-display me-1 text-primary"></i>Pantalla para abrir el Checador (este equipo)
+              </label>
+              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold"
+                      style="font-size: 0.74rem;" [disabled]="detectandoPantallas" (click)="detectarPantallas(false)">
+                <i class="bi bi-arrow-clockwise me-1"></i>{{ detectandoPantallas ? 'Detectando...' : 'Detectar pantallas' }}
+              </button>
+            </div>
+            <select class="form-select form-select-sm"
+                    [(ngModel)]="pantallaSeleccionadaId"
+                    (ngModelChange)="onCambioPantalla()">
+              <option value="">Automática (pantalla actual)</option>
+              <option *ngFor="let p of pantallasDisponibles" [value]="p.id">
+                {{ p.label }}{{ p.isPrimary ? ' — Principal' : '' }}
+              </option>
+            </select>
+            <div class="text-muted mt-1" style="font-size: 0.7rem;">
+              Se guarda solo en esta computadora (útil si tienes una segunda pantalla o monitor táctil).
+            </div>
+          </div>
+
+          <!-- Lista de equipos autorizados -->
+          <div *ngIf="terminales.length > 0" class="border-top pt-2.5">
+            <div class="small fw-bold text-secondary mb-1.5" style="font-size: 0.72rem; text-transform: uppercase;">
+              Terminales activas ({{ terminales.length }})
+            </div>
+            <div class="d-flex flex-column gap-1.5">
+              <div *ngFor="let t of terminales"
+                   class="d-flex justify-content-between align-items-center bg-light rounded-3 px-2.5 py-2 border">
+                <div class="small lh-sm">
+                  <div class="fw-bold text-dark">
+                    {{ t.nombre }}
+                    <span *ngIf="t.id === terminalActualId" class="badge bg-success-subtle text-success ms-1" style="font-size: 0.65rem;">Este equipo</span>
+                  </div>
+                  <div class="text-muted" style="font-size: 0.72rem;">
+                    {{ t.sucursal?.nombre || 'Sucursal' }}
+                    <span *ngIf="t.ultimo_uso"> · Último uso: {{ t.ultimo_uso | date:'dd/MM HH:mm' }}</span>
+                  </div>
+                </div>
+                <button *ngIf="puedeEditar" type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0"
+                        style="font-size: 0.72rem;" (click)="revocarTerminal(t)" title="Revocar autorización">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Checador directo para Admin / Supervisor -->
+      <div class="pcx-card p-3" *ngIf="puedeEditar">
+        <div class="d-flex align-items-center gap-2 mb-2 pb-2 border-bottom">
+          <i class="bi bi-person-badge-fill text-primary fs-5"></i>
+          <div>
+            <h6 class="fw-bold text-dark mb-0">Checador de Personal (PIN / Contraseña)</h6>
+            <div class="text-muted" style="font-size: 0.74rem;">Permite checar a cualquier empleado sin cerrar esta sesión.</div>
+          </div>
+        </div>
+
+        <div class="mb-2.5">
+          <label class="form-label small fw-semibold text-secondary mb-1">Empleado *</label>
+          <ng-select [items]="empleadosKiosco"
+                     bindLabel="name"
+                     bindValue="id"
+                     [(ngModel)]="kioscoUserId"
+                     placeholder="Buscar o seleccionar empleado...">
+            <ng-template ng-option-tmp let-item="item">
+              <div class="d-flex justify-content-between align-items-center">
+                <div>
+                  <span class="fw-semibold">{{ item.name }}</span>
+                  <small class="text-muted ms-1">({{ item.rol }})</small>
+                </div>
+                <span class="badge rounded-pill"
+                      [ngClass]="item.estatus_actual === 'en_turno' ? 'bg-success-subtle text-success' :
+                                 (item.estatus_actual === 'en_descanso' ? 'bg-warning-subtle text-warning-emphasis' : 'bg-light text-muted border')">
+                  {{ item.estatus_actual === 'en_turno' ? 'En turno' : (item.estatus_actual === 'en_descanso' ? 'Descanso' : 'Fuera') }}
+                </span>
+              </div>
+            </ng-template>
+          </ng-select>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label small fw-semibold text-secondary mb-1">PIN o Contraseña *</label>
+            <input type="password" class="form-control form-control-sm" [(ngModel)]="kioscoClave" placeholder="••••" (keyup.enter)="checarEnKiosco(empleadoKioscoSeleccionado?.estatus_actual === 'fuera' ? 'entrada' : 'salida')">
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold text-secondary mb-1">Nota (Opcional)</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="kioscoNotas" placeholder="Ej. Turno vespertino">
+          </div>
+        </div>
+
+        <div class="row g-2">
+          <div class="col-6">
+            <button type="button" class="pcx-btn pcx-btn-success w-100 justify-content-center btn-sm"
+                    [disabled]="checandoKiosco || !kioscoUserId || (empleadoKioscoSeleccionado && empleadoKioscoSeleccionado.estatus_actual !== 'fuera')"
+                    (click)="checarEnKiosco('entrada')">
+              <i class="bi bi-box-arrow-in-right"></i> Entrada
+            </button>
+          </div>
+          <div class="col-6">
+            <button type="button" class="pcx-btn pcx-btn-danger w-100 justify-content-center btn-sm"
+                    [disabled]="checandoKiosco || !kioscoUserId || (empleadoKioscoSeleccionado && empleadoKioscoSeleccionado.estatus_actual === 'fuera')"
+                    (click)="checarEnKiosco('salida')">
+              <i class="bi bi-box-arrow-right"></i> Salida
+            </button>
+          </div>
+          <div class="col-6">
+            <button type="button" class="pcx-btn pcx-btn-outline w-100 justify-content-center btn-sm"
+                    [disabled]="checandoKiosco || !kioscoUserId || empleadoKioscoSeleccionado?.estatus_actual !== 'en_turno'"
+                    (click)="checarEnKiosco('inicio_descanso')">
+              <i class="bi bi-cup-hot"></i> Descanso
+            </button>
+          </div>
+          <div class="col-6">
+            <button type="button" class="pcx-btn pcx-btn-primary w-100 justify-content-center btn-sm"
+                    [disabled]="checandoKiosco || !kioscoUserId || empleadoKioscoSeleccionado?.estatus_actual !== 'en_descanso'"
+                    (click)="checarEnKiosco('fin_descanso')">
+              <i class="bi bi-play-fill"></i> Regreso
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Columna Derecha: Tablero en vivo de Personal Hoy -->
+    <div class="col-12 col-lg-7">
+      <div class="row g-3 mb-3">
+        <div class="col-4">
+          <div class="pcx-card p-3 text-center asist-kpi-green">
+            <div class="small text-muted fw-bold text-uppercase" style="font-size: 0.7rem;">En Turno</div>
+            <h3 class="fw-extrabold text-success mb-0 mt-1">{{ resumenHoy.en_turno }}</h3>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="pcx-card p-3 text-center asist-kpi-amber">
+            <div class="small text-muted fw-bold text-uppercase" style="font-size: 0.7rem;">En Descanso</div>
+            <h3 class="fw-extrabold text-warning-emphasis mb-0 mt-1">{{ resumenHoy.en_descanso }}</h3>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="pcx-card p-3 text-center asist-kpi-navy">
+            <div class="small text-muted fw-bold text-uppercase" style="font-size: 0.7rem;">Completados</div>
+            <h3 class="fw-extrabold text-primary mb-0 mt-1">{{ resumenHoy.completados_hoy }}</h3>
+          </div>
+        </div>
+      </div>
+
+      <div class="pcx-card">
+        <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3 px-4">
+          <h6 class="fw-bold text-dark mb-0"><i class="bi bi-people-fill text-primary me-2"></i>Personal Registrado Hoy</h6>
+          <button type="button" class="pcx-btn pcx-btn-outline btn-sm" (click)="cargarHoy(); cargarEmpleadosKiosco()">
+            <i class="bi bi-arrow-clockwise"></i> Actualizar
+          </button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light text-uppercase small text-secondary">
+              <tr>
+                <th class="ps-4">Empleado</th>
+                <th>Entrada</th>
+                <th>Salida</th>
+                <th class="text-center">Neto</th>
+                <th class="text-center">Estatus</th>
+                <th class="text-center pe-4" *ngIf="puedeEditar">Ajuste</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let t of turnosHoy">
+                <td class="ps-4">
+                  <div class="fw-bold text-dark">{{ t.user?.name || 'Usuario' }}</div>
+                  <div class="small text-muted">
+                    {{ t.user?.role?.nombre || '' }}
+                    <span *ngIf="t.origen_entrada === 'login'" class="badge bg-info-subtle text-info-emphasis ms-1" style="font-size: 0.65rem;">Login</span>
+                  </div>
+                </td>
+                <td class="small fw-semibold text-dark">{{ t.hora_entrada | date:'HH:mm' }}</td>
+                <td class="small text-secondary">{{ t.hora_salida ? (t.hora_salida | date:'HH:mm') : '—' }}</td>
+                <td class="text-center small fw-bold text-dark">
+                  {{ t.estatus === 'completado' ? formatMinutos(t.minutos_trabajados) : 'En curso' }}
+                </td>
+                <td class="text-center">
+                  <span class="badge rounded-pill px-2.5 py-1 fw-semibold"
+                        [ngClass]="t.estatus === 'en_turno' ? 'bg-success-subtle text-success' :
+                                   (t.estatus === 'en_descanso' ? 'bg-warning-subtle text-warning-emphasis' : 'bg-primary-subtle text-primary')">
+                    {{ t.estatus === 'en_turno' ? 'En turno' : (t.estatus === 'en_descanso' ? 'Descanso' : 'Completado') }}
+                  </span>
+                </td>
+                <td class="text-center pe-4" *ngIf="puedeEditar">
+                  <button type="button" class="pcx-action-btn pcx-action-edit" (click)="abrirModalEditarTurno(t)" title="Corregir / Cerrar turno">
+                    <i class="bi bi-pencil-fill"></i>
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="!cargandoHoy && turnosHoy.length === 0">
+                <td [attr.colspan]="puedeEditar ? 6 : 5" class="text-center py-5 text-muted small">
+                  Aún no hay entradas registradas el día de hoy.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- TAB 2: HISTORIAL DE TURNOS                                -->
+  <!-- ========================================================= -->
+  <div *ngIf="tabActiva === 'historial'">
+    <div class="pcx-card p-3 mb-4">
+      <div class="row g-2 align-items-end">
+        <div class="col-12 col-sm-6 col-lg-2" *ngIf="sucursales.length > 0">
+          <label class="form-label small fw-semibold text-secondary mb-1">Sucursal</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filtrosHist.idSucursal">
+            <option [ngValue]="0">Todas</option>
+            <option *ngFor="let s of sucursales" [ngValue]="s.id">{{ s.nombre }}</option>
+          </select>
+        </div>
+        <div class="col-6 col-sm-3 col-lg-2">
+          <label class="form-label small fw-semibold text-secondary mb-1">Desde</label>
+          <input type="date" class="form-control form-control-sm" [(ngModel)]="filtrosHist.fecha_inicio">
+        </div>
+        <div class="col-6 col-sm-3 col-lg-2">
+          <label class="form-label small fw-semibold text-secondary mb-1">Hasta</label>
+          <input type="date" class="form-control form-control-sm" [(ngModel)]="filtrosHist.fecha_fin">
+        </div>
+        <div class="col-6 col-sm-4 col-lg-2">
+          <label class="form-label small fw-semibold text-secondary mb-1">Empleado</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filtrosHist.idUser">
+            <option [ngValue]="0">Todos</option>
+            <option *ngFor="let e of empleadosKiosco" [ngValue]="e.id">{{ e.name }}</option>
+          </select>
+        </div>
+        <div class="col-6 col-sm-4 col-lg-2">
+          <label class="form-label small fw-semibold text-secondary mb-1">Estatus</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filtrosHist.estatus">
+            <option value="todos">Todos</option>
+            <option value="en_turno">En turno</option>
+            <option value="en_descanso">En descanso</option>
+            <option value="completado">Completado</option>
+            <option value="cancelado">Cancelado</option>
+          </select>
+        </div>
+        <div class="col-12 col-sm-4 col-lg-2">
+          <button type="button" class="pcx-btn pcx-btn-primary btn-sm w-100 justify-content-center" (click)="cargarHistorial()" [disabled]="cargandoHistorial">
+            <i class="bi bi-funnel-fill"></i> Consultar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="pcx-card">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light text-uppercase small text-secondary">
+            <tr>
+              <th class="ps-4">Fecha</th>
+              <th>Empleado</th>
+              <th>Sucursal</th>
+              <th>Entrada</th>
+              <th>Salida</th>
+              <th class="text-center">Descanso</th>
+              <th class="text-center">Tiempo Neto</th>
+              <th class="text-center">Estatus</th>
+              <th class="text-center pe-4" *ngIf="puedeEditar">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let t of historial" [class.opacity-50]="t.estatus === 'cancelado'">
+              <td class="ps-4 small fw-semibold text-secondary text-nowrap">{{ t.fecha | date:'dd/MM/yyyy' }}</td>
+              <td>
+                <div class="fw-bold text-dark">{{ t.user?.name || 'Usuario' }}</div>
+                <div class="small text-muted" *ngIf="t.notas || t.editor">
+                  <span *ngIf="t.notas">{{ t.notas }}</span>
+                  <span *ngIf="t.editor" class="text-primary"> · Editó: {{ t.editor.name }}</span>
+                </div>
+              </td>
+              <td class="small text-secondary">{{ t.sucursal?.nombre || 'General' }}</td>
+              <td class="small fw-semibold text-dark">
+                {{ t.hora_entrada | date:'HH:mm' }}
+                <span *ngIf="t.origen_entrada === 'login'" class="badge bg-info-subtle text-info-emphasis ms-1" style="font-size: 0.64rem;">Login</span>
+              </td>
+              <td class="small text-secondary">{{ t.hora_salida ? (t.hora_salida | date:'HH:mm') : '—' }}</td>
+              <td class="text-center small text-muted">{{ t.minutos_descanso || 0 }} min</td>
+              <td class="text-center fw-bold text-dark">
+                {{ t.estatus === 'completado' ? formatMinutos(t.minutos_trabajados) : '—' }}
+              </td>
+              <td class="text-center">
+                <span class="badge rounded-pill px-2.5 py-1 fw-semibold"
+                      [ngClass]="t.estatus === 'completado' ? 'bg-primary-subtle text-primary' :
+                                 (t.estatus === 'en_turno' ? 'bg-success-subtle text-success' :
+                                 (t.estatus === 'en_descanso' ? 'bg-warning-subtle text-warning-emphasis' : 'bg-danger-subtle text-danger'))">
+                  {{ t.estatus === 'completado' ? 'Completado' :
+                     (t.estatus === 'en_turno' ? 'En turno' :
+                     (t.estatus === 'en_descanso' ? 'Descanso' : 'Cancelado')) }}
+                </span>
+              </td>
+              <td class="text-center pe-4" *ngIf="puedeEditar">
+                <div class="d-inline-flex gap-1" *ngIf="t.estatus !== 'cancelado'">
+                  <button type="button" class="pcx-action-btn pcx-action-edit" (click)="abrirModalEditarTurno(t)" title="Editar / Cerrar turno">
+                    <i class="bi bi-pencil-fill"></i>
+                  </button>
+                  <button type="button" class="pcx-action-btn pcx-action-delete" (click)="cancelarTurno(t)" title="Cancelar turno">
+                    <i class="bi bi-x-circle-fill"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="!cargandoHistorial && historial.length === 0">
+              <td [attr.colspan]="puedeEditar ? 9 : 8" class="text-center py-5 text-muted small">
+                No se encontraron turnos en el periodo seleccionado.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- TAB 3: RESUMEN PARA NÓMINA (IMPRIMIBLE / PDF)             -->
+  <!-- ========================================================= -->
+  <div *ngIf="tabActiva === 'nomina'">
+    <div class="pcx-card p-3 mb-4 hide-on-print">
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-3 fw-semibold" (click)="aplicarPeriodoRapido('semana')">Esta semana</button>
+        <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-3 fw-semibold" (click)="aplicarPeriodoRapido('semana_pasada')">Semana pasada</button>
+        <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-3 fw-semibold" (click)="aplicarPeriodoRapido('quincena')">Quincena actual</button>
+        <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-3 fw-semibold" (click)="aplicarPeriodoRapido('mes')">Mes actual</button>
+      </div>
+
+      <div class="row g-2 align-items-end">
+        <div class="col-12 col-sm-4 col-lg-3" *ngIf="sucursales.length > 0">
+          <label class="form-label small fw-semibold text-secondary mb-1">Sucursal</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filtrosNomina.idSucursal">
+            <option [ngValue]="0">Todas</option>
+            <option *ngFor="let s of sucursales" [ngValue]="s.id">{{ s.nombre }}</option>
+          </select>
+        </div>
+        <div class="col-6 col-sm-4 col-lg-2">
+          <label class="form-label small fw-semibold text-secondary mb-1">Desde</label>
+          <input type="date" class="form-control form-control-sm" [(ngModel)]="filtrosNomina.fecha_inicio">
+        </div>
+        <div class="col-6 col-sm-4 col-lg-2">
+          <label class="form-label small fw-semibold text-secondary mb-1">Hasta</label>
+          <input type="date" class="form-control form-control-sm" [(ngModel)]="filtrosNomina.fecha_fin">
+        </div>
+        <div class="col-12 col-lg-5 d-flex gap-2">
+          <button type="button" class="pcx-btn pcx-btn-primary btn-sm flex-grow-1 justify-content-center" (click)="cargarResumenNomina()" [disabled]="cargandoNomina">
+            <i class="bi bi-funnel-fill"></i> Generar Resumen
+          </button>
+          <button type="button" class="pcx-btn pcx-btn-outline btn-sm" (click)="imprimirResumen()" [disabled]="resumenNomina.length === 0">
+            <i class="bi bi-printer-fill"></i> Imprimir / PDF
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Encabezado visible solo en impresión -->
+    <div class="show-on-print-only mb-3">
+      <h4 class="fw-bold mb-1">Resumen de Asistencia y Horas Trabajadas</h4>
+      <p class="text-muted small mb-0">Periodo: {{ filtrosNomina.fecha_inicio }} al {{ filtrosNomina.fecha_fin }}</p>
+    </div>
+
+    <!-- KPIs Resumen -->
+    <div class="row g-3 mb-4 hide-on-print">
+      <div class="col-6 col-xl-3">
+        <div class="pcx-card p-3 h-100">
+          <div class="small text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Empleados</div>
+          <h3 class="fw-extrabold text-dark mb-0 mt-1">{{ totalesNomina.empleados }}</h3>
+        </div>
+      </div>
+      <div class="col-6 col-xl-3">
+        <div class="pcx-card p-3 h-100">
+          <div class="small text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Turnos Completados</div>
+          <h3 class="fw-extrabold text-primary mb-0 mt-1">{{ totalesNomina.turnos_completados }}</h3>
+          <div class="small text-warning-emphasis" *ngIf="totalesNomina.turnos_abiertos > 0">
+            {{ totalesNomina.turnos_abiertos }} abierto(s)
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-xl-3">
+        <div class="pcx-card p-3 h-100">
+          <div class="small text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Horas Netas Totales</div>
+          <h3 class="fw-extrabold text-success mb-0 mt-1">{{ totalesNomina.horas_formato }}</h3>
+        </div>
+      </div>
+      <div class="col-6 col-xl-3">
+        <div class="pcx-card p-3 h-100">
+          <div class="small text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Estimado Pago/Hora</div>
+          <h3 class="fw-extrabold text-dark mb-0 mt-1">{{ totalesNomina.estimado_pago | currency }}</h3>
+          <div class="small text-muted" style="font-size: 0.7rem;">Según tarifa en Usuarios</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla Resumen Nómina -->
+    <div class="pcx-card">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light text-uppercase small text-secondary">
+            <tr>
+              <th class="ps-4">Empleado</th>
+              <th>Rol</th>
+              <th class="text-center">Días</th>
+              <th class="text-center">Turnos</th>
+              <th class="text-center">Descanso</th>
+              <th class="text-end">Horas Netas</th>
+              <th class="text-end">Tarifa/h</th>
+              <th class="text-end pe-4">Estimado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of resumenNomina">
+              <td class="ps-4 fw-bold text-dark">{{ r.nombre }}</td>
+              <td class="small text-secondary">{{ r.rol }}</td>
+              <td class="text-center fw-semibold">{{ r.dias_trabajados }}</td>
+              <td class="text-center">
+                <span class="fw-semibold">{{ r.turnos_completados }}</span>
+                <span *ngIf="r.turnos_abiertos > 0" class="badge bg-warning-subtle text-warning-emphasis ms-1" style="font-size: 0.65rem;">
+                  +{{ r.turnos_abiertos }} abierto
+                </span>
+              </td>
+              <td class="text-center small text-muted">{{ r.minutos_descanso }} min</td>
+              <td class="text-end fw-bold text-success">{{ r.horas_formato }} <small class="text-muted fw-normal">({{ r.horas_decimal }}h)</small></td>
+              <td class="text-end small text-secondary">{{ r.pago_hora !== null ? (r.pago_hora | currency) : '—' }}</td>
+              <td class="text-end fw-bold text-dark pe-4">{{ r.estimado_pago !== null ? (r.estimado_pago | currency) : '—' }}</td>
+            </tr>
+            <tr *ngIf="resumenNomina.length > 0" class="table-light fw-bold">
+              <td colspan="5" class="ps-4 text-end text-uppercase small">Totales del Periodo:</td>
+              <td class="text-end text-success">{{ totalesNomina.horas_formato }}</td>
+              <td></td>
+              <td class="text-end pe-4">{{ totalesNomina.estimado_pago | currency }}</td>
+            </tr>
+            <tr *ngIf="!cargandoNomina && resumenNomina.length === 0">
+              <td colspan="8" class="text-center py-5 text-muted small">
+                No hay registros de asistencia en el periodo seleccionado.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Editar / Cerrar Turno -->
+<div class="modal fade" id="editarTurnoModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header pcx-modal-header">
+        <h5 class="modal-title"><i class="bi bi-pencil-square"></i> Corregir / Cerrar Turno</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4 bg-light" *ngIf="turnoEditando">
+        <div class="bg-white p-3 rounded-3 border mb-3 small">
+          <strong>Empleado:</strong> {{ turnoEditando.user?.name || 'Usuario' }}
+        </div>
+        <div class="bg-white p-3 rounded-3 border">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-secondary mb-1">Fecha y Hora de Entrada *</label>
+            <input type="datetime-local" class="form-control form-control-sm" [(ngModel)]="editForm.hora_entrada">
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-secondary mb-1">Fecha y Hora de Salida (dejar vacío para mantener abierto)</label>
+            <input type="datetime-local" class="form-control form-control-sm" [(ngModel)]="editForm.hora_salida">
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-secondary mb-1">Minutos de Descanso</label>
+            <input type="number" class="form-control form-control-sm" [(ngModel)]="editForm.minutos_descanso" min="0" max="720">
+          </div>
+          <div class="mb-0">
+            <label class="form-label small fw-semibold text-secondary mb-1">Notas / Motivo del ajuste</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="editForm.notas" placeholder="Ej. Olvidó checar salida">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="pcx-btn pcx-btn-outline" data-bs-dismiss="modal" [disabled]="guardandoEdicion">Cancelar</button>
+        <button type="button" class="pcx-btn pcx-btn-primary" (click)="guardarEdicionTurno()" [disabled]="guardandoEdicion || !editForm.hora_entrada">
+          <span *ngIf="guardandoEdicion" class="spinner-border spinner-border-sm"></span>
+          Guardar Ajuste
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

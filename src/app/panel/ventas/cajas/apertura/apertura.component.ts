@@ -19,6 +19,7 @@ export class AperturaComponent implements OnInit {
   cajas: any = null;
   efectivoCaja = 0;
   cargando: boolean = true;
+  esVentanaIndependiente: boolean = false;
 
   constructor(
     private cajaService: CajasService,
@@ -29,6 +30,13 @@ export class AperturaComponent implements OnInit {
 
   ngOnInit(): void {
     if (isPlatformBrowser(this.platformId)) {
+      const esPopup = Boolean(window.opener && !window.opener.closed);
+      const esQuery = new URLSearchParams(window.location.search || '').get('ventana') === '1';
+      const esFlag = sessionStorage.getItem('pcx_pos_ventana_independiente') === '1';
+      this.esVentanaIndependiente = esPopup || esQuery || esFlag;
+      if (this.esVentanaIndependiente) {
+        sessionStorage.setItem('pcx_pos_ventana_independiente', '1');
+      }
       this.cargando = true;
       const idSucursal = parseInt(localStorage.getItem('idSucursal') || '0');
       if (!idSucursal) {
@@ -227,6 +235,15 @@ export class AperturaComponent implements OnInit {
     if (modalElement) {
       const modal = bootstrap.Modal.getInstance(modalElement);
       modal?.hide();
+    }
+    if (this.esVentanaIndependiente && isPlatformBrowser(this.platformId)) {
+      const electronAPI = (window as any).electronAPI;
+      if (electronAPI?.closePosWindow) {
+        electronAPI.closePosWindow().catch(() => window.close());
+        return;
+      }
+      window.close();
+      return;
     }
     this.router.navigate(['/panel/dashboard']);
   }

@@ -7,6 +7,8 @@ import { ConfiguracionSistema, ConfiguracionSistemaService } from '../../service
 import { AcercaDeBackendInfo, AcercaDeDesktopInfo, RespaldoInfo, RespaldosService } from '../../services/respaldos.service';
 import { LocalPrinterConfig, LocalPrinterDevice, PrintService } from '../../services/print.service';
 import { CATALOGOS_SAT_DEFAULT, FacturacionService } from '../../services/facturacion.service';
+import { AsistenciaService, PantallaConectada } from '../../services/asistencia.service';
+import { BloqueoPantallaService } from '../../services/bloqueo-pantalla.service';
 
 @Component({
   selector: 'app-configuracion-sistema',
@@ -58,6 +60,13 @@ export class ConfiguracionSistemaComponent implements OnInit {
     cajonPin: 2
   };
 
+  // Pantalla local donde se abre Punto de Venta (para Admin/Supervisor)
+  pantallasPos: PantallaConectada[] = [];
+  pantallaPosSeleccionadaId: string = '';
+  detectandoPantallasPos: boolean = false;
+  soportaPantallasPos: boolean = false;
+  minutosBloqueoInactividad: number = 0;
+
   logoTipo: 'ninguno' | 'servidor' | 'url' = 'ninguno';
   logoUrlInput: string = '';
   archivoLogoSeleccionado: File | null = null;
@@ -71,6 +80,8 @@ export class ConfiguracionSistemaComponent implements OnInit {
     private respaldosService: RespaldosService,
     private printService: PrintService,
     private facturacionService: FacturacionService,
+    private asistenciaService: AsistenciaService,
+    private bloqueoService: BloqueoPantallaService,
     private router: Router,
     private route: ActivatedRoute,
     @Inject(PLATFORM_ID) private platformId: Object
@@ -107,6 +118,16 @@ export class ConfiguracionSistemaComponent implements OnInit {
       if (this.esElectron) {
         this.cargarImpresorasLocales();
       }
+      this.soportaPantallasPos = this.asistenciaService.soportaDeteccionPantallas();
+      this.minutosBloqueoInactividad = this.bloqueoService.getMinutosInactividad();
+      const pantallaPosGuardada = this.asistenciaService.getPantallaPosGuardada();
+      if (pantallaPosGuardada) {
+        this.pantallaPosSeleccionadaId = pantallaPosGuardada.id;
+        this.pantallasPos = [pantallaPosGuardada];
+      }
+      if (this.esElectron) {
+        this.detectarPantallasPos(true);
+      }
       this.route.queryParamMap.subscribe((params) => {
         const tab = params.get('tab');
         if (tab === 'acerca' || tab === 'respaldos' || tab === 'general' || tab === 'facturacion') {
@@ -114,6 +135,53 @@ export class ConfiguracionSistemaComponent implements OnInit {
         }
       });
     }
+  }
+
+  async detectarPantallasPos(silencioso: boolean = false): Promise<void> {
+    if (this.detectandoPantallasPos) return;
+    this.detectandoPantallasPos = true;
+    const res = await this.asistenciaService.detectarPantallas();
+    this.detectandoPantallasPos = false;
+
+    if (res.ok) {
+      this.pantallasPos = res.pantallas;
+      const guardada = this.asistenciaService.getPantallaPosGuardada();
+      if (guardada && !this.pantallasPos.some((p) => p.id === guardada.id)) {
+        this.pantallaPosSeleccionadaId = '';
+        this.asistenciaService.setPantallaPosGuardada(null);
+      } else if (guardada) {
+        const match = this.pantallasPos.find((p) => p.id === guardada.id);
+        if (match) {
+          this.asistenciaService.setPantallaPosGuardada(match);
+        }
+      }
+
+      if (!silencioso) {
+        Swal.fire({
+          toast: true,
+          position: 'top-end',
+          icon: 'success',
+          title: `${res.pantallas.length} pantalla(s) detectada(s)`,
+          showConfirmButton: false,
+          timer: 1800
+        });
+      }
+    } else if (!silencioso) {
+      Swal.fire('Detección de pantallas', res.message || 'No se pudieron detectar pantallas adicionales.', 'info');
+    }
+  }
+
+  onCambioPantallaPos(): void {
+    if (!this.pantallaPosSeleccionadaId) {
+      this.asistenciaService.setPantallaPosGuardada(null);
+      return;
+    }
+    const sel = this.pantallasPos.find((p) => p.id === this.pantallaPosSeleccionadaId) || null;
+    this.asistenciaService.setPantallaPosGuardada(sel);
+  }
+
+  onCambioBloqueoInactividad(): void {
+    this.bloqueoService.setMinutosInactividad(this.minutosBloqueoInactividad);
   }
 
   cargarImpresorasLocales(): void {

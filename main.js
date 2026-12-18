@@ -6,7 +6,8 @@ const {
   Menu,
   dialog,
   nativeImage,
-  globalShortcut
+  globalShortcut,
+  screen
 } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -18,6 +19,8 @@ const licenseManager = require('./electron/license-manager');
 const runtime = new RuntimeManager();
 
 let mainWindow = null;
+let kioscoWindow = null;
+let posWindow = null;
 let splashWindow = null;
 let setupWindow = null;
 let licenseWindow = null;
@@ -216,6 +219,31 @@ function createMainWindow() {
       slashes: true
     })
   );
+
+  // Ventana Kiosco dedicada para el Checador de Personal
+  mainWindow.webContents.setWindowOpenHandler(({ frameName }) => {
+    if (frameName === 'pcx_checador_kiosco') {
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          width: 1280,
+          height: 800,
+          fullscreen: true,
+          kiosk: true,
+          center: true,
+          autoHideMenuBar: true,
+          icon: getAppIcon(),
+          title: 'Checador de Personal — POSComandex',
+          webPreferences: {
+            nodeIntegration: false,
+            contextIsolation: true,
+            preload: path.join(__dirname, 'preload.js')
+          }
+        }
+      };
+    }
+    return { action: 'allow' };
+  });
 
   // En Modo Servidor o Cliente Web con "minimizar a bandeja", oculta la ventana en vez de tirar la red local
   mainWindow.on('close', (event) => {
@@ -775,6 +803,183 @@ Write-Output "OK"
     );
   });
 }
+
+ipcMain.handle('get-displays', () => {
+  try {
+    const primary = screen.getPrimaryDisplay();
+    const displays = screen.getAllDisplays();
+    return displays.map((d, idx) => ({
+      id: String(d.id),
+      label: d.label && String(d.label).trim()
+        ? `${String(d.label).trim()} (${d.bounds.width}×${d.bounds.height})`
+        : `Monitor ${idx + 1} (${d.bounds.width}×${d.bounds.height})`,
+      isPrimary: d.id === primary.id,
+      x: d.bounds.x,
+      y: d.bounds.y,
+      width: d.bounds.width,
+      height: d.bounds.height
+    }));
+  } catch (err) {
+    console.error('[Electron main] get-displays error:', err);
+    return [];
+  }
+});
+
+ipcMain.handle('open-kiosco-window', (_event, options = {}) => {
+  try {
+    const displays = screen.getAllDisplays();
+    const primary = screen.getPrimaryDisplay();
+    const requestedId = options && options.displayId ? String(options.displayId) : '';
+    const targetDisplay = displays.find((d) => String(d.id) === requestedId) || primary;
+    const bounds = targetDisplay.bounds;
+
+    const targetUrl = (options && options.url && /^https?:\/\//i.test(String(options.url)))
+      ? String(options.url)
+      : url.format({
+          pathname: path.join(__dirname, 'dist', 'sis_restaurante', 'index.html'),
+          protocol: 'file:',
+          slashes: true,
+          query: { kiosco: '1' }
+        });
+
+    if (kioscoWindow && !kioscoWindow.isDestroyed()) {
+      try {
+        kioscoWindow.setKiosk(false);
+        kioscoWindow.setFullScreen(false);
+        kioscoWindow.setBounds({
+          x: bounds.x,
+          y: bounds.y,
+          width: bounds.width,
+          height: bounds.height
+        });
+        kioscoWindow.setFullScreen(true);
+        kioscoWindow.setKiosk(true);
+      } catch (e) {
+        console.warn('[Electron main] move kioscoWindow warning:', e.message);
+      }
+      kioscoWindow.show();
+      kioscoWindow.focus();
+      return { ok: true };
+    }
+
+    kioscoWindow = new BrowserWindow({
+      x: bounds.x,
+      y: bounds.y,
+      width: bounds.width,
+      height: bounds.height,
+      fullscreen: true,
+      kiosk: true,
+      autoHideMenuBar: true,
+      icon: getAppIcon(),
+      title: 'Checador de Personal — POSComandex',
+      webPreferences: {
+        nodeIntegration: false,
+        contextIsolation: true,
+        preload: path.join(__dirname, 'preload.js')
+      }
+    });
+
+    kioscoWindow.loadURL(targetUrl);
+    kioscoWindow.on('closed', () => {
+      kioscoWindow = null;
+    });
+
+    return { ok: true };
+  } catch (err) {
+    console.error('[Electron main] open-kiosco-window error:', err);
+    return { ok: false, message: err.message || 'No se pudo abrir la ventana del Checador.' };
+  }
+});
+
+ipcMain.handle('close-kiosco-window', () => {
+  try {
+    if (kioscoWindow && !kioscoWindow.isDestroyed()) {
+      kioscoWindow.setKiosk(false);
+      kioscoWindow.setFullScreen(false);
+      kioscoWindow.close();
+      kioscoWindow = null;
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, message: err.message || 'Error al cerrar Checador.' };
+  }
+});
+
+ipcMain.handle('open-pos-window', (_event, options = {}) => {
+  try {
+    const displays = screen.getAllDisplays();
+    const primary = screen.getPrimaryDisplay();
+    const requestedId = options && options.displayId ? String(options.displayId) : '';
+    const targetDisplay = displays.find((d) => String(d.id) === requestedId) || primary;
+    const bounds = targetDisplay.bounds;
+
+    const targetUrl = (options && options.url && /^https?:\/\//i.test(String(options.url)))
+      ? String(options.url)
+      : url.format({
+          pathname: path.join(__dirname, 'dist', 'sis_restaurante', 'index.html'),
+          protocol: 'file:',
+          slashes: true,
+          query: { pos: '1' }
+        });
+
+    if (posWindow && !posWindow.isDestroyed()) {
+      try {
+        posWindow.setFullScreen(false);
+        posWindow.setBounds({
+          x: bounds.x,
+          y: bounds.y,
+          width: bounds.width,
+          height: bounds.height
+        });
+        posWindow.setFullScreen(true);
+      } catch (e) {
+        console.warn('[Electron main] move posWindow warning:', e.message);
+      }
+      posWindow.show();
+      posWindow.focus();
+      return { ok: true };
+    }
+
+    posWindow = new BrowserWindow({
+      x: bounds.x,
+      y: bounds.y,
+      width: bounds.width,
+      height: bounds.height,
+      fullscreen: true,
+      autoHideMenuBar: true,
+      icon: getAppIcon(),
+      title: 'Punto de Venta — POSComandex',
+      webPreferences: {
+        nodeIntegration: false,
+        contextIsolation: true,
+        preload: path.join(__dirname, 'preload.js')
+      }
+    });
+
+    posWindow.loadURL(targetUrl);
+    posWindow.on('closed', () => {
+      posWindow = null;
+    });
+
+    return { ok: true };
+  } catch (err) {
+    console.error('[Electron main] open-pos-window error:', err);
+    return { ok: false, message: err.message || 'No se pudo abrir la ventana de Punto de Venta.' };
+  }
+});
+
+ipcMain.handle('close-pos-window', () => {
+  try {
+    if (posWindow && !posWindow.isDestroyed()) {
+      posWindow.setFullScreen(false);
+      posWindow.close();
+      posWindow = null;
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, message: err.message || 'Error al cerrar Punto de Venta.' };
+  }
+});
 
 ipcMain.handle('get-printers', async () => {
   const printers = await getInstalledPrintersSafe();

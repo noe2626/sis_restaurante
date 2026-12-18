@@ -20,6 +20,7 @@ const SECTION_EXTRA_PERMS: Record<string, string[]> = {
   inventarios: ['inventarios', 'mermas', 'fabricaciones'],
   compras: ['compras', 'gastos', 'proveedores'],
   'admin-operacion': ['promociones', 'precios-cliente', 'sesiones-caja', 'mesas', 'secciones-preparacion'],
+  asistencia: ['asistencia'],
   configuracion: ['configuracion', 'sucursales', 'cajas', 'canales-venta']
 };
 

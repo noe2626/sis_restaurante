@@ -165,6 +165,52 @@
                 La selección directa de impresora térmica y la apertura automática de caja registradora física están disponibles al usar la aplicación de escritorio (<code>.exe</code>). En navegador web se utiliza el diálogo de impresión del sistema.
               </div>
 
+              <!-- Pantalla donde abrir Punto de Venta en ventana nueva (Admin / Supervisor) -->
+              <div *ngIf="soportaPantallasPos" class="p-3 rounded-3 bg-light border mt-3">
+                <div class="d-flex justify-content-between align-items-center mb-1 gap-2">
+                  <label class="form-label small fw-bold text-dark mb-0">
+                    <i class="bi bi-display text-primary me-1"></i>Pantalla para abrir Punto de Venta en este Equipo
+                  </label>
+                  <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold"
+                          (click)="detectarPantallasPos(false)" [disabled]="detectandoPantallasPos">
+                    <i class="bi bi-arrow-clockwise me-1"></i>{{ detectandoPantallasPos ? 'Detectando...' : 'Detectar pantallas' }}
+                  </button>
+                </div>
+                <select class="form-select form-select-sm"
+                        [(ngModel)]="pantallaPosSeleccionadaId"
+                        [ngModelOptions]="{standalone: true}"
+                        (ngModelChange)="onCambioPantallaPos()">
+                  <option value="">Automática (pantalla actual)</option>
+                  <option *ngFor="let p of pantallasPos" [value]="p.id">
+                    {{ p.label }}{{ p.isPrimary ? ' — Principal' : '' }}
+                  </option>
+                </select>
+                <div class="form-text mt-1">
+                  Cuando un Administrador o Supervisor abre Punto de Venta, se abrirá en una ventana nueva en el monitor elegido (configuración local de esta PC).
+                </div>
+              </div>
+
+              <!-- Bloqueo automático de pantalla por inactividad (Admin / Supervisor en este equipo) -->
+              <div class="p-3 rounded-3 bg-light border mt-3">
+                <label class="form-label small fw-bold text-dark mb-1">
+                  <i class="bi bi-shield-lock-fill text-primary me-1"></i>Bloqueo automático de pantalla por inactividad (este equipo)
+                </label>
+                <select class="form-select form-select-sm"
+                        [(ngModel)]="minutosBloqueoInactividad"
+                        [ngModelOptions]="{standalone: true}"
+                        (ngModelChange)="onCambioBloqueoInactividad()"
+                        style="max-width: 280px;">
+                  <option [ngValue]="0">Desactivado (solo bloqueo manual o Alt + L)</option>
+                  <option [ngValue]="5">Después de 5 minutos sin actividad</option>
+                  <option [ngValue]="10">Después de 10 minutos sin actividad</option>
+                  <option [ngValue]="15">Después de 15 minutos sin actividad</option>
+                  <option [ngValue]="30">Después de 30 minutos sin actividad</option>
+                </select>
+                <div class="form-text mt-1">
+                  Aplica únicamente a sesiones de <strong>Administrador</strong> y <strong>Supervisor</strong>. También puedes bloquear al instante con el botón <strong>Bloquear</strong> o <code>Alt + L</code> y desbloquear con tu contraseña o PIN.
+                </div>
+              </div>
+
               <div *ngIf="esElectron" class="p-3 rounded-3 bg-light border">
                 <div class="row g-3 align-items-end">
                   <div class="col-12 col-md-7">

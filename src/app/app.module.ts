@@ -57,7 +57,10 @@ import { ConfiguracionSistemaComponent } from './panel/configuracion-sistema/con
 import { ComanderoComponent } from './panel/comandas/comandero/comandero.component';
 import { CocinaComponent } from './panel/comandas/cocina/cocina.component';
 import { FacturacionComponent } from './panel/facturacion/facturacion.component';
+import { AsistenciaComponent } from './panel/asistencia/asistencia.component';
 import { ManualAyudaComponent } from './shared/manual-ayuda/manual-ayuda.component';
+import { BloqueoPantallaComponent } from './shared/bloqueo-pantalla/bloqueo-pantalla.component';
+import { ChecadorKioscoComponent } from './checador/checador-kiosco.component';
 import { A11yModule } from "@angular/cdk/a11y";
 
 @NgModule({
@@ -109,7 +112,10 @@ import { A11yModule } from "@angular/cdk/a11y";
     ComanderoComponent,
     CocinaComponent,
     FacturacionComponent,
+    AsistenciaComponent,
     ManualAyudaComponent,
+    BloqueoPantallaComponent,
+    ChecadorKioscoComponent,
   ],
   imports: [
     BrowserModule,

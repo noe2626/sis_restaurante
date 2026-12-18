@@ -33,6 +33,8 @@ import { ConfiguracionSistemaComponent } from './panel/configuracion-sistema/con
 import { ComanderoComponent } from './panel/comandas/comandero/comandero.component';
 import { CocinaComponent } from './panel/comandas/cocina/cocina.component';
 import { FacturacionComponent } from './panel/facturacion/facturacion.component';
+import { AsistenciaComponent } from './panel/asistencia/asistencia.component';
+import { ChecadorKioscoComponent } from './checador/checador-kiosco.component';
 
 // Guards
 import { authGuard } from './guards/auth.guard';
@@ -43,6 +45,7 @@ import { roleGuard } from './guards/role.guard';
 const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: 'login', component: LoginComponent, canActivate: [loginGuard] },
+  { path: 'checador', component: ChecadorKioscoComponent },
   {
     path: 'panel',
     component: InicioComponent,
@@ -75,6 +78,7 @@ const routes: Routes = [
       { path: 'sesiones-caja', component: SesionesCajaComponent, canActivate: [roleGuard], data: { roles: [1, 2], permiso: 'sesiones-caja' } },
       { path: 'mesas', component: MesasComponent, canActivate: [roleGuard], data: { roles: [1, 2], permiso: 'mesas' } },
       { path: 'secciones-preparacion', component: SeccionesPreparacionComponent, canActivate: [roleGuard], data: { roles: [1, 2], permiso: 'secciones-preparacion' } },
+      { path: 'asistencia', component: AsistenciaComponent, canActivate: [roleGuard], data: { roles: [1, 2, 7], permiso: 'asistencia' } },
       { path: 'reservaciones', component: ReservacionesComponent, canActivate: [roleGuard], data: { roles: [1, 2, 3], permiso: 'reservaciones' } },
       { path: 'comandero', component: ComanderoComponent, canActivate: [roleGuard], data: { roles: [1, 2, 3, 5], permiso: 'comandero', fullScreen: true } },
       { path: 'preparacion', component: CocinaComponent, canActivate: [roleGuard], data: { roles: [1, 2, 3, 4], permiso: 'preparacion', fullScreen: true } },

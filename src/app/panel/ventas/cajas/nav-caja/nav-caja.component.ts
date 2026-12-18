@@ -5,9 +5,12 @@ import CryptoJS from 'crypto-js';
 import { environment } from '../../../../../environments/environment';
 import Swal from 'sweetalert2';
 import { Router } from '@angular/router';
+import { Observable } from 'rxjs';
 import { AuthService } from '../../../../services/auth.service';
 import { PermisosService } from '../../../../services/permisos.service';
 import { ManualAyudaService } from '../../../../services/manual-ayuda.service';
+import { AsistenciaService, TerminalKioscoInfo } from '../../../../services/asistencia.service';
+import { BloqueoPantallaService } from '../../../../services/bloqueo-pantalla.service';
 import { LocalPrinterConfig, LocalPrinterDevice, PrintService } from '../../../../services/print.service';
 declare var bootstrap: any;
 
@@ -49,6 +52,7 @@ export class NavCajaComponent {
 
   // Configuración local de impresora y cajón físico (solo Electron Windows)
   esElectron: boolean = false;
+  esVentanaIndependiente: boolean = false;
   impresorasLocales: LocalPrinterDevice[] = [];
   cargandoImpresoras: boolean = false;
   probandoCajon: boolean = false;
@@ -58,17 +62,31 @@ export class NavCajaComponent {
     cajonPin: 2
   };
 
+  terminalChecador$: Observable<TerminalKioscoInfo | null>;
+
   constructor(
     private service: CajasService,
     private router: Router,
     private authService: AuthService,
     private permisosService: PermisosService,
     private manualAyudaService: ManualAyudaService,
+    private asistenciaService: AsistenciaService,
+    private bloqueoService: BloqueoPantallaService,
     private printService: PrintService,
     @Inject(PLATFORM_ID) private platformId: Object
   ){
     this.esElectron = this.printService.isElectronDesktop();
     this.configImpresoraLocal = this.printService.getLocalPrinterConfig();
+    this.terminalChecador$ = this.asistenciaService.terminalAutorizada$;
+    if (isPlatformBrowser(this.platformId)) {
+      const esPopup = Boolean(window.opener && !window.opener.closed);
+      const esQuery = new URLSearchParams(window.location.search || '').get('ventana') === '1';
+      const esFlag = sessionStorage.getItem('pcx_pos_ventana_independiente') === '1';
+      this.esVentanaIndependiente = esPopup || esQuery || esFlag;
+      if (this.esVentanaIndependiente) {
+        sessionStorage.setItem('pcx_pos_ventana_independiente', '1');
+      }
+    }
   }
 
   abrirModalImpresoraLocal(): void {
@@ -125,8 +143,35 @@ export class NavCajaComponent {
     this.manualAyudaService.abrirManualContextual('pos');
   }
 
+  abrirChecadorKiosco(): void {
+    this.asistenciaService.abrirVentanaKiosco();
+  }
+
+  get puedeBloquearPantalla(): boolean {
+    return this.bloqueoService.puedeBloquear();
+  }
+
+  bloquearPantalla(): void {
+    this.bloqueoService.bloquear();
+  }
+
   get homeRoute(): string | null {
     return this.permisosService.getHomeRouteFromFullscreen('pos');
+  }
+
+  volverOCerrarVentana(): void {
+    if (this.esVentanaIndependiente && isPlatformBrowser(this.platformId)) {
+      const electronAPI = (window as any).electronAPI;
+      if (electronAPI?.closePosWindow) {
+        electronAPI.closePosWindow().catch(() => window.close());
+        return;
+      }
+      window.close();
+      return;
+    }
+    if (this.homeRoute) {
+      this.router.navigate([this.homeRoute]);
+    }
   }
 
   depositarAlert(){
@@ -456,6 +501,15 @@ export class NavCajaComponent {
             text: `La sesión de caja ha sido cerrada con un total físico de $${this.totalFisico.toFixed(2)}.`,
             confirmButtonText: 'Entendido'
           }).then(() => {
+            if (this.esVentanaIndependiente && isPlatformBrowser(this.platformId)) {
+              const electronAPI = (window as any).electronAPI;
+              if (electronAPI?.closePosWindow) {
+                electronAPI.closePosWindow().catch(() => window.close());
+                return;
+              }
+              window.close();
+              return;
+            }
             const destino = this.homeRoute;
             if (destino) {
               this.router.navigate([destino]);
@@ -520,6 +574,7 @@ export class NavCajaComponent {
   }
 
   logout(): void {
+    this.bloqueoService.limpiarBloqueo();
     this.authService.logout().subscribe({
       next: () => {
         this.clearSessionAndRedirect();

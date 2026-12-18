@@ -35,6 +35,7 @@ export class UsuariosComponent implements OnInit {
   userForm: FormGroup;
   isEditMode: boolean = false;
   selectedUserId: number | null = null;
+  usuarioTienePin: boolean = false;
   selectedSucursales: number[] = [];
   selectedPermisos: string[] = [];
   readonly permisosCatalogo: PermisoGrupo[] = PERMISOS_CATALOGO;
@@ -57,6 +58,8 @@ export class UsuariosComponent implements OnInit {
       name: ['', [Validators.required, Validators.maxLength(255)]],
       user: ['', [Validators.required, Validators.maxLength(255)]],
       password: [''],
+      pin_checador: ['', [Validators.pattern(/^(\d{4,6})?$/)]],
+      pago_hora: [null, [Validators.min(0)]],
       idTipo: [null, Validators.required],
       idSeccion: [1],
       estatus: [1, Validators.required]
@@ -130,12 +133,15 @@ export class UsuariosComponent implements OnInit {
   abrirModalNuevo(): void {
     this.isEditMode = false;
     this.selectedUserId = null;
+    this.usuarioTienePin = false;
     this.selectedSucursales = [];
     this.selectedPermisos = [];
     this.userForm.reset({
       name: '',
       user: '',
       password: '',
+      pin_checador: '',
+      pago_hora: null,
       idTipo: null,
       idSeccion: 1,
       estatus: 1
@@ -152,6 +158,7 @@ export class UsuariosComponent implements OnInit {
   abrirModalEditar(usuario: any): void {
     this.isEditMode = true;
     this.selectedUserId = usuario.id;
+    this.usuarioTienePin = !!usuario.tiene_pin;
     this.selectedSucursales = usuario.sucursales.map((s: any) => s.id);
     this.selectedPermisos = Array.isArray(usuario.permisos) ? [...usuario.permisos] : [];
     
@@ -161,6 +168,8 @@ export class UsuariosComponent implements OnInit {
       idTipo: usuario.idTipo,
       idSeccion: Number(usuario.idTipo) === 6 ? (usuario.idSeccion || null) : (usuario.idSeccion || 1),
       password: '', // Vacío por defecto al editar
+      pin_checador: '',
+      pago_hora: usuario.pago_hora ?? null,
       estatus: usuario.estatus
     });
 

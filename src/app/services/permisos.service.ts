@@ -87,7 +87,8 @@ export const PERMISOS_CATALOGO: PermisoGrupo[] = [
       { key: 'precios-cliente', label: 'Precios Especiales', route: '/panel/precios-cliente', icon: 'bi-person-badge', iconColor: '#d97706', defaultRoles: [1, 2] },
       { key: 'sesiones-caja', label: 'Sesiones de Caja', route: '/panel/sesiones-caja', icon: 'bi-clock-history', iconColor: '#2563eb', defaultRoles: [1, 2] },
       { key: 'mesas', label: 'Mesas', route: '/panel/mesas', icon: 'bi-grid-3x3-gap', iconColor: '#16a34a', defaultRoles: [1, 2] },
-      { key: 'secciones-preparacion', label: 'Secciones de Preparación', route: '/panel/secciones-preparacion', icon: 'bi-grid-1x2', iconColor: '#ea580c', defaultRoles: [1, 2] }
+      { key: 'secciones-preparacion', label: 'Secciones de Preparación', route: '/panel/secciones-preparacion', icon: 'bi-grid-1x2', iconColor: '#ea580c', defaultRoles: [1, 2] },
+      { key: 'asistencia', label: 'Control de Asistencia', route: '/panel/asistencia', icon: 'bi-clock-fill', iconColor: '#0284c7', defaultRoles: [1, 2, 7] }
     ]
   },
   {

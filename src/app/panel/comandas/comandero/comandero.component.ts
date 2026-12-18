@@ -1,13 +1,15 @@
 import { Component, Inject, OnDestroy, OnInit, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
-import { interval, Subscription } from 'rxjs';
+import { interval, Observable, Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
 import CryptoJS from 'crypto-js';
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../services/auth.service';
 import { PermisosService } from '../../../services/permisos.service';
 import { ManualAyudaService } from '../../../services/manual-ayuda.service';
+import { AsistenciaService, TerminalKioscoInfo } from '../../../services/asistencia.service';
+import { BloqueoPantallaService } from '../../../services/bloqueo-pantalla.service';
 import { ComandasService } from '../../../services/comandas.service';
 import { PosCacheService } from '../../../services/pos-cache.service';
 import { ProductosService } from '../../../services/productos.service';
@@ -135,6 +137,8 @@ export class ComanderoComponent implements OnInit, OnDestroy {
   private pollSub: Subscription | null = null;
   private tableroEnVuelo: boolean = false;
 
+  terminalChecador$: Observable<TerminalKioscoInfo | null>;
+
   constructor(
     private comandasService: ComandasService,
     private posCache: PosCacheService,
@@ -144,12 +148,32 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     private authService: AuthService,
     private permisosService: PermisosService,
     private manualAyudaService: ManualAyudaService,
+    private asistenciaService: AsistenciaService,
+    private bloqueoService: BloqueoPantallaService,
     private router: Router,
     @Inject(PLATFORM_ID) private platformId: Object
-  ) {}
+  ) {
+    this.terminalChecador$ = this.asistenciaService.terminalAutorizada$;
+  }
 
   abrirAyuda(): void {
     this.manualAyudaService.abrirManualContextual('comandero');
+  }
+
+  abrirChecadorKiosco(): void {
+    this.asistenciaService.abrirVentanaKiosco();
+  }
+
+  abrirPuntoDeVenta(): void {
+    this.asistenciaService.abrirPuntoDeVenta();
+  }
+
+  get puedeBloquearPantalla(): boolean {
+    return this.roleId === 1 || this.roleId === 2;
+  }
+
+  bloquearPantalla(): void {
+    this.bloqueoService.bloquear();
   }
 
   get homeRoute(): string | null {
@@ -194,6 +218,7 @@ export class ComanderoComponent implements OnInit, OnDestroy {
   }
 
   logout(): void {
+    this.bloqueoService.limpiarBloqueo();
     this.authService.logout().subscribe({
       next: () => this.clearSessionAndRedirect(),
       error: () => this.clearSessionAndRedirect()

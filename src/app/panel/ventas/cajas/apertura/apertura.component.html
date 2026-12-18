@@ -41,7 +41,8 @@
             </div>
             <div class="modal-footer d-flex justify-content-end gap-2">
                 <button type="button" class="pcx-btn pcx-btn-outline" (click)="irAlDash()">
-                    <i class="bi bi-house"></i> Panel de Inicio
+                    <i class="bi" [ngClass]="esVentanaIndependiente ? 'bi-x-lg' : 'bi-house'"></i>
+                    {{ esVentanaIndependiente ? 'Cerrar Ventana' : 'Panel de Inicio' }}
                 </button>
                 <button type="button" class="pcx-btn pcx-btn-primary px-4" (click)="abrirCaja()">
                     <i class="bi bi-check2-circle"></i> Abrir Caja

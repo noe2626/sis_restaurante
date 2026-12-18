@@ -706,6 +706,53 @@ export const MANUAL_SECTIONS: ManualSection[] = [
     keywords: ['promociones', 'precios especiales', 'mesas', 'secciones', 'cocina', 'barra', 'sesiones de caja', 'forzar cierre']
   },
   {
+    id: 'asistencia',
+    category: 'Administración',
+    categoryIcon: 'bi-sliders2',
+    title: 'Control de Asistencia y Turnos',
+    icon: 'bi-clock-fill',
+    iconColor: '#0284c7',
+    route: '/panel/asistencia',
+    routePrefixes: ['/panel/asistencia'],
+    permisoKey: 'asistencia',
+    summary: 'Registra entradas, descansos y salidas únicamente desde computadoras físicamente autorizadas en el restaurante (con PIN por empleado) y genera resúmenes semanales/quincenales para nómina.',
+    steps: [
+      {
+        title: '1. Autoriza la PC del restaurante (una sola vez)',
+        detail: 'Entra a Admin → Control de Asistencia desde la computadora de Caja o Recepción y pulsa "Autorizar este equipo como Checador". Así evitas que empleados chequen desde su casa en versión web.'
+      },
+      {
+        title: '2. Checador de Personal con PIN (incluso desde el Login)',
+        detail: 'Solo en los equipos autorizados aparecerá el botón "Checador de Personal" en la pantalla de Login y en la barra superior (POS, Comandero y Preparación). Cada empleado selecciona su nombre, ingresa su PIN (4–6 dígitos) o contraseña y marca Entrada, Descanso, Regreso o Salida.'
+      },
+      {
+        title: '3. Revocación instantánea de equipos',
+        detail: 'Si cambias de computadora o ya no quieres que un equipo funcione como checador, revócalo en 1 clic desde la lista de Terminales activas.'
+      },
+      {
+        title: '4. Historial, correcciones y Resumen para Nómina',
+        detail: 'En Historial revisa o corrige turnos olvidados (con auditoría de quién editó). En Resumen Nómina filtra por semana, quincena o mes para ver horas netas trabajadas y estimado por hora listo para imprimir o guardar en PDF.'
+      }
+    ],
+    tips: [
+      {
+        type: 'tip',
+        text: 'Configura opcionalmente un PIN de 4 a 6 dígitos y una tarifa por hora en Config. → Usuarios para agilizar las checadas y calcular estimados de pago.'
+      },
+      {
+        type: 'info',
+        text: 'El rol Contador también tiene acceso a Control de Asistencia y Resumen de Nómina de sus sucursales.'
+      }
+    ],
+    faqs: [
+      {
+        question: '¿Qué pasa si un empleado olvida marcar su salida?',
+        answer: 'Un Administrador o Supervisor puede entrar a Historial, tocar el botón de editar en el turno abierto y capturar la hora real de salida con el motivo del ajuste.'
+      }
+    ],
+    keywords: ['asistencia', 'turnos', 'horas', 'checador', 'entrada', 'salida', 'descanso', 'pin', 'nomina', 'personal', 'login']
+  },
+  {
     id: 'usuarios',
     category: 'Configuración',
     categoryIcon: 'bi-gear-fill',

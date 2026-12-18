@@ -2,13 +2,13 @@
      style="background: linear-gradient(90deg, #071429 0%, #0B1E3D 55%, #10284F 100%); min-height: 60px; box-shadow: 0 3px 14px rgba(7, 20, 41, 0.25); z-index: 1030;">
     <div class="container-fluid px-0 position-relative" style="z-index: 2;">
         <div class="d-flex align-items-center gap-2">
-            <button *ngIf="homeRoute"
+            <button *ngIf="homeRoute || esVentanaIndependiente"
                     class="btn btn-sm d-inline-flex align-items-center justify-content-center"
                     type="button"
-                    [routerLink]="homeRoute"
-                    title="Volver al Panel Principal"
+                    (click)="volverOCerrarVentana()"
+                    [title]="esVentanaIndependiente ? 'Cerrar ventana de Punto de Venta' : 'Volver al Panel Principal'"
                     style="width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18); color: #ffffff;">
-                <i class="bi bi-house-fill fs-6"></i>
+                <i class="bi fs-6" [ngClass]="esVentanaIndependiente ? 'bi-x-lg' : 'bi-house-fill'"></i>
             </button>
             <span class="d-inline-flex align-items-center justify-content-center rounded-3 text-white ms-1"
                   style="width: 34px; height: 34px; background: linear-gradient(135deg, #FF9F0A, #EA580C); box-shadow: 0 3px 10px rgba(249,115,22,0.35);">
@@ -34,6 +34,22 @@
                         title="Configurar impresora térmica y cajón de dinero en este equipo"
                         style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #f8fafc;">
                     <i class="bi bi-printer-fill text-info me-1"></i>Impresora / Cajón
+                </button>
+                <button *ngIf="terminalChecador$ | async as term"
+                        class="btn btn-sm fw-semibold rounded-pill px-3"
+                        type="button"
+                        (click)="abrirChecadorKiosco()"
+                        [title]="'Checador de Personal (' + term.nombre + ')'"
+                        style="background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(52, 211, 153, 0.48); color: #d1fae5;">
+                    <i class="bi bi-fingerprint me-1"></i>Checador
+                </button>
+                <button *ngIf="puedeBloquearPantalla"
+                        class="btn btn-sm fw-semibold rounded-pill px-3"
+                        type="button"
+                        (click)="bloquearPantalla()"
+                        title="Bloquear pantalla (Alt + L)"
+                        style="background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(125, 211, 252, 0.45); color: #e0f2fe;">
+                    <i class="bi bi-lock-fill me-1"></i>Bloquear
                 </button>
                 <button class="btn btn-sm fw-semibold rounded-pill px-3 pcx-help-trigger"
                         type="button"

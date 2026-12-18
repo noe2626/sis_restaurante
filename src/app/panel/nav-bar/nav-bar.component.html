@@ -61,6 +61,16 @@
 
       <span class="pcx-divider d-none d-sm-inline-block" *ngIf="sucursalNombre"></span>
 
+      <!-- Botón de Bloqueo de Pantalla (solo Admin / Supervisor) -->
+      <button *ngIf="puedeBloquearPantalla"
+              class="pcx-top-chip"
+              type="button"
+              (click)="bloquearPantalla()"
+              title="Bloquear pantalla (Alt + L)">
+        <i class="bi bi-lock-fill text-info"></i>
+        <span class="d-none d-lg-inline">Bloquear</span>
+      </button>
+
       <!-- Botón de Ayuda / Manual Dinámico -->
       <button class="pcx-top-chip pcx-help-trigger"
               type="button"
@@ -84,6 +94,18 @@
           </li>
           <li>
             <hr class="dropdown-divider my-1">
+          </li>
+          <li *ngIf="puedeBloquearPantalla">
+            <button class="dropdown-item py-2 px-3 d-flex align-items-center gap-2 text-dark fw-semibold"
+              type="button" (click)="bloquearPantalla()">
+              <i class="bi bi-lock-fill text-primary"></i> Bloquear Pantalla <span class="ms-auto text-muted" style="font-size: 0.7rem;">Alt+L</span>
+            </button>
+          </li>
+          <li *ngIf="terminalChecador">
+            <button class="dropdown-item py-2 px-3 d-flex align-items-center gap-2 text-dark fw-semibold"
+              type="button" (click)="abrirChecadorKiosco()">
+              <i class="bi bi-fingerprint text-success"></i> Checador ({{ terminalChecador.nombre }})
+            </button>
           </li>
           <li *ngIf="canAccessConfig">
             <a class="dropdown-item py-2 px-3 d-flex align-items-center gap-2 text-dark fw-semibold"

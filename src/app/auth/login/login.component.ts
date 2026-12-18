@@ -1,10 +1,11 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { ConfiguracionSistemaService } from '../../services/configuracion-sistema.service';
 import { PermisosService } from '../../services/permisos.service';
+import { AsistenciaService, TerminalKioscoInfo } from '../../services/asistencia.service';
 import CryptoJS from 'crypto-js'
 import { environment } from '../../../environments/environment';
 import Swal from 'sweetalert2';
@@ -22,6 +23,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   subtituloLogin: string = 'PUNTO DE VENTA';
   logoUrl: string | null = null;
   logoError: boolean = false;
+  terminalChecador$: Observable<TerminalKioscoInfo | null>;
   private configSub: Subscription | null = null;
 
   constructor(
@@ -29,8 +31,10 @@ export class LoginComponent implements OnInit, OnDestroy {
     private router: Router,
     private authService: AuthService,
     private configService: ConfiguracionSistemaService,
-    private permisosService: PermisosService
+    private permisosService: PermisosService,
+    private asistenciaService: AsistenciaService
   ) {
+    this.terminalChecador$ = this.asistenciaService.terminalAutorizada$;
     this.loginForm = this.fb.group({
       user: ['', Validators.required],
       password: ['', Validators.required]
@@ -38,6 +42,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.asistenciaService.verificarTerminalLocal().subscribe({ error: () => {} });
     this.configSub = this.configService.config$.subscribe((cfg) => {
       this.nombreNegocio = cfg.nombre_negocio || 'Mi Restaurante';
       this.subtituloLogin = cfg.subtitulo_login || 'PUNTO DE VENTA';
@@ -50,6 +55,10 @@ export class LoginComponent implements OnInit, OnDestroy {
     if (this.configSub) {
       this.configSub.unsubscribe();
     }
+  }
+
+  abrirChecadorKiosco(): void {
+    this.asistenciaService.abrirVentanaKiosco();
   }
 
   onSubmit(): void {

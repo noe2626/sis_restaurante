@@ -8,6 +8,8 @@ import { SucursalesService } from '../../services/sucursales.service';
 import { ConfiguracionSistemaService } from '../../services/configuracion-sistema.service';
 import { PermisosService } from '../../services/permisos.service';
 import { ManualAyudaService } from '../../services/manual-ayuda.service';
+import { AsistenciaService, TerminalKioscoInfo } from '../../services/asistencia.service';
+import { BloqueoPantallaService } from '../../services/bloqueo-pantalla.service';
 import Swal from 'sweetalert2';
 import CryptoJS from 'crypto-js';
 import { environment } from '../../../environments/environment';
@@ -49,9 +51,11 @@ export class NavBarComponent implements OnInit, OnDestroy {
   mainNavItems: NavGroupItem[] = [];
   configNavItem: NavGroupItem | null = null;
   facturacionHabilitada: boolean = false;
+  terminalChecador: TerminalKioscoInfo | null = null;
 
   private configSub: Subscription | null = null;
   private routerSub: Subscription | null = null;
+  private terminalSub: Subscription | null = null;
 
   constructor(
     private authService: AuthService,
@@ -60,6 +64,8 @@ export class NavBarComponent implements OnInit, OnDestroy {
     private configService: ConfiguracionSistemaService,
     private permisosService: PermisosService,
     private manualAyudaService: ManualAyudaService,
+    private asistenciaService: AsistenciaService,
+    private bloqueoService: BloqueoPantallaService,
     private elementRef: ElementRef,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {}
@@ -67,6 +73,20 @@ export class NavBarComponent implements OnInit, OnDestroy {
   abrirAyuda(): void {
     this.cerrarMenu();
     this.manualAyudaService.abrirManualContextual();
+  }
+
+  abrirChecadorKiosco(): void {
+    this.cerrarMenu();
+    this.asistenciaService.abrirVentanaKiosco();
+  }
+
+  get puedeBloquearPantalla(): boolean {
+    return this.roleId === 1 || this.roleId === 2;
+  }
+
+  bloquearPantalla(): void {
+    this.cerrarMenu();
+    this.bloqueoService.bloquear();
   }
 
   get canAccessConfig(): boolean {
@@ -88,6 +108,10 @@ export class NavBarComponent implements OnInit, OnDestroy {
           this.buildNavItems();
         }
       }
+    });
+
+    this.terminalSub = this.asistenciaService.terminalAutorizada$.subscribe((term) => {
+      this.terminalChecador = term;
     });
 
     this.routerSub = this.router.events
@@ -119,6 +143,7 @@ export class NavBarComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     if (this.configSub) this.configSub.unsubscribe();
     if (this.routerSub) this.routerSub.unsubscribe();
+    if (this.terminalSub) this.terminalSub.unsubscribe();
   }
 
   @HostListener('document:click', ['$event'])
@@ -300,6 +325,9 @@ export class NavBarComponent implements OnInit, OnDestroy {
     if (can('secciones-preparacion', [1, 2])) {
       adminChildren.push({ label: 'Secciones de Preparación', route: '/panel/secciones-preparacion', icon: 'bi-grid-1x2', iconColor: '#ea580c' });
     }
+    if (can('asistencia', [1, 2, 7])) {
+      adminChildren.push({ label: 'Control de Asistencia', route: '/panel/asistencia', icon: 'bi-clock-fill', iconColor: '#0284c7' });
+    }
     if (adminChildren.length > 0) {
       items.push({
         key: 'admin',
@@ -357,7 +385,11 @@ export class NavBarComponent implements OnInit, OnDestroy {
     if (item.route && !item.children?.length) {
       this.openSubmenuKey = null;
       this.menuAbierto = false;
-      this.router.navigate([item.route]);
+      if (item.route === '/ventas') {
+        this.asistenciaService.abrirPuntoDeVenta();
+      } else {
+        this.router.navigate([item.route]);
+      }
       return;
     }
 
@@ -379,6 +411,10 @@ export class NavBarComponent implements OnInit, OnDestroy {
   navigateSubItem(route: string): void {
     this.openSubmenuKey = null;
     this.menuAbierto = false;
+    if (route === '/ventas') {
+      this.asistenciaService.abrirPuntoDeVenta();
+      return;
+    }
     this.router.navigate([route]);
   }
 
@@ -449,6 +485,7 @@ export class NavBarComponent implements OnInit, OnDestroy {
 
   logout(): void {
     this.cerrarMenu();
+    this.bloqueoService.limpiarBloqueo();
     this.authService.logout().subscribe({
       next: () => {
         this.clearSessionAndRedirect();

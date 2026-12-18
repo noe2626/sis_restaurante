@@ -1,0 +1,71 @@
+<div class="lock-overlay" *ngIf="bloqueado" role="dialog" aria-modal="true" aria-label="Pantalla bloqueada">
+  <div class="lock-card">
+    <div class="lock-header text-center">
+      <div class="d-flex justify-content-center mb-3">
+        <img *ngIf="logoUrl && !logoError" [src]="logoUrl" [alt]="nombreNegocio"
+             (error)="logoError = true" class="lock-logo">
+        <div *ngIf="!logoUrl || logoError" class="lock-icon-badge">
+          <i class="bi bi-shield-lock-fill"></i>
+        </div>
+      </div>
+
+      <div class="lock-clock">{{ ahora | date:'HH:mm' }}</div>
+      <div class="lock-date text-capitalize">{{ ahora | date:'EEEE, d \'de\' MMMM' }}</div>
+      <div class="lock-biz mt-1">{{ nombreNegocio }}</div>
+    </div>
+
+    <div class="lock-body">
+      <div class="text-center mb-3">
+        <span class="badge rounded-pill bg-primary-subtle text-primary px-3 py-2 fw-semibold mb-2">
+          <i class="bi bi-lock-fill me-1"></i>Sesión Bloqueada
+        </span>
+        <h5 class="fw-bold text-dark mb-0">{{ userName }}</h5>
+        <div class="small text-muted">{{ roleLabel }}</div>
+      </div>
+
+      <div *ngIf="errorMsg" class="alert alert-danger py-2 px-3 small fw-semibold d-flex align-items-center gap-2 mb-3 rounded-3">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span>{{ errorMsg }}</span>
+      </div>
+
+      <form (ngSubmit)="desbloquear()">
+        <div class="mb-3">
+          <label class="form-label small fw-bold text-secondary mb-1">Contraseña o PIN de desbloqueo</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light border-end-0 text-secondary">
+              <i class="bi bi-key-fill"></i>
+            </span>
+            <input #claveInput
+                   [type]="mostrarClave ? 'text' : 'password'"
+                   class="form-control border-start-0 border-end-0"
+                   name="claveDesbloqueo"
+                   [(ngModel)]="clave"
+                   placeholder="Ingresa tu contraseña o PIN"
+                   autocomplete="off"
+                   [disabled]="verificando">
+            <button type="button" class="btn btn-outline-secondary border-start-0"
+                    (click)="mostrarClave = !mostrarClave" tabindex="-1"
+                    [title]="mostrarClave ? 'Ocultar' : 'Mostrar'">
+              <i class="bi" [ngClass]="mostrarClave ? 'bi-eye-slash' : 'bi-eye'"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit"
+                class="btn btn-lock-submit w-100 fw-bold py-2 rounded-3 d-flex align-items-center justify-content-center gap-2"
+                [disabled]="verificando || !clave.trim()">
+          <span *ngIf="verificando" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+          <i *ngIf="!verificando" class="bi bi-unlock-fill"></i>
+          <span>{{ verificando ? 'Verificando...' : 'Desbloquear Pantalla' }}</span>
+        </button>
+      </form>
+
+      <div class="text-center mt-3 pt-3 border-top">
+        <button type="button" class="btn btn-link btn-sm text-danger text-decoration-none fw-semibold"
+                (click)="cerrarSesion()">
+          <i class="bi bi-power me-1"></i>Cambiar de usuario / Cerrar sesión
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
