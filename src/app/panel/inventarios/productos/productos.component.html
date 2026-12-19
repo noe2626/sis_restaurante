@@ -501,6 +501,70 @@
               <input formControlName="precio" type="number" class="form-control border-0 py-2 text-success fw-bold" placeholder="0.00" min="0" step="0.01">
             </div>
           </div>
+
+          <!-- Configuración de IVA por Producto y Sucursal -->
+          <div class="card border-0 shadow-sm rounded-3 p-3 bg-white mb-2">
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input cursor-pointer" type="checkbox" role="switch" id="switchPrecioIva" formControlName="aplica_iva">
+              <label class="form-check-label fw-bold text-dark small cursor-pointer" for="switchPrecioIva">
+                <i class="bi bi-percent text-primary me-1"></i>Cobrar / Aplica IVA en esta sucursal
+              </label>
+            </div>
+
+            <div *ngIf="!sucursalPrecioManejaIva" class="alert alert-warning border-0 py-1 px-2 mt-2 mb-0" style="font-size: 0.74rem;">
+              <i class="bi bi-info-circle-fill me-1"></i>
+              Esta sucursal tiene <strong>Maneja IVA</strong> desactivado (en <em>Config. → Sucursales</em>); esta regla aplicará en cuanto lo actives.
+            </div>
+
+            <div *ngIf="formPrecio.get('aplica_iva')?.value" class="mt-3 pt-2 border-top">
+              <label class="form-label small fw-bold text-secondary mb-2">¿Cómo se calcula el IVA?</label>
+              <div class="d-flex flex-column gap-2 mb-3">
+                <label class="d-flex align-items-start gap-2 p-2 rounded-3 border cursor-pointer"
+                       [class.border-primary]="formPrecio.get('iva_incluido')?.value === true"
+                       [class.bg-primary-subtle]="formPrecio.get('iva_incluido')?.value === true">
+                  <input type="radio" class="form-check-input mt-1" formControlName="iva_incluido" [value]="true">
+                  <span class="small lh-sm">
+                    <strong class="d-block text-dark">Precio final incluye IVA</strong>
+                    <span class="text-muted" style="font-size: 0.74rem;">Se cobra el precio exacto y el IVA se desglosa hacia adentro (recomendado en restaurantes).</span>
+                  </span>
+                </label>
+                <label class="d-flex align-items-start gap-2 p-2 rounded-3 border cursor-pointer"
+                       [class.border-primary]="formPrecio.get('iva_incluido')?.value === false"
+                       [class.bg-primary-subtle]="formPrecio.get('iva_incluido')?.value === false">
+                  <input type="radio" class="form-check-input mt-1" formControlName="iva_incluido" [value]="false">
+                  <span class="small lh-sm">
+                    <strong class="d-block text-dark">Sumar IVA al precio final</strong>
+                    <span class="text-muted" style="font-size: 0.74rem;">El precio capturado es la base y se suma el % de IVA encima.</span>
+                  </span>
+                </label>
+              </div>
+
+              <div class="row g-2 align-items-center mb-2">
+                <div class="col-5">
+                  <label class="form-label small fw-bold text-secondary mb-1">Porcentaje IVA (%)</label>
+                  <div class="input-group input-group-sm">
+                    <input formControlName="porcentaje_iva" type="number" class="form-control fw-bold" min="0" max="100" step="0.01" placeholder="16">
+                    <span class="input-group-text">%</span>
+                  </div>
+                </div>
+                <div class="col-7">
+                  <div class="p-2 rounded-3 bg-light border text-center" style="font-size: 0.74rem;">
+                    <div class="text-muted">Vista previa del cálculo</div>
+                    <div class="fw-bold text-dark">
+                      Base {{ previewIvaPrecio.base | currency }} + IVA {{ previewIvaPrecio.iva | currency }} = <span class="text-success">{{ previewIvaPrecio.total | currency }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-2 pt-2 border-top d-flex justify-content-end">
+              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold"
+                      style="font-size: 0.75rem;" [disabled]="aplicandoIvaMasivo" (click)="aplicarIvaATodosSucursal()">
+                <i class="bi bi-layers-fill me-1"></i>{{ aplicandoIvaMasivo ? 'Aplicando...' : 'Aplicar esta config. de IVA a TODOS los productos de esta sucursal' }}
+              </button>
+            </div>
+          </div>
         </form>
       </div>
 

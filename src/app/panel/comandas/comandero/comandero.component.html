@@ -202,7 +202,7 @@
             <!-- Estado OCUPADA -->
             <ng-container *ngIf="mesa.ocupada && mesa.cuenta; else mesaLibreBody">
               <div class="d-flex align-items-baseline justify-content-between gap-1">
-                <div class="cmd-card-total">{{ (mesa.total_acumulado ?? mesa.cuenta.total) | currency:'USD':'symbol':'1.0-2' }}</div>
+                <div class="cmd-card-total">{{ (mesa.total_acumulado ?? mesa.cuenta.total) | currency:'USD':'symbol':'1.2-2' }}</div>
                 <span *ngIf="mesa.cuentas_count > 1" class="cmd-mini-chip cmd-chip-neutral">
                   {{ mesa.cuentas_count }} cuentas
                 </span>
@@ -288,7 +288,7 @@
 
           <!-- Cuerpo tarjeta -->
           <div class="cmd-card-body">
-            <div class="cmd-card-total">{{ c.total | currency:'USD':'symbol':'1.0-2' }}</div>
+            <div class="cmd-card-total">{{ c.total | currency:'USD':'symbol':'1.2-2' }}</div>
             <div class="cmd-card-meta text-truncate" [title]="c.cliente_nombre">{{ c.cliente_nombre }}</div>
             <div class="cmd-card-meta">{{ c.comandas_count }} {{ c.comandas_count === 1 ? 'ronda' : 'rondas' }} · {{ c.minutos_abierta }} min</div>
 
@@ -399,15 +399,15 @@
         <div class="cmd-detail-kpis mb-3">
           <div class="cmd-detail-kpi">
             <span class="cmd-detail-kpi-label">Subtotal</span>
-            <span class="cmd-detail-kpi-val">{{ cuentaActiva.subtotal | currency:'USD':'symbol':'1.0-2' }}</span>
+            <span class="cmd-detail-kpi-val">{{ cuentaActiva.subtotal | currency:'USD':'symbol':'1.2-2' }}</span>
           </div>
           <div class="cmd-detail-kpi">
             <span class="cmd-detail-kpi-label">Extras / IVA</span>
-            <span class="cmd-detail-kpi-val">{{ (cuentaActiva.extras + cuentaActiva.iva) | currency:'USD':'symbol':'1.0-2' }}</span>
+            <span class="cmd-detail-kpi-val">{{ (cuentaActiva.extras + cuentaActiva.iva) | currency:'USD':'symbol':'1.2-2' }}</span>
           </div>
           <div class="cmd-detail-kpi cmd-detail-kpi-total">
             <span class="cmd-detail-kpi-label">Total acumulado</span>
-            <span class="cmd-detail-kpi-val">{{ cuentaActiva.total | currency:'USD':'symbol':'1.0-2' }}</span>
+            <span class="cmd-detail-kpi-val">{{ cuentaActiva.total | currency:'USD':'symbol':'1.2-2' }}</span>
           </div>
         </div>
 
@@ -960,7 +960,8 @@
             </button>
           </div>
           <div class="small fw-semibold text-secondary">
-            Total original cuenta: <span class="text-dark fw-bold">{{ cuentaActiva.subtotal | currency }}</span>
+            Consumo productos: <span class="text-dark fw-bold">{{ cuentaActiva.subtotal | currency }}</span>
+            <span *ngIf="cuentaActiva.total !== cuentaActiva.subtotal" class="ms-2 text-muted">(Total cuenta: {{ cuentaActiva.total | currency }})</span>
           </div>
         </div>
 

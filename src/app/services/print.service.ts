@@ -95,11 +95,12 @@ export class PrintService {
     };
   }
 
-  private obtenerIframe(): { iframe: HTMLIFrameElement; doc: Document } | null {
-    let iframe = document.getElementById('print-ticket-iframe') as HTMLIFrameElement;
+  private obtenerIframe(idSuffix: string = 'default'): { iframe: HTMLIFrameElement; doc: Document } | null {
+    const iframeId = `print-ticket-iframe-${idSuffix}`;
+    let iframe = document.getElementById(iframeId) as HTMLIFrameElement;
     if (!iframe) {
       iframe = document.createElement('iframe');
-      iframe.id = 'print-ticket-iframe';
+      iframe.id = iframeId;
       iframe.style.position = 'absolute';
       iframe.style.width = '0px';
       iframe.style.height = '0px';
@@ -117,7 +118,7 @@ export class PrintService {
     return { iframe, doc };
   }
 
-  private imprimirHtml(htmlContent: string): void {
+  private imprimirHtml(htmlContent: string, iframeKey: string = 'default'): void {
     const win = window as any;
     if (win.electronAPI && win.electronAPI.printSilent) {
       const cfg = this.getLocalPrinterConfig();
@@ -125,7 +126,7 @@ export class PrintService {
       return;
     }
 
-    const target = this.obtenerIframe();
+    const target = this.obtenerIframe(iframeKey);
     if (!target) return;
 
     target.doc.open();
@@ -137,7 +138,7 @@ export class PrintService {
         target.iframe.contentWindow.focus();
         target.iframe.contentWindow.print();
       }
-    }, 350);
+    }, 450);
   }
 
   isElectronDesktop(): boolean {
@@ -258,7 +259,10 @@ export class PrintService {
     const brand = this.getBrandContext();
 
     let itemsHtml = '';
+    let sumaItems = 0;
     ticketData.productos.forEach(p => {
+      const lineTot = Number(p.total) || 0;
+      sumaItems += lineTot;
       itemsHtml += `
         <div style="margin-bottom: 4px; font-size: 10px;">
           <div style="display: flex; justify-content: space-between;">
@@ -266,20 +270,28 @@ export class PrintService {
               ${this.formatCantidad(p.cantidad)} x ${this.escapeHtml(p.nombre)}
             </div>
             <div style="text-align: right; white-space: nowrap;">
-              $${Number(p.total).toFixed(2)}
+              $${lineTot.toFixed(2)}
             </div>
           </div>
+          ${p.promocion ? `<div style="font-size: 8px; color: #333; padding-left: 8px;">(${this.escapeHtml(p.promocion)})</div>` : ''}
         </div>
       `;
     });
 
-    const subtotal = Number(ticketData.subtotal).toFixed(2);
-    const descuentos = Number(ticketData.descuentos).toFixed(2);
-    const extras = Number(ticketData.extras).toFixed(2);
-    const iva = Number(ticketData.iva).toFixed(2);
-    const total = Number(ticketData.total).toFixed(2);
-    const pago = ticketData.pago != null ? Number(ticketData.pago).toFixed(2) : null;
-    const cambio = ticketData.cambio != null ? Number(ticketData.cambio).toFixed(2) : null;
+    const subtotalNum = Number(ticketData.subtotal || 0);
+    const descuentosNum = Number(ticketData.descuentos || 0);
+    const extrasNum = Number(ticketData.extras || 0);
+    const ivaNum = Number(ticketData.iva || 0);
+    const totalNum = Number(ticketData.total || 0);
+    const subtotal = subtotalNum.toFixed(2);
+    const descuentos = descuentosNum.toFixed(2);
+    const extras = extrasNum.toFixed(2);
+    const iva = ivaNum.toFixed(2);
+    const total = totalNum.toFixed(2);
+    const esCredito = (ticketData.metodo_pago || '').toLowerCase() === 'credito';
+    const pago = !esCredito && ticketData.pago != null ? Number(ticketData.pago).toFixed(2) : null;
+    const cambio = !esCredito && ticketData.cambio != null ? Number(ticketData.cambio).toFixed(2) : null;
+    const ivaIncluidoEnLineas = ivaNum > 0 && sumaItems > subtotalNum + 0.05;
     const fechaFormateada = this.formatDate(ticketData.fecha);
 
     const htmlContent = `
@@ -369,8 +381,13 @@ export class PrintService {
           ` : ''}
           ${Number(iva) > 0 ? `
           <div class="total-row">
-            <div>IVA (16%):</div>
+            <div>IVA:</div>
             <div>$${iva}</div>
+          </div>
+          ` : ''}
+          ${ivaIncluidoEnLineas ? `
+          <div style="font-size: 8px; text-align: right; color: #333; margin-bottom: 2px;">
+            * IVA incluido en los precios
           </div>
           ` : ''}
           <div class="divider"></div>
@@ -405,10 +422,12 @@ export class PrintService {
             <div>Recibido:</div>
             <div>$${pago}</div>
           </div>
+          ${cambio != null ? `
           <div class="total-row">
             <div>Cambio:</div>
             <div>$${cambio}</div>
           </div>
+          ` : ''}
           ` : '')}
         </div>
 
@@ -450,13 +469,13 @@ export class PrintService {
       `;
     });
 
-    const subtotal = Number(ticketData.subtotal).toFixed(2);
-    const descuentos = Number(ticketData.descuentos).toFixed(2);
-    const extras = Number(ticketData.extras).toFixed(2);
-    const iva = Number(ticketData.iva).toFixed(2);
-    const total = Number(ticketData.total).toFixed(2);
+    const subtotal = Number(ticketData.subtotal || 0).toFixed(2);
+    const descuentos = Number(ticketData.descuentos || 0).toFixed(2);
+    const extras = Number(ticketData.extras || 0).toFixed(2);
+    const iva = Number(ticketData.iva || 0).toFixed(2);
+    const total = Number(ticketData.total || 0).toFixed(2);
     const costoTercero = Number(ticketData.canal_costo_tercero || 0).toFixed(2);
-    const netoRestaurante = Number(ticketData.total - (ticketData.canal_costo_tercero || 0)).toFixed(2);
+    const netoRestaurante = Number((Number(ticketData.total) || 0) - (Number(ticketData.canal_costo_tercero) || 0)).toFixed(2);
     const descuentaCajaText = ticketData.descuenta_caja ? 'SÍ' : 'NO';
     const fechaFormateada = this.formatDate(ticketData.fecha);
 
@@ -524,7 +543,7 @@ export class PrintService {
           <div class="total-row"><div>Subtotal Venta:</div><div>$${subtotal}</div></div>
           ${Number(descuentos) > 0 ? `<div class="total-row"><div>Descuento:</div><div>-$${descuentos}</div></div>` : ''}
           ${Number(extras) > 0 ? `<div class="total-row"><div>Envío/Cargo:</div><div>$${extras}</div></div>` : ''}
-          ${Number(iva) > 0 ? `<div class="total-row"><div>IVA (16%):</div><div>$${iva}</div></div>` : ''}
+          ${Number(iva) > 0 ? `<div class="total-row"><div>IVA:</div><div>$${iva}</div></div>` : ''}
           <div class="total-row highlight"><div>TOTAL COBRADO:</div><div>$${total}</div></div>
           <div class="divider"></div>
           <div class="total-row"><div>Comisión Canal:</div><div>-$${costoTercero}</div></div>
@@ -547,7 +566,7 @@ export class PrintService {
       </html>
     `;
 
-    this.imprimirHtml(htmlContent);
+    this.imprimirHtml(htmlContent, 'canal');
   }
 
   imprimirComanda(ticketData: TicketData): void {
@@ -637,9 +656,10 @@ export class PrintService {
               ${this.formatCantidad(p.cantidad)} x ${this.escapeHtml(p.nombre)}
             </div>
             <div style="text-align: right; white-space: nowrap;">
-              $${Number(p.total).toFixed(2)}
+              $${Number(p.total || 0).toFixed(2)}
             </div>
           </div>
+          ${p.promocion ? `<div style="font-size: 8px; color: #333; padding-left: 8px;">(${this.escapeHtml(p.promocion)})</div>` : ''}
         </div>
       `;
     });
@@ -728,7 +748,7 @@ export class PrintService {
           <div class="total-row"><div>Subtotal:</div><div>$${subtotal}</div></div>
           ${Number(descuentos) > 0 ? `<div class="total-row"><div>Descuento:</div><div>-$${descuentos}</div></div>` : ''}
           ${Number(extras) > 0 ? `<div class="total-row"><div>Cargos/Envío:</div><div>$${extras}</div></div>` : ''}
-          ${Number(iva) > 0 ? `<div class="total-row"><div>IVA (16%):</div><div>$${iva}</div></div>` : ''}
+          ${Number(iva) > 0 ? `<div class="total-row"><div>IVA:</div><div>$${iva}</div></div>` : ''}
           <div class="divider"></div>
           <div class="total-row grand-total"><div>TOTAL A PAGAR:</div><div>$${total}</div></div>
         </div>

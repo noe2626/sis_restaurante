@@ -1,8 +1,6 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Component, OnInit } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { MatTableDataSource } from '@angular/material/table';
-import { MatPaginator } from '@angular/material/paginator';
 import CryptoJS from 'crypto-js';
 import Swal from 'sweetalert2';
 import { ProductosService } from '../../../services/productos.service';
@@ -11,7 +9,7 @@ import { VentasService } from '../../../services/ventas.service';
 import { PreciosService } from '../../../services/precios.service';
 import { environment } from '../../../../environments/environment';
 import { SucursalesService } from '../../../services/sucursales.service';
-import { PrintService, TicketData } from '../../../services/print.service';
+import { PrintService } from '../../../services/print.service';
 
 @Component({
   selector: 'app-nueva-venta',
@@ -19,7 +17,6 @@ import { PrintService, TicketData } from '../../../services/print.service';
   styleUrl: './nueva-venta.component.css'
 })
 export class NuevaVentaComponent implements OnInit {
-  formVenta: FormGroup;
   idProducto: any = null;
   productos: any[] = [];
   clientes: any[] = [];
@@ -29,19 +26,26 @@ export class NuevaVentaComponent implements OnInit {
   displayedColumns: string[] = ['producto', 'codigo', 'cantidad', 'unidad_medida', 'precio', 'iva', 'subtotal', 'total', 'eliminar'];
   totalItems = 0;
   subtotal: number = 0;
+  descuentos: number = 0;
+  extras: number = 0;
   iva: number = 0;
   total: number = 0;
   idSucursal: any = 0;
   idCliente: any = null;
+  idCanalVenta: number | null = null;
+  notasVenta: string = '';
   precioProd: number = 0;
+  cargandoPrecio: boolean = false;
+  guardandoVenta: boolean = false;
   manejaIva: boolean = false;
+  calculaIvaPos: boolean = false;
   metodoPago: string = 'efectivo';
   estatusVenta: number = 1; // 1=Completada, 2=Orden, 3=Crédito
   fechaVenta: string = '';
-  @ViewChild(MatPaginator) paginator: MatPaginator | null = null;
+  private ordenPendientePorCargar: any = null;
+  private productosCargados: boolean = false;
 
   constructor(
-    private fb: FormBuilder,
     private productoService: ProductosService,
     private clientesService: ClientesService,
     private ventasService: VentasService,
@@ -51,11 +55,9 @@ export class NuevaVentaComponent implements OnInit {
     private printService: PrintService,
     private route: ActivatedRoute
   ) {
-    this.formVenta = this.fb.group({
-      idCliente: [null, Validators.required]
-    });
     this.idSucursal = localStorage.getItem('idSucursal');
     this.manejaIva = localStorage.getItem('manejaIva') === '1';
+    this.calculaIvaPos = this.manejaIva && localStorage.getItem('calculaIvaPos') === '1';
 
     const tzoffset = (new Date()).getTimezoneOffset() * 60000;
     this.fechaVenta = (new Date(Date.now() - tzoffset)).toISOString().slice(0, 16);
@@ -85,11 +87,14 @@ export class NuevaVentaComponent implements OnInit {
             if (activeSuc) {
               localStorage.setItem('sucursal', activeSuc.sucursal);
               localStorage.setItem('direccionSucursal', activeSuc.direccion || '');
+              localStorage.setItem('telefonoSucursal', activeSuc.telefono || '');
               localStorage.setItem('manejaIva', (activeSuc.manejaIva ?? 0).toString());
+              localStorage.setItem('calculaIvaPos', (activeSuc.calculaIvaPos ?? 0).toString());
               localStorage.setItem('imprimeTicket', (activeSuc.imprimeTicket ?? 1).toString());
               localStorage.setItem('bloqueoStock', activeSuc.bloqueoStock || 'estricto');
               
               this.manejaIva = activeSuc.manejaIva === 1 || activeSuc.manejaIva === true;
+              this.calculaIvaPos = this.manejaIva && (activeSuc.calculaIvaPos === 1 || activeSuc.calculaIvaPos === true);
             }
           }
         }
@@ -110,12 +115,27 @@ export class NuevaVentaComponent implements OnInit {
           .filter((producto: any) => producto.se_vende === true || producto.se_vende === 1)
           .map((producto: any) => ({
             ...producto,
-            iva: this.manejaIva ? 16 : 0,
+            aplica_iva: !!producto.aplica_iva,
+            iva_incluido: producto.iva_incluido !== false && producto.iva_incluido !== 0,
+            porcentaje_iva: producto.porcentaje_iva !== null && producto.porcentaje_iva !== undefined ? Number(producto.porcentaje_iva) : 16,
+            iva: (this.manejaIva && this.calculaIvaPos && producto.aplica_iva) ? (Number(producto.porcentaje_iva ?? 16)) : 0,
             disabled: this.isDisabled(producto)
           }));
+        this.productosCargados = true;
+        if (this.ordenPendientePorCargar) {
+          const ord = this.ordenPendientePorCargar;
+          this.ordenPendientePorCargar = null;
+          this.aplicarOrdenCargada(ord);
+        }
       },
       error: (err) => {
         console.log(err);
+        this.productosCargados = true;
+        if (this.ordenPendientePorCargar) {
+          const ord = this.ordenPendientePorCargar;
+          this.ordenPendientePorCargar = null;
+          this.aplicarOrdenCargada(ord);
+        }
       }
     });
   }
@@ -141,38 +161,10 @@ export class NuevaVentaComponent implements OnInit {
     this.ventasService.obtenerDetalleVenta(id).subscribe({
       next: (res: any) => {
         if (res && res.success && res.data) {
-          const venta = res.data;
-          this.idCliente = venta.idCliente;
-          this.estatusVenta = venta.estatus;
-          this.metodoPago = venta.metodo_pago;
-          this.folioEditando = venta.folio;
-          if (venta.fecha) {
-            this.fechaVenta = venta.fecha.replace(' ', 'T').substring(0, 16);
-          }
-
-          if (venta.productos && Array.isArray(venta.productos)) {
-            this.dataSource.data = venta.productos.map((prod: any) => {
-              const precio = parseFloat(prod.pivot.precio) || 0;
-              const cantidad = parseFloat(prod.pivot.cantidad) || 0;
-              const subtotal = cantidad * precio;
-              const ivaVal = this.manejaIva ? 16 : 0;
-              const total = subtotal + (subtotal * (ivaVal / 100));
-
-              return {
-                id: prod.id,
-                nombre: prod.nombre,
-                codigo: prod.codigo,
-                unidad_medida: prod.unidad_medida,
-                cantidad: cantidad,
-                precio: precio,
-                subtotal: subtotal,
-                total: total,
-                iva: ivaVal
-              };
-            });
-            this.dataSource.paginator = this.paginator;
-            this.totalItems = this.dataSource.data.length;
-            this.recalcularTodo();
+          if (this.productosCargados) {
+            this.aplicarOrdenCargada(res.data);
+          } else {
+            this.ordenPendientePorCargar = res.data;
           }
         }
       },
@@ -183,19 +175,79 @@ export class NuevaVentaComponent implements OnInit {
     });
   }
 
+  private aplicarOrdenCargada(venta: any): void {
+    this.idCliente = venta.idCliente;
+    this.idCanalVenta = venta.idCanalVenta ? Number(venta.idCanalVenta) : null;
+    this.notasVenta = venta.notas || '';
+    this.descuentos = parseFloat(venta.descuentos) || 0;
+    this.extras = parseFloat(venta.extras) || 0;
+    this.estatusVenta = venta.estatus;
+    this.metodoPago = venta.metodo_pago || 'efectivo';
+    this.folioEditando = venta.folio;
+    if (venta.fecha) {
+      this.fechaVenta = venta.fecha.replace(' ', 'T').substring(0, 16);
+    }
+
+    if (venta.productos && Array.isArray(venta.productos)) {
+      this.dataSource.data = venta.productos.map((prod: any) => {
+        const precio = parseFloat(prod.pivot.precio) || 0;
+        const cantidad = parseFloat(prod.pivot.cantidad) || 0;
+        const prodRef = this.productos.find((p: any) => Number(p.id) === Number(prod.id));
+        const aplicaIva = prod.pivot.aplica_iva !== null && prod.pivot.aplica_iva !== undefined
+          ? Boolean(prod.pivot.aplica_iva)
+          : Boolean(prodRef?.aplica_iva);
+        const ivaIncluido = prod.pivot.iva_incluido !== null && prod.pivot.iva_incluido !== undefined
+          ? Boolean(prod.pivot.iva_incluido)
+          : (prodRef?.iva_incluido !== undefined ? Boolean(prodRef.iva_incluido) : true);
+        const pctIva = prod.pivot.porcentaje_iva !== null && prod.pivot.porcentaje_iva !== undefined
+          ? parseFloat(prod.pivot.porcentaje_iva)
+          : (prodRef?.porcentaje_iva !== undefined && prodRef?.porcentaje_iva !== null ? Number(prodRef.porcentaje_iva) : 16);
+        const ivaVal = (this.manejaIva && this.calculaIvaPos && aplicaIva) ? pctIva : 0;
+
+        const row: any = {
+          id: prod.id,
+          nombre: prod.nombre,
+          codigo: prod.codigo,
+          unidad_medida: prod.unidad_medida,
+          cantidad: cantidad,
+          precio: precio,
+          promocion: prod.pivot.promocion || '',
+          aplica_iva: aplicaIva,
+          iva_incluido: ivaIncluido,
+          porcentaje_iva: pctIva,
+          iva: ivaVal,
+          subtotal: 0,
+          total: 0,
+          iva_monto: 0
+        };
+        this.aplicarCalculoLinea(row);
+        return row;
+      });
+      this.totalItems = this.dataSource.data.length;
+      this.recalcularTodo();
+    }
+  }
+
   onProductoChange(): void {
     if (this.idProducto) {
+      const prodLocal = this.productos.find((p: any) => p.id == this.idProducto);
+      this.precioProd = Number(prodLocal?.precio_sucursal) || 0;
+      this.cargandoPrecio = true;
       this.preciosService.obtenerPrecioBase(this.idProducto, this.idSucursal).subscribe({
         next: (data: any) => {
-          this.precioProd = Number(data.precio_base) || 0;
+          this.cargandoPrecio = false;
+          if (data && data.precio_base !== null && data.precio_base !== undefined) {
+            this.precioProd = Number(data.precio_base) || 0;
+          }
         },
         error: (err) => {
+          this.cargandoPrecio = false;
           console.log('Error al obtener el precio base:', err);
-          this.precioProd = 0;
         }
       });
     } else {
       this.precioProd = 0;
+      this.cargandoPrecio = false;
     }
   }
 
@@ -221,17 +273,26 @@ export class NuevaVentaComponent implements OnInit {
     const producto = this.productos.find((prod) => prod.id == this.idProducto);
     if (producto) {
       const precio = Number(this.precioProd) || 0;
-      const prodObj = {
+      const aplicaIva = !!producto.aplica_iva;
+      const ivaIncluido = producto.iva_incluido !== false;
+      const pctIva = Number(producto.porcentaje_iva ?? 16);
+      const ivaVal = (this.manejaIva && this.calculaIvaPos && aplicaIva) ? pctIva : 0;
+
+      const prodObj: any = {
         ...producto,
         cantidad: 1,
         precio: precio,
-        subtotal: precio,
-        total: precio + (precio * (this.manejaIva ? 0.16 : 0)),
-        iva: this.manejaIva ? 16 : 0
+        aplica_iva: aplicaIva,
+        iva_incluido: ivaIncluido,
+        porcentaje_iva: pctIva,
+        iva: ivaVal,
+        subtotal: 0,
+        total: 0,
+        iva_monto: 0
       };
+      this.aplicarCalculoLinea(prodObj);
 
       this.dataSource.data = [...this.dataSource.data, prodObj];
-      this.dataSource.paginator = this.paginator;
       this.totalItems = this.dataSource.data.length;
 
       this.recalcularTodo();
@@ -248,12 +309,35 @@ export class NuevaVentaComponent implements OnInit {
     this.recalcularTodo();
   }
 
-  calcularTotales(producto: any) {
+  private aplicarCalculoLinea(producto: any): void {
     const cantidad = Number(producto.cantidad) || 0;
     const precio = Number(producto.precio) || 0;
-    const iva = Number(producto.iva) || 0;
-    producto.subtotal = cantidad * precio;
-    producto.total = producto.subtotal + (producto.subtotal * (iva / 100));
+    const bruto = cantidad * precio;
+    const ivaPct = Number(producto.iva) || 0;
+    const incluido = producto.iva_incluido !== false;
+
+    if (this.manejaIva && this.calculaIvaPos && ivaPct > 0) {
+      const tasa = ivaPct / 100;
+      if (incluido) {
+        const base = bruto / (1 + tasa);
+        producto.subtotal = Math.round(base * 100) / 100;
+        producto.iva_monto = Math.round((bruto - base) * 100) / 100;
+        producto.total = Math.round(bruto * 100) / 100;
+      } else {
+        const ivaM = bruto * tasa;
+        producto.subtotal = Math.round(bruto * 100) / 100;
+        producto.iva_monto = Math.round(ivaM * 100) / 100;
+        producto.total = Math.round((bruto + ivaM) * 100) / 100;
+      }
+    } else {
+      producto.subtotal = Math.round(bruto * 100) / 100;
+      producto.iva_monto = 0;
+      producto.total = Math.round(bruto * 100) / 100;
+    }
+  }
+
+  calcularTotales(producto: any) {
+    this.aplicarCalculoLinea(producto);
     this.recalcularTodo();
   }
 
@@ -278,18 +362,22 @@ export class NuevaVentaComponent implements OnInit {
   }
 
   recalcularTodo() {
-    this.subtotal = 0;
-    this.iva = 0;
+    let sumSub = 0;
+    let sumIva = 0;
+    let sumTot = 0;
     this.dataSource.data.forEach((prod: any) => {
-      const subtotal = Number(prod.subtotal) || 0;
-      const iva = Number(prod.iva) || 0;
-      this.subtotal += subtotal;
-      this.iva += subtotal * (iva / 100);
+      this.aplicarCalculoLinea(prod);
+      sumSub += Number(prod.subtotal) || 0;
+      sumIva += Number(prod.iva_monto) || 0;
+      sumTot += Number(prod.total) || 0;
     });
-    this.total = this.subtotal + this.iva;
+    this.subtotal = Math.round(sumSub * 100) / 100;
+    this.iva = Math.round(sumIva * 100) / 100;
+    this.total = Math.round(Math.max(0, sumTot - (Number(this.descuentos) || 0) + (Number(this.extras) || 0)) * 100) / 100;
   }
 
   guardarVenta() {
+    if (this.guardandoVenta) return;
     if (!this.idCliente) {
       Swal.fire({
         icon: 'warning',
@@ -304,6 +392,12 @@ export class NuevaVentaComponent implements OnInit {
         title: 'Venta vacía',
         text: 'Debe agregar al menos un producto a la venta.'
       });
+      return;
+    }
+
+    const filaInvalida = this.dataSource.data.find((it: any) => !(Number(it.cantidad) > 0) || Number(it.precio) < 0 || isNaN(Number(it.precio)));
+    if (filaInvalida) {
+      Swal.fire('Atención', `Verifica la cantidad y el precio de "${filaInvalida.nombre}".`, 'warning');
       return;
     }
 
@@ -342,9 +436,10 @@ export class NuevaVentaComponent implements OnInit {
 
     const fechaCompleta = this.fechaVenta ? this.fechaVenta.replace('T', ' ') + ':00' : null;
 
-    const dataVenta = {
+    const dataVenta: any = {
       idUser: parseInt(idUsuario) || 1,
       idCliente: this.idCliente,
+      idCanalVenta: this.idCanalVenta || null,
       subTotal: this.subtotal,
       total: this.total,
       iva: this.iva,
@@ -353,14 +448,19 @@ export class NuevaVentaComponent implements OnInit {
       metodo_pago: this.metodoPago,
       estatus: this.estatusVenta,
       fecha: fechaCompleta,
-      descuentos: 0,
-      extras: 0,
+      descuentos: Number(this.descuentos) || 0,
+      extras: Number(this.extras) || 0,
+      notas: this.notasVenta || null,
       productos: this.dataSource.data.map(item => ({
         idProducto: item.id,
         cantidad: item.cantidad,
         precio: item.precio,
-        promocion: '',
-        total: item.total
+        promocion: item.promocion || '',
+        total: (Number(item.cantidad) || 0) * (Number(item.precio) || 0),
+        aplica_iva: !!item.aplica_iva,
+        iva_incluido: item.iva_incluido !== false,
+        porcentaje_iva: Number(item.porcentaje_iva ?? 16),
+        iva_monto: Number(item.iva_monto || 0)
       }))
     };
 
@@ -368,8 +468,11 @@ export class NuevaVentaComponent implements OnInit {
       ? this.ventasService.actualizarVenta(this.idVentaEditando, dataVenta)
       : this.ventasService.registrarVenta(dataVenta);
 
+    this.guardandoVenta = true;
+
     requestObservable.subscribe({
       next: (res: any) => {
+        this.guardandoVenta = false;
         const titleMsg = this.idVentaEditando ? 'Venta actualizada' : 'Venta registrada';
         const textMsg = this.idVentaEditando ? 'La venta se ha modificado correctamente.' : 'La venta se ha guardado correctamente.';
         Swal.fire({
@@ -383,6 +486,7 @@ export class NuevaVentaComponent implements OnInit {
         this.router.navigate(['/panel/ventas']);
       },
       error: (err) => {
+        this.guardandoVenta = false;
         console.error('Error al registrar venta:', err);
         const mensajeError = err.error?.message || 'Hubo un error al registrar la venta. Por favor, intente de nuevo.';
         Swal.fire({

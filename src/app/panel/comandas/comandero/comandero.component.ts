@@ -233,10 +233,15 @@ export class ComanderoComponent implements OnInit, OnDestroy {
       localStorage.removeItem('userPermisos');
       localStorage.removeItem('idSucursal');
       localStorage.removeItem('sucursal');
+      localStorage.removeItem('direccionSucursal');
+      localStorage.removeItem('telefonoSucursal');
       localStorage.removeItem('manejaIva');
+      localStorage.removeItem('calculaIvaPos');
       localStorage.removeItem('imprimeTicket');
+      localStorage.removeItem('bloqueoStock');
       localStorage.removeItem('idCaja');
       localStorage.removeItem('caja');
+      localStorage.removeItem('anchoTicketCaja');
     }
     this.router.navigate(['/login']);
   }
@@ -289,6 +294,10 @@ export class ComanderoComponent implements OnInit, OnDestroy {
         const data = res.data;
         if (data.sucursal) {
           this.manejaIva = data.sucursal.manejaIva === 1 || data.sucursal.manejaIva === true;
+          localStorage.setItem('direccionSucursal', data.sucursal.direccion || '');
+          localStorage.setItem('telefonoSucursal', data.sucursal.telefono || '');
+          localStorage.setItem('manejaIva', (data.sucursal.manejaIva ?? 0).toString());
+          localStorage.setItem('calculaIvaPos', (data.sucursal.calculaIvaPos ?? 0).toString());
           localStorage.setItem('bloqueoStock', data.sucursal.bloqueoStock || 'estricto');
         }
 

@@ -45,12 +45,17 @@ export class VentasService {
     return this.http.get(`${this.apiUrl}ventas/detalle/${id}`, header);
   }
 
-  cancelarVenta(id: number, nota?: string) {
+  cancelarVenta(id: number, nota?: string, autorizacion?: { autorizador_user: string; autorizador_password: string }) {
     let token = localStorage.getItem('userToken');
     const header = {
       headers: new HttpHeaders().set('Authorization', `Bearer ${token}`)
     };
-    return this.http.post(`${this.apiUrl}ventas/cancelar/${id}`, { nota }, header);
+    const body: any = { nota };
+    if (autorizacion) {
+      body.autorizador_user = autorizacion.autorizador_user;
+      body.autorizador_password = autorizacion.autorizador_password;
+    }
+    return this.http.post(`${this.apiUrl}ventas/cancelar/${id}`, body, header);
   }
 
   entregarOrden(id: number, payload: any) {

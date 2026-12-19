@@ -48,6 +48,7 @@ export class VentasComponent implements OnInit, OnDestroy{
   categorias: any[] = [];
   categoriaActiva: 'rapidos' | 'todos' | number = 'rapidos';
   manejaIva: boolean = false;
+  calculaIvaPos: boolean = false;
   imprimeTicket: boolean = true;
   activeTabMovil: 'cliente' | 'productos' | 'carrito' = 'cliente';
   colores = [
@@ -91,8 +92,11 @@ export class VentasComponent implements OnInit, OnDestroy{
   autorizacionComandaPos: { user: string; password: string; motivo: string; autorizadorNombre: string } | null = null;
   roleId: number = 0;
 
-  // Estado de carga del catálogo en RAM
+  // Estado de carga del catálogo en RAM y protección contra doble clic
   cargandoCatalogo: boolean = false;
+  guardandoVenta: boolean = false;
+  entregandoOrdenPos: boolean = false;
+  private ordenPendientePorCargar: any = null;
 
   // Facturación CFDI 4.0 desde POS (solo visible si Facturama está activo)
   facturacionHabilitada: boolean = false;
@@ -139,6 +143,7 @@ export class VentasComponent implements OnInit, OnDestroy{
     });
     this.idSucursal=localStorage.getItem('idSucursal');
     this.manejaIva = localStorage.getItem('manejaIva') === '1';
+    this.calculaIvaPos = this.manejaIva && localStorage.getItem('calculaIvaPos') === '1';
     this.imprimeTicket = localStorage.getItem('imprimeTicket') !== '0';
     const encTipo = localStorage.getItem('idTipo') || '';
     if (encTipo) {
@@ -168,7 +173,11 @@ export class VentasComponent implements OnInit, OnDestroy{
         this.ventasService.obtenerDetalleVenta(parseInt(editVentaId)).subscribe({
           next: (res: any) => {
             if (res && res.success && res.data) {
-              this.cargarOrdenParaEditar(res.data);
+              if (this.posCache.loaded) {
+                this.cargarOrdenParaEditar(res.data);
+              } else {
+                this.ordenPendientePorCargar = res.data;
+              }
             }
           },
           error: (err) => {
@@ -230,10 +239,12 @@ export class VentasComponent implements OnInit, OnDestroy{
           localStorage.setItem('direccionSucursal', activeSuc.direccion || '');
           localStorage.setItem('telefonoSucursal', activeSuc.telefono || '');
           localStorage.setItem('manejaIva', (activeSuc.manejaIva ?? 0).toString());
+          localStorage.setItem('calculaIvaPos', (activeSuc.calculaIvaPos ?? 0).toString());
           localStorage.setItem('imprimeTicket', (activeSuc.imprimeTicket ?? 1).toString());
           localStorage.setItem('bloqueoStock', activeSuc.bloqueoStock || 'estricto');
 
           this.manejaIva = activeSuc.manejaIva === 1 || activeSuc.manejaIva === true;
+          this.calculaIvaPos = this.manejaIva && (activeSuc.calculaIvaPos === 1 || activeSuc.calculaIvaPos === true);
           this.imprimeTicket = activeSuc.imprimeTicket !== 0 && activeSuc.imprimeTicket !== false;
         }
 
@@ -289,6 +300,13 @@ export class VentasComponent implements OnInit, OnDestroy{
 
         // 6. Pedidos pendientes (solo estatus = 2)
         this.ordenesPendientes = data.ordenes_pendientes || [];
+
+        // Si había una orden esperando a que terminara de cargar el catálogo en RAM, cargarla ahora
+        if (this.ordenPendientePorCargar) {
+          const ord = this.ordenPendientePorCargar;
+          this.ordenPendientePorCargar = null;
+          this.cargarOrdenParaEditar(ord);
+        }
 
         // Si fue recarga manual, refrescar precio seleccionado y carrito en curso (sin tocar precios autorizados manualmente)
         if (esRecargaManual) {
@@ -453,14 +471,57 @@ export class VentasComponent implements OnInit, OnDestroy{
   }
 
   calcularTotal(): void {
-    this.subTotal = this.carrito.reduce((sum, item) => sum + item.subtotal, 0);
-    
+    const desglosarIvaPos = this.manejaIva && this.calculaIvaPos;
+    let sumBase = 0;
+    let sumIva = 0;
+    let sumTotalLineas = 0;
+
+    for (const item of this.carrito) {
+      const prodRef = this.posCache.getProducto(item.id);
+      const aplicaIva = item.aplica_iva !== undefined ? !!item.aplica_iva : Boolean(prodRef?.aplica_iva);
+      const ivaIncluido = item.iva_incluido !== undefined
+        ? !!item.iva_incluido
+        : (prodRef?.iva_incluido !== undefined ? !!prodRef.iva_incluido : true);
+      const porcentajeIva = item.porcentaje_iva !== undefined && item.porcentaje_iva !== null
+        ? Number(item.porcentaje_iva)
+        : (prodRef?.porcentaje_iva !== undefined && prodRef?.porcentaje_iva !== null ? Number(prodRef.porcentaje_iva) : 16);
+
+      item.aplica_iva = aplicaIva;
+      item.iva_incluido = ivaIncluido;
+      item.porcentaje_iva = porcentajeIva;
+
+      const lineImporte = Number(item.subtotal) || 0;
+      let baseLinea = lineImporte;
+      let ivaLinea = 0;
+      let totalLinea = lineImporte;
+
+      if (desglosarIvaPos && aplicaIva && porcentajeIva > 0) {
+        const tasa = porcentajeIva / 100;
+        if (ivaIncluido) {
+          baseLinea = lineImporte / (1 + tasa);
+          ivaLinea = lineImporte - baseLinea;
+          totalLinea = lineImporte;
+        } else {
+          baseLinea = lineImporte;
+          ivaLinea = lineImporte * tasa;
+          totalLinea = lineImporte + ivaLinea;
+        }
+      }
+
+      item.iva_monto = Math.round(ivaLinea * 100) / 100;
+      sumBase += baseLinea;
+      sumIva += ivaLinea;
+      sumTotalLineas += totalLinea;
+    }
+
+    const brutoProductos = this.carrito.reduce((sum, item) => sum + (Number(item.subtotal) || 0), 0);
+
     // Calcular extras (cargos de envío) si hay un canal seleccionado
     if (this.idCanalVenta) {
       const canal = this.canalesVenta.find(c => c.id === this.idCanalVenta);
       if (canal && parseFloat(canal.cargo_cliente) > 0) {
         const minimoEnvioGratis = parseFloat(canal.minimo_envio_gratis);
-        if (minimoEnvioGratis > 0 && this.subTotal >= minimoEnvioGratis) {
+        if (minimoEnvioGratis > 0 && brutoProductos >= minimoEnvioGratis) {
           this.extras = 0;
         } else {
           this.extras = parseFloat(canal.cargo_cliente);
@@ -472,15 +533,12 @@ export class VentasComponent implements OnInit, OnDestroy{
       this.extras = 0;
     }
 
-    const descuentos = this.descuentos;
-    const extras = this.extras;
-    if (this.manejaIva) {
-      this.iva = (this.subTotal + extras - descuentos) * 0.16;
-      this.total = (this.subTotal + extras - descuentos) + this.iva;
-    } else {
-      this.iva = 0;
-      this.total = (this.subTotal + extras - descuentos);
-    }
+    const descuentos = Number(this.descuentos) || 0;
+    const extras = Number(this.extras) || 0;
+
+    this.subTotal = Math.round(sumBase * 100) / 100;
+    this.iva = desglosarIvaPos ? Math.round(sumIva * 100) / 100 : 0;
+    this.total = Math.max(0, Math.round((sumTotalLineas + extras - descuentos) * 100) / 100);
   }
 
   eliminarProducto(index: number): void {
@@ -735,11 +793,14 @@ export class VentasComponent implements OnInit, OnDestroy{
     return Math.round(cambioTotal * 100) / 100;
   }
 
-  onMetodoPagoDivididoChange(pagoItem: any): void {
+  onMetodoPagoDivididoChange(pagoItem: any, esCambioMonto: boolean = false): void {
     if (pagoItem.metodo_pago !== 'efectivo') {
       pagoItem.recibido = undefined;
+    } else if (esCambioMonto) {
+      // Al cambiar el monto asignado a efectivo, sincronizar recibido para evitar falsos cambios o bloqueos silenciosos
+      pagoItem.recibido = Number(pagoItem.monto) || 0;
     } else if (pagoItem.recibido == null || pagoItem.recibido === 0) {
-      pagoItem.recibido = pagoItem.monto;
+      pagoItem.recibido = Number(pagoItem.monto) || 0;
     }
   }
 
@@ -831,16 +892,34 @@ export class VentasComponent implements OnInit, OnDestroy{
       venta.productos.forEach((prod: any) => {
         const precioPivot = parseFloat(prod.pivot.precio);
         const cantPivot = parseFloat(prod.pivot.cantidad);
+        const prodRef = this.posCache.getProducto(prod.id);
+        const aplicaIva = prod.pivot.aplica_iva !== null && prod.pivot.aplica_iva !== undefined
+          ? Boolean(prod.pivot.aplica_iva)
+          : Boolean(prodRef?.aplica_iva);
+        const ivaIncluido = prod.pivot.iva_incluido !== null && prod.pivot.iva_incluido !== undefined
+          ? Boolean(prod.pivot.iva_incluido)
+          : (prodRef?.iva_incluido !== undefined ? Boolean(prodRef.iva_incluido) : true);
+        const porcentajeIva = prod.pivot.porcentaje_iva !== null && prod.pivot.porcentaje_iva !== undefined
+          ? parseFloat(prod.pivot.porcentaje_iva)
+          : (prodRef?.porcentaje_iva !== undefined && prodRef?.porcentaje_iva !== null ? Number(prodRef.porcentaje_iva) : 16);
+
+        const precioBaseRef = this.posCache.getPrecioBase(prod.id) || precioPivot;
+        const fueModificado = Math.abs(precioPivot - precioBaseRef) > 0.009 && !prod.pivot.promocion;
+
         this.carrito.push({
           id: prod.id,
           nombre: prod.nombre,
           precio: precioPivot,
-          precio_base: this.posCache.getPrecioBase(prod.id) || precioPivot,
+          precio_base: precioBaseRef,
           cantidad: cantPivot,
           subtotal: parseFloat(prod.pivot.total),
           promocion: prod.pivot.promocion || null,
           unidad_medida: prod.unidad_medida,
-          precioAutorizado: false,
+          aplica_iva: aplicaIva,
+          iva_incluido: ivaIncluido,
+          porcentaje_iva: porcentajeIva,
+          iva_monto: parseFloat(prod.pivot.iva_monto) || 0,
+          precioAutorizado: fueModificado,
           esDeComanda: !!venta.tiene_comanda,
           cantidadOriginalComanda: cantPivot
         });
@@ -958,6 +1037,8 @@ export class VentasComponent implements OnInit, OnDestroy{
   }
 
   registrarVenta(): void {
+    if (this.guardandoVenta) return;
+
     // Validaciones para Crédito
     if (this.estatusVenta === 3 || this.metodoPago === 'credito') {
       if (!this.idCliente || this.idCliente === 1) {
@@ -1008,6 +1089,10 @@ export class VentasComponent implements OnInit, OnDestroy{
         precio: item.precio,
         promocion: item.promocion,
         total: item.subtotal,
+        aplica_iva: !!item.aplica_iva,
+        iva_incluido: item.iva_incluido !== false,
+        porcentaje_iva: Number(item.porcentaje_iva ?? 16),
+        iva_monto: Number(item.iva_monto || 0),
         idAutorizadorPrecio: item.idAutorizadorPrecio || null,
         precioAnterior: item.precioAnteriorAutorizado ?? null
       }))
@@ -1031,8 +1116,11 @@ export class VentasComponent implements OnInit, OnDestroy{
       ? this.ventasService.actualizarVenta(this.idVentaEditando, venta)
       : this.ventasService.registrarVenta(venta);
 
+    this.guardandoVenta = true;
+
     requestObservable.subscribe({
       next: (data: any) => {
+        this.guardandoVenta = false;
         // Sincronizar stock real y crédito de cliente en RAM con la respuesta de la BD (0 peticiones extra)
         if (data && Array.isArray(data.stock_actualizado) && data.stock_actualizado.length > 0) {
           this.posCache.aplicarStockActualizado(
@@ -1060,11 +1148,19 @@ export class VentasComponent implements OnInit, OnDestroy{
           timer: 1500
         });
 
+        let pagoParaTicket = this.estatusVenta === 3 ? 0 : (this.pago || this.total);
         if (this.esPagoDividido) {
           this.cambio = this.getCambioDividido();
           this.pagosRegistradosFinalizados = JSON.parse(JSON.stringify(this.pagosDivididos));
+          if (this.pagosDivididos.length === 1 && this.pagosDivididos[0].metodo_pago === 'efectivo') {
+            pagoParaTicket = Number(this.pagosDivididos[0].recibido) || this.total;
+          } else {
+            pagoParaTicket = this.total;
+          }
         } else {
-          this.cambio = (this.pago || this.total) - this.total;
+          this.cambio = this.estatusVenta === 3
+            ? 0
+            : Math.round(Math.max(0, ((this.pago || this.total) - this.total)) * 100) / 100;
           this.pagosRegistradosFinalizados = [];
         }
         
@@ -1081,7 +1177,7 @@ export class VentasComponent implements OnInit, OnDestroy{
             extras: this.extras,
             iva: this.iva,
             total: this.total,
-            pago: this.esPagoDividido ? this.total : (this.pago || this.total),
+            pago: pagoParaTicket,
             cambio: this.cambio,
             pagos: this.esPagoDividido ? this.pagosDivididos : undefined,
             notas: this.notasVenta,
@@ -1132,12 +1228,32 @@ export class VentasComponent implements OnInit, OnDestroy{
         } catch (printErr) {
           console.error('Error al imprimir comanda/ticket:', printErr);
         }
-        this.ultimaVentaGuardada = data?.venta ? { ...data.venta, estatus: this.estatusVenta, metodo_pago: venta.metodo_pago, cliente: this.clienteSeleccionado } : null;
+        this.ultimaVentaGuardada = data?.venta
+          ? {
+              ...data.venta,
+              estatus: this.estatusVenta,
+              metodo_pago: venta.metodo_pago,
+              pagos: data.venta.pagos || venta.pagos || [],
+              cliente: this.clienteSeleccionado || data.venta.cliente || null
+            }
+          : null;
         this.ultimaVentaFacturada = null;
         this.estatusVenta = this.estatusVentaPredeterminado;
-        document.getElementById('btnFinalizar')?.click();
+
+        // Cerrar #pagoModal antes de abrir #finalizarModal para evitar modales y backdrops apilados
+        const pagoModalEl = document.getElementById('pagoModal');
+        if (pagoModalEl) {
+          bootstrap.Modal.getInstance(pagoModalEl)?.hide();
+        }
+        setTimeout(() => {
+          const finEl = document.getElementById('finalizarModal');
+          if (finEl) {
+            bootstrap.Modal.getOrCreateInstance(finEl).show();
+          }
+        }, 180);
       },
       error: (err) => {
+        this.guardandoVenta = false;
         console.log('Error al registrar la venta:', err);
         const mensajeError = err.error?.message || 'Hubo un error al registrar la venta. Por favor, intente de nuevo.';
         Swal.fire({
@@ -1544,7 +1660,7 @@ export class VentasComponent implements OnInit, OnDestroy{
           setTimeout(() => {
             const modalElement2 = document.getElementById('entregarOrdenPosModal');
             if (modalElement2) {
-              const modal2 = new bootstrap.Modal(modalElement2);
+              const modal2 = bootstrap.Modal.getOrCreateInstance(modalElement2);
               modal2.show();
             }
           }, 300);
@@ -1568,7 +1684,15 @@ export class VentasComponent implements OnInit, OnDestroy{
   }
 
   procesarEntregaPos(): void {
-    if (!this.ordenACobrar) return;
+    if (!this.ordenACobrar || this.entregandoOrdenPos) return;
+
+    if (this.estatusEntregaPos === 3) {
+      const idCliOrd = Number(this.ordenACobrar.idCliente || this.ordenACobrar.cliente?.id || 0);
+      if (!idCliOrd || idCliOrd === 1) {
+        Swal.fire('Atención', 'Se requiere un cliente registrado para pasar la orden a crédito.', 'warning');
+        return;
+      }
+    }
 
     const decryptedIdCaja = CryptoJS.AES.decrypt(localStorage.getItem('idCaja') || '', environment.secretKey).toString(CryptoJS.enc.Utf8);
 
@@ -1578,8 +1702,12 @@ export class VentasComponent implements OnInit, OnDestroy{
       idCaja: decryptedIdCaja ? parseInt(decryptedIdCaja) : null
     };
 
-    this.ventasService.entregarOrden(this.ordenACobrar.id, payload).subscribe({
+    const ordenSnapshot = this.ordenACobrar;
+    this.entregandoOrdenPos = true;
+
+    this.ventasService.entregarOrden(ordenSnapshot.id, payload).subscribe({
       next: (res: any) => {
+        this.entregandoOrdenPos = false;
         if (res && Array.isArray(res.stock_actualizado) && res.stock_actualizado.length > 0) {
           this.posCache.aplicarStockActualizado(
             res.stock_actualizado,
@@ -1597,8 +1725,6 @@ export class VentasComponent implements OnInit, OnDestroy{
           }
         }
 
-        Swal.fire('Éxito', 'La orden ha sido pagada y entregada correctamente.', 'success');
-        
         // Cerrar modal de cobro
         const modalElement = document.getElementById('entregarOrdenPosModal');
         if (modalElement) {
@@ -1606,24 +1732,27 @@ export class VentasComponent implements OnInit, OnDestroy{
           modal?.hide();
         }
 
-        // Imprimir ticket de venta
+        // Imprimir ticket de venta respetando imprimeTicket e imprimiendo ticket de canal si aplica
         try {
+          const cambioEntrega = this.metodoPagoEntregaPos === 'efectivo'
+            ? Math.round(Math.max(0, (Number(this.pago) || Number(ordenSnapshot.total)) - Number(ordenSnapshot.total)) * 100) / 100
+            : 0;
           const printData: TicketData = {
-            folio: this.ordenACobrar.folio,
-            fecha: this.ordenACobrar.fecha,
-            cliente: this.ordenACobrar.cliente ? this.ordenACobrar.cliente.nombre : 'Cliente General',
-            cajero: this.ordenACobrar.user ? this.ordenACobrar.user.name : 'N/A',
-            canal: this.ordenACobrar.canal_venta ? this.ordenACobrar.canal_venta.nombre : (this.ordenACobrar.canalVenta ? this.ordenACobrar.canalVenta.nombre : 'Comedor'),
+            folio: ordenSnapshot.folio,
+            fecha: ordenSnapshot.fecha,
+            cliente: ordenSnapshot.cliente ? ordenSnapshot.cliente.nombre : 'Cliente General',
+            cajero: ordenSnapshot.user ? ordenSnapshot.user.name : 'N/A',
+            canal: ordenSnapshot.canal_venta ? ordenSnapshot.canal_venta.nombre : (ordenSnapshot.canalVenta ? ordenSnapshot.canalVenta.nombre : 'Comedor'),
             metodo_pago: this.metodoPagoEntregaPos,
-            subtotal: this.ordenACobrar.subtotal,
-            descuentos: this.ordenACobrar.descuentos,
-            extras: this.ordenACobrar.extras,
-            iva: this.ordenACobrar.iva,
-            total: this.ordenACobrar.total,
-            pago: this.metodoPagoEntregaPos === 'efectivo' ? this.pago : this.ordenACobrar.total,
-            cambio: this.metodoPagoEntregaPos === 'efectivo' ? this.pago-this.ordenACobrar.total : 0,
-            notas: this.ordenACobrar.notas,
-            productos: (this.ordenACobrar.productos || []).map((prod: any) => ({
+            subtotal: ordenSnapshot.subtotal,
+            descuentos: ordenSnapshot.descuentos,
+            extras: ordenSnapshot.extras,
+            iva: ordenSnapshot.iva,
+            total: ordenSnapshot.total,
+            pago: this.estatusEntregaPos === 3 ? 0 : (this.metodoPagoEntregaPos === 'efectivo' ? (Number(this.pago) || Number(ordenSnapshot.total)) : Number(ordenSnapshot.total)),
+            cambio: cambioEntrega,
+            notas: ordenSnapshot.notas,
+            productos: (ordenSnapshot.productos || []).map((prod: any) => ({
               nombre: prod.nombre,
               cantidad: prod.pivot.cantidad,
               precio: prod.pivot.precio,
@@ -1631,18 +1760,61 @@ export class VentasComponent implements OnInit, OnDestroy{
               promocion: prod.pivot.promocion
             }))
           };
-          if (this.metodoPagoEntregaPos === 'efectivo') {
+          if (this.estatusEntregaPos === 1 && this.metodoPagoEntregaPos === 'efectivo') {
             this.printService.abrirCajonFisico(false);
           }
-          this.printService.imprimirTicket(printData);
+          if (this.imprimeTicket) {
+            this.printService.imprimirTicket(printData);
+            if (ordenSnapshot.idCanalVenta && ordenSnapshot.idCanalVenta != 1) {
+              const canalObj = this.canalesVenta.find(c => c.id == ordenSnapshot.idCanalVenta);
+              const canalPrintData: TicketData = {
+                ...printData,
+                canal_costo_tercero: ordenSnapshot.canal_costo_tercero || 0,
+                canal_cargo_cliente: ordenSnapshot.canal_cargo_cliente || 0,
+                descuenta_caja: canalObj ? (canalObj.descuenta_caja == 1 || canalObj.descuenta_caja === true) : false
+              };
+              setTimeout(() => {
+                this.printService.imprimirTicketCanal(canalPrintData);
+              }, 1500);
+            }
+          }
         } catch (printErr) {
           console.error('Error al imprimir ticket de entrega en POS:', printErr);
         }
 
+        // Habilitar facturación rápida desde POS para la orden recién cobrada
+        const ventaEntregada = res?.venta || ordenSnapshot;
+        this.ultimaVentaGuardada = {
+          ...ventaEntregada,
+          estatus: this.estatusEntregaPos,
+          metodo_pago: this.metodoPagoEntregaPos,
+          cliente: ventaEntregada.cliente || ordenSnapshot.cliente || null
+        };
+        this.ultimaVentaFacturada = null;
+
         this.cargarPedidosPendientes();
         this.ordenACobrar = null;
+
+        if (this.facturacionHabilitada) {
+          Swal.fire({
+            icon: 'success',
+            title: 'Orden Cobrada y Entregada',
+            text: `Folio ${ventaEntregada.folio || ''} registrado correctamente.`,
+            showCancelButton: true,
+            confirmButtonText: 'Facturar Venta (CFDI)',
+            cancelButtonText: 'Continuar',
+            confirmButtonColor: '#0d6efd'
+          }).then((r) => {
+            if (r.isConfirmed) {
+              this.abrirModalFacturarPos();
+            }
+          });
+        } else {
+          Swal.fire('Éxito', 'La orden ha sido pagada y entregada correctamente.', 'success');
+        }
       },
       error: (err) => {
+        this.entregandoOrdenPos = false;
         console.error('Error al completar la entrega en POS:', err);
         Swal.fire('Error', err.error?.message || 'Error al procesar la entrega de la orden.', 'error');
       }
@@ -1657,14 +1829,20 @@ export class VentasComponent implements OnInit, OnDestroy{
     if (!this.facturacionHabilitada || !this.ultimaVentaGuardada?.id) return;
 
     const v = this.ultimaVentaGuardada;
-    const cli = v.cliente || this.clienteSeleccionado || {};
+    const idCli = Number(v.cliente?.id || v.idCliente || this.clienteSeleccionado?.id || 0);
+    const cliCache = idCli ? (this.posCache.getCliente(idCli) || this.clientes.find(c => Number(c.id) === idCli)) : null;
+    const cli = { ...(this.clienteSeleccionado || {}), ...(v.cliente || {}), ...(cliCache || {}) };
     const esCredito = Number(v.estatus) === 3;
-    const m = (v.metodo_pago || '').toLowerCase();
+    let metodoBase = (v.metodo_pago || '').toLowerCase();
+    if (metodoBase === 'mixto' && Array.isArray(v.pagos) && v.pagos.length > 0) {
+      const mayor = [...v.pagos].sort((a: any, b: any) => (Number(b.monto) || 0) - (Number(a.monto) || 0))[0];
+      metodoBase = (mayor?.metodo_pago || 'efectivo').toLowerCase();
+    }
     let forma = '01';
     if (esCredito) forma = '99';
-    else if (m.includes('transfer')) forma = '03';
-    else if (m.includes('tarjeta')) forma = '04';
-    else if (m.includes('cheque')) forma = '02';
+    else if (metodoBase.includes('transfer')) forma = '03';
+    else if (metodoBase.includes('tarjeta')) forma = '04';
+    else if (metodoBase.includes('cheque')) forma = '02';
 
     const emailCli = cli.email || cli.correo || '';
     this.facturaPosForm = {
@@ -1682,7 +1860,7 @@ export class VentasComponent implements OnInit, OnDestroy{
 
     const el = document.getElementById('facturarVentaPosModal');
     if (el) {
-      new bootstrap.Modal(el).show();
+      bootstrap.Modal.getOrCreateInstance(el).show();
     }
   }
 
@@ -1733,6 +1911,28 @@ export class VentasComponent implements OnInit, OnDestroy{
         this.timbrandoPos = false;
         if (res && res.success) {
           this.ultimaVentaFacturada = res.data;
+
+          // Sincronizar en caché RAM los datos fiscales recién guardados del cliente
+          const idCli = Number(this.ultimaVentaGuardada?.cliente?.id || this.ultimaVentaGuardada?.idCliente || 0);
+          if (payload.guardar_en_cliente && idCli && idCli !== 1) {
+            const actualizado = this.posCache.actualizarDatosFiscalesCliente(idCli, {
+              rfc: payload.rfc,
+              razon_social: payload.razon_social,
+              codigo_postal: payload.codigo_postal,
+              regimen_fiscal: payload.regimen_fiscal,
+              uso_cfdi: payload.uso_cfdi,
+              email: payload.email
+            }, this.clientes);
+            if (actualizado) {
+              if (this.ultimaVentaGuardada) {
+                this.ultimaVentaGuardada.cliente = { ...actualizado };
+              }
+              if (Number(this.idCliente) === idCli) {
+                this.clienteSeleccionado = { ...actualizado };
+              }
+            }
+          }
+
           const el = document.getElementById('facturarVentaPosModal');
           if (el) bootstrap.Modal.getInstance(el)?.hide();
 
@@ -1779,8 +1979,9 @@ export class VentasComponent implements OnInit, OnDestroy{
         document.body.removeChild(a);
         window.URL.revokeObjectURL(url);
       },
-      error: (err) => {
-        Swal.fire('Error', err?.error?.message || `No se pudo descargar el ${formato.toUpperCase()}.`, 'error');
+      error: async (err) => {
+        const msg = await this.facturacionService.leerErrorBlob(err, `No se pudo descargar el ${formato.toUpperCase()}.`);
+        Swal.fire('Error', msg, 'error');
       }
     });
   }

@@ -62,6 +62,12 @@ class RuntimeManager {
       ? path.join(baseResources, 'app.asar.unpacked', 'dist', 'sis_restaurante')
       : path.join(baseResources, 'dist', 'sis_restaurante');
 
+    const cacertCandidates = [
+      path.join(phpDir, 'cacert.pem'),
+      path.join(apiDir, 'config', 'certs', 'cacert.pem')
+    ];
+    const cacertPem = cacertCandidates.find((p) => fs.existsSync(p)) || null;
+
     return {
       isPackaged,
       runtimeDir,
@@ -72,6 +78,7 @@ class RuntimeManager {
       phpExe,
       phpCgiExe,
       phpIni,
+      cacertPem,
       dbDir,
       dbBinDir,
       mysqldExe,
@@ -429,9 +436,18 @@ class RuntimeManager {
     });
   }
 
-  async runArtisan(rt, laravelEnv, artisanArgs) {
+  buildPhpBaseArgs(rt) {
     const args = [];
     if (rt.phpIni) args.push('-c', rt.phpIni);
+    if (rt.cacertPem) {
+      args.push('-d', `curl.cainfo=${rt.cacertPem}`);
+      args.push('-d', `openssl.cafile=${rt.cacertPem}`);
+    }
+    return args;
+  }
+
+  async runArtisan(rt, laravelEnv, artisanArgs) {
+    const args = this.buildPhpBaseArgs(rt);
     args.push(path.join(rt.apiDir, 'artisan'), ...artisanArgs);
 
     return this.execFilePromise(rt.phpExe, args, {
@@ -463,8 +479,7 @@ class RuntimeManager {
     const routerFile = path.join(rt.apiDir, 'desktop-router.php');
     const publicDir = path.join(rt.apiDir, 'public');
     const lanIndexPath = listenHost === '0.0.0.0' ? this.prepareLanWebIndex(rt, dataPaths) : null;
-    const args = [];
-    if (rt.phpIni) args.push('-c', rt.phpIni);
+    const args = this.buildPhpBaseArgs(rt);
     args.push('-S', `${listenHost}:${apiPort}`, '-t', publicDir);
     if (fs.existsSync(routerFile)) {
       args.push(routerFile);
@@ -496,8 +511,7 @@ class RuntimeManager {
     };
 
     for (const wPort of workerPorts) {
-      const args = [];
-      if (rt.phpIni) args.push('-c', rt.phpIni);
+      const args = this.buildPhpBaseArgs(rt);
       args.push('-b', `127.0.0.1:${wPort}`);
       const proc = spawn(rt.phpCgiExe, args, {
         cwd: rt.apiDir,

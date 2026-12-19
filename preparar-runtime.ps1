@@ -334,6 +334,19 @@ extension=zip
 "@
 Set-Content -Path $phpIniPath -Value $phpIniContent -Encoding ASCII
 
+# Incluir bundle de certificados raíz (cacert.pem) para HTTPS/cURL (Facturama, etc.)
+$destCacert = Join-Path $destPhp 'cacert.pem'
+$apiCacert = if ($apiRoot) { Join-Path $apiRoot 'config\certs\cacert.pem' } else { '' }
+if ($apiCacert -and (Test-Path $apiCacert)) {
+  Copy-Item -Path $apiCacert -Destination $destCacert -Force
+  Write-Host "   -> Certificado raíz cacert.pem copiado desde api_restaurante" -ForegroundColor DarkGray
+} elseif (Test-Path 'C:\laragon\etc\ssl\cacert.pem') {
+  Copy-Item -Path 'C:\laragon\etc\ssl\cacert.pem' -Destination $destCacert -Force
+  Write-Host "   -> Certificado raíz cacert.pem copiado desde Laragon" -ForegroundColor DarkGray
+} elseif (-not $NoDownload) {
+  Invoke-WebGet -Url 'https://curl.se/ca/cacert.pem' -OutFile $destCacert -Label 'certificados raíz SSL (cacert.pem)'
+}
+
 # ---------------------------------------------------------------------------
 # [2/4] MariaDB / MySQL portable
 # ---------------------------------------------------------------------------

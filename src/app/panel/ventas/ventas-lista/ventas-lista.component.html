@@ -133,7 +133,7 @@
                         title="Descargar XML del CFDI">
                   <i class="bi bi-filetype-xml"></i>
                 </button>
-                <button class="pcx-action-btn pcx-action-delete" *ngIf="element.estatus_raw == 1 || element.estatus_raw == 2 || element.estatus_raw == 3" (click)="cancelarVenta(element.id)" title="Cancelar Venta">
+                <button class="pcx-action-btn pcx-action-delete" *ngIf="element.estatus_raw == 1 || element.estatus_raw == 2 || element.estatus_raw == 3" (click)="cancelarVenta(element)" title="Cancelar Venta">
                   <i class="bi bi-x-circle-fill"></i>
                 </button>
               </div>
@@ -334,6 +334,10 @@
                 <span class="text-danger fw-semibold">Descuentos:</span>
                 <span class="fw-bold text-danger">-{{ ventaSeleccionada.descuentos | currency }}</span>
               </div>
+              <div class="d-flex justify-content-between mb-2" *ngIf="ventaSeleccionada.extras > 0">
+                <span class="text-primary fw-semibold">Extras / Envío:</span>
+                <span class="fw-bold text-primary">+{{ ventaSeleccionada.extras | currency }}</span>
+              </div>
               <div class="d-flex justify-content-between mb-2" *ngIf="ventaSeleccionada.iva > 0">
                 <span class="text-secondary fw-semibold">IVA:</span>
                 <span class="fw-bold text-dark">{{ ventaSeleccionada.iva | currency }}</span>
@@ -386,13 +390,13 @@
           <i class="bi bi-file-earmark-text-fill"></i> Facturar CFDI
         </button>
         <button type="button" class="pcx-btn pcx-btn-danger"
-                *ngIf="facturacionHabilitada && ventaSeleccionada?.facturada && ventaSeleccionada?.factura_id"
-                (click)="descargarCfdi(ventaSeleccionada.factura_id, ventaSeleccionada.factura_uuid, 'pdf')">
+                *ngIf="facturacionHabilitada && ventaSeleccionada?.facturada && (ventaSeleccionada?.factura_vigente?.id || ventaSeleccionada?.factura_id)"
+                (click)="descargarCfdi(ventaSeleccionada.factura_vigente?.id || ventaSeleccionada.factura_id, ventaSeleccionada.factura_vigente?.uuid || ventaSeleccionada.factura_uuid, 'pdf')">
           <i class="bi bi-file-earmark-pdf-fill"></i> PDF CFDI
         </button>
         <button type="button" class="pcx-btn pcx-btn-outline"
-                *ngIf="facturacionHabilitada && ventaSeleccionada?.facturada && ventaSeleccionada?.factura_id"
-                (click)="descargarCfdi(ventaSeleccionada.factura_id, ventaSeleccionada.factura_uuid, 'xml')">
+                *ngIf="facturacionHabilitada && ventaSeleccionada?.facturada && (ventaSeleccionada?.factura_vigente?.id || ventaSeleccionada?.factura_id)"
+                (click)="descargarCfdi(ventaSeleccionada.factura_vigente?.id || ventaSeleccionada.factura_id, ventaSeleccionada.factura_vigente?.uuid || ventaSeleccionada.factura_uuid, 'xml')">
           <i class="bi bi-filetype-xml"></i> XML CFDI
         </button>
         <button type="button" class="pcx-btn pcx-btn-outline" data-bs-dismiss="modal">Cerrar</button>
@@ -436,8 +440,10 @@
         </div>
 
         <div class="mt-4">
-          <button class="pcx-btn pcx-btn-success w-100" (click)="procesarEntrega()">
-            <i class="bi bi-check-circle-fill"></i> Confirmar Entrega
+          <button class="pcx-btn pcx-btn-success w-100" [disabled]="entregandoOrden" (click)="procesarEntrega()">
+            <span *ngIf="entregandoOrden" class="spinner-border spinner-border-sm me-1"></span>
+            <i *ngIf="!entregandoOrden" class="bi bi-check-circle-fill"></i>
+            {{ entregandoOrden ? 'Procesando...' : 'Confirmar Entrega' }}
           </button>
         </div>
       </div>

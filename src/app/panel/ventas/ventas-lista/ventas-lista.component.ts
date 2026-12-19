@@ -37,6 +37,8 @@ export class VentasListaComponent implements OnInit, OnDestroy {
   ventaAEntregar: any = null;
   estatusEntrega: number = 1;
   metodoPagoEntrega: string = 'efectivo';
+  entregandoOrden: boolean = false;
+  roleId: number = 0;
 
   // Registrar abonos desde listado
   ventaAbonar: any = null;
@@ -73,6 +75,14 @@ export class VentasListaComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    const encTipo = localStorage.getItem('idTipo') || '';
+    if (encTipo) {
+      try {
+        this.roleId = parseInt(CryptoJS.AES.decrypt(encTipo, environment.secretKey).toString(CryptoJS.enc.Utf8), 10) || 0;
+      } catch {
+        this.roleId = 0;
+      }
+    }
     this.configSub = this.configService.config$.subscribe(cfg => {
       this.facturacionHabilitada = !!cfg.facturacion_habilitada;
     });
@@ -101,6 +111,7 @@ export class VentasListaComponent implements OnInit, OnDestroy {
   applyColumnFilter(column: string, value: string): void {
     this.filterValues[column] = value.trim().toLowerCase();
     this.dataSource.filter = JSON.stringify(this.filterValues);
+    this.totalItems = this.dataSource.filteredData.length;
     if (this.dataSource.paginator) {
       this.dataSource.paginator.firstPage();
     }
@@ -192,12 +203,14 @@ export class VentasListaComponent implements OnInit, OnDestroy {
     const searchTerm = (event.target as HTMLInputElement).value.toLowerCase();
     this.filteredData = this.data.filter(item => {
       const clienteName = item.cliente || item.cliente_nombre || '';
-      return clienteName.toLowerCase().includes(searchTerm) ||
+      const folio = item.folio || '';
+      return folio.toLowerCase().includes(searchTerm) ||
+             clienteName.toLowerCase().includes(searchTerm) ||
              (item.fecha && item.fecha.toLowerCase().includes(searchTerm));
     });
     this.dataSource.data = this.filteredData;
     this.dataSource.paginator = this.paginator;
-    this.totalItems = this.filteredData.length;
+    this.totalItems = this.dataSource.filteredData.length;
   }
 
   verDetalle(id: number): void {
@@ -207,7 +220,7 @@ export class VentasListaComponent implements OnInit, OnDestroy {
           this.ventaSeleccionada = res.data;
           const modalElement = document.getElementById('detalleVentaModal');
           if (modalElement) {
-            const modal = new bootstrap.Modal(modalElement);
+            const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
             modal.show();
           }
         } else {
@@ -221,10 +234,64 @@ export class VentasListaComponent implements OnInit, OnDestroy {
     });
   }
 
-  cancelarVenta(id: number): void {
+  cancelarVenta(venta: any): void {
+    const id = typeof venta === 'number' ? venta : venta?.id;
+    if (!id) return;
+
+    if (typeof venta === 'object' && venta?.facturada) {
+      Swal.fire(
+        'Venta con CFDI Vigente',
+        'Esta venta ya cuenta con una factura timbrada ante el SAT. Cancela primero el CFDI en el módulo de Facturación antes de cancelar la venta.',
+        'warning'
+      );
+      return;
+    }
+
+    const requiereSupervisor = typeof venta === 'object' && !!venta?.comanda_enviada && this.roleId !== 1 && this.roleId !== 2;
+
+    if (requiereSupervisor) {
+      Swal.fire({
+        title: 'Cancelación con Autorización',
+        html: `
+          <p class="small text-muted mb-2">Esta venta está vinculada a una comanda. Se requiere autorización de Administrador o Supervisor.</p>
+          <input id="swal-cancel-motivo" class="swal2-input" placeholder="Motivo de cancelación">
+          <input id="swal-cancel-user" class="swal2-input" placeholder="Usuario Admin / Supervisor">
+          <input id="swal-cancel-pass" type="password" class="swal2-input" placeholder="Contraseña">
+        `,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#d33',
+        cancelButtonColor: '#3085d6',
+        confirmButtonText: 'Autorizar y Cancelar',
+        cancelButtonText: 'Conservar',
+        preConfirm: () => {
+          const motivo = (document.getElementById('swal-cancel-motivo') as HTMLInputElement)?.value?.trim();
+          const user = (document.getElementById('swal-cancel-user') as HTMLInputElement)?.value?.trim();
+          const pass = (document.getElementById('swal-cancel-pass') as HTMLInputElement)?.value;
+          if (!motivo) {
+            Swal.showValidationMessage('Debe ingresar un motivo de cancelación.');
+            return false;
+          }
+          if (!user || !pass) {
+            Swal.showValidationMessage('Ingrese usuario y contraseña de autorización.');
+            return false;
+          }
+          return { motivo, user, pass };
+        }
+      }).then((result) => {
+        if (result.isConfirmed && result.value) {
+          this.ejecutarCancelacionVenta(id, result.value.motivo, {
+            autorizador_user: result.value.user,
+            autorizador_password: result.value.pass
+          });
+        }
+      });
+      return;
+    }
+
     Swal.fire({
       title: '¿Está seguro de cancelar esta venta?',
-      text: 'Esta acción revertirá el inventario de todos los productos y componentes de la venta. El saldo de caja no se modificará.',
+      text: 'Esta acción revertirá el inventario de todos los productos y componentes. Si fue cobrada en efectivo, el monto se descontará del saldo de caja.',
       input: 'text',
       inputPlaceholder: 'Escriba el motivo de la cancelación...',
       icon: 'warning',
@@ -241,30 +308,33 @@ export class VentasListaComponent implements OnInit, OnDestroy {
       }
     }).then((result) => {
       if (result.isConfirmed) {
-        const motivo = result.value;
-        this.ventasService.cancelarVenta(id, motivo).subscribe({
-          next: (res: any) => {
-            if (res && res.success) {
-              Swal.fire({
-                icon: 'success',
-                title: 'Venta Cancelada',
-                text: 'La venta ha sido cancelada e inventarios revertidos con éxito.',
-                showConfirmButton: false,
-                timer: 1500
-              });
-              const closeBtn = document.getElementById('closeDetalleVentaModalBtn');
-              closeBtn?.click();
-              this.listarVentas();
-            } else {
-              Swal.fire('Error', res.message || 'No se pudo cancelar la venta.', 'error');
-            }
-          },
-          error: (err) => {
-            console.error('Error al cancelar la venta:', err);
-            const errMsg = err.error?.message || 'Hubo un error del servidor.';
-            Swal.fire('Error', errMsg, 'error');
-          }
-        });
+        this.ejecutarCancelacionVenta(id, result.value);
+      }
+    });
+  }
+
+  private ejecutarCancelacionVenta(id: number, motivo: string, autorizacion?: { autorizador_user: string; autorizador_password: string }): void {
+    this.ventasService.cancelarVenta(id, motivo, autorizacion).subscribe({
+      next: (res: any) => {
+        if (res && res.success) {
+          Swal.fire({
+            icon: 'success',
+            title: 'Venta Cancelada',
+            text: 'La venta ha sido cancelada e inventarios revertidos con éxito.',
+            showConfirmButton: false,
+            timer: 1500
+          });
+          const closeBtn = document.getElementById('closeDetalleVentaModalBtn');
+          closeBtn?.click();
+          this.listarVentas();
+        } else {
+          Swal.fire('Error', res.message || 'No se pudo cancelar la venta.', 'error');
+        }
+      },
+      error: (err) => {
+        console.error('Error al cancelar la venta:', err);
+        const errMsg = err.error?.message || 'Hubo un error del servidor.';
+        Swal.fire('Error', errMsg, 'error');
       }
     });
   }
@@ -325,6 +395,7 @@ export class VentasListaComponent implements OnInit, OnDestroy {
         total: venta.total,
         pago: null,
         cambio: null,
+        pagos: Array.isArray(venta.pagos) && venta.pagos.length > 0 ? venta.pagos : undefined,
         notas: venta.notas || null,
         productos: (venta.productos || []).map((prod: any) => ({
           nombre: prod.nombre,
@@ -358,6 +429,7 @@ export class VentasListaComponent implements OnInit, OnDestroy {
         total: venta.total,
         pago: null,
         cambio: null,
+        pagos: Array.isArray(venta.pagos) && venta.pagos.length > 0 ? venta.pagos : undefined,
         notas: venta.notas || null,
         productos: (venta.productos || []).map((prod: any) => ({
           nombre: prod.nombre,
@@ -391,6 +463,7 @@ export class VentasListaComponent implements OnInit, OnDestroy {
         total: venta.total,
         pago: null,
         cambio: null,
+        pagos: Array.isArray(venta.pagos) && venta.pagos.length > 0 ? venta.pagos : undefined,
         notas: venta.notas || null,
         canal_costo_tercero: venta.canal_costo_tercero || 0,
         canal_cargo_cliente: venta.canal_cargo_cliente || 0,
@@ -417,7 +490,7 @@ export class VentasListaComponent implements OnInit, OnDestroy {
     
     const modalElement = document.getElementById('entregarOrdenModal');
     if (modalElement) {
-      const modal = new bootstrap.Modal(modalElement);
+      const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
       modal.show();
     }
   }
@@ -433,7 +506,7 @@ export class VentasListaComponent implements OnInit, OnDestroy {
   }
 
   procesarEntrega(): void {
-    if (!this.ventaAEntregar) return;
+    if (!this.ventaAEntregar || this.entregandoOrden) return;
 
     const decryptedIdCaja = CryptoJS.AES.decrypt(localStorage.getItem('idCaja') || '', environment.secretKey).toString(CryptoJS.enc.Utf8);
 
@@ -443,8 +516,11 @@ export class VentasListaComponent implements OnInit, OnDestroy {
       idCaja: decryptedIdCaja ? parseInt(decryptedIdCaja) : null
     };
 
+    this.entregandoOrden = true;
+
     this.ventasService.entregarOrden(this.ventaAEntregar.id, payload).subscribe({
       next: (res: any) => {
+        this.entregandoOrden = false;
         Swal.fire('Éxito', 'La orden ha sido entregada y procesada correctamente.', 'success');
         const modalElement = document.getElementById('entregarOrdenModal');
         if (modalElement) {
@@ -455,6 +531,7 @@ export class VentasListaComponent implements OnInit, OnDestroy {
         this.ventaAEntregar = null;
       },
       error: (err) => {
+        this.entregandoOrden = false;
         console.error('Error al entregar orden:', err);
         Swal.fire('Error', err.error?.message || 'Error al procesar la entrega de la orden.', 'error');
       }
@@ -474,7 +551,7 @@ export class VentasListaComponent implements OnInit, OnDestroy {
 
           const modalElement = document.getElementById('abonoVentaListaModal');
           if (modalElement) {
-            const modal = new bootstrap.Modal(modalElement);
+            const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
             modal.show();
           }
         }
@@ -619,8 +696,12 @@ export class VentasListaComponent implements OnInit, OnDestroy {
   // FACTURACIÓN CFDI 4.0 (INDIVIDUAL DESDE VENTAS)
   // =========================================================
 
-  private mapFormaPagoDesdeVenta(metodo?: string): string {
-    const m = (metodo || '').toLowerCase();
+  private mapFormaPagoDesdeVenta(metodo?: string, pagos?: any[]): string {
+    let m = (metodo || '').toLowerCase();
+    if (m === 'mixto' && Array.isArray(pagos) && pagos.length > 0) {
+      const mayor = [...pagos].sort((a: any, b: any) => (Number(b.monto) || 0) - (Number(a.monto) || 0))[0];
+      m = (mayor?.metodo_pago || 'efectivo').toLowerCase();
+    }
     if (m.includes('transfer')) return '03';
     if (m.includes('tarjeta')) return '04';
     if (m.includes('cheque')) return '02';
@@ -646,7 +727,7 @@ export class VentasListaComponent implements OnInit, OnDestroy {
         const cli = v.cliente || {};
         const esCredito = Number(v.estatus) === 3;
         const metodo = esCredito ? 'PPD' : 'PUE';
-        const forma = esCredito ? '99' : this.mapFormaPagoDesdeVenta(v.metodo_pago);
+        const forma = esCredito ? '99' : this.mapFormaPagoDesdeVenta(v.metodo_pago, v.pagos);
         const emailCli = cli.email || cli.correo || '';
 
         this.facturaForm = {
@@ -662,15 +743,20 @@ export class VentasListaComponent implements OnInit, OnDestroy {
           enviar_correo: !!emailCli
         };
 
-        // Si estaba abierto el modal de detalle, cerrarlo para evitar superposición
+        // Si estaba abierto el modal de detalle, cerrarlo antes de abrir el de facturación
         const detEl = document.getElementById('detalleVentaModal');
-        if (detEl) {
-          bootstrap.Modal.getInstance(detEl)?.hide();
-        }
-
-        const el = document.getElementById('facturarVentaModal');
-        if (el) {
-          new bootstrap.Modal(el).show();
+        const detInst = detEl ? bootstrap.Modal.getInstance(detEl) : null;
+        const abrirFact = () => {
+          const el = document.getElementById('facturarVentaModal');
+          if (el) {
+            bootstrap.Modal.getOrCreateInstance(el).show();
+          }
+        };
+        if (detInst && detEl?.classList.contains('show')) {
+          detInst.hide();
+          setTimeout(abrirFact, 220);
+        } else {
+          abrirFact();
         }
       },
       error: () => {
@@ -778,8 +864,9 @@ export class VentasListaComponent implements OnInit, OnDestroy {
         document.body.removeChild(a);
         window.URL.revokeObjectURL(url);
       },
-      error: (err) => {
-        Swal.fire('Error', err?.error?.message || `No se pudo descargar el ${formato.toUpperCase()}.`, 'error');
+      error: async (err) => {
+        const msg = await this.facturacionService.leerErrorBlob(err, `No se pudo descargar el ${formato.toUpperCase()}.`);
+        Swal.fire('Error', msg, 'error');
       }
     });
   }

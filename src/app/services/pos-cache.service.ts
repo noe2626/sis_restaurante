@@ -10,6 +10,7 @@ export interface PosSucursalConfig {
   direccion: string | null;
   telefono: string | null;
   manejaIva: number | boolean;
+  calculaIvaPos?: number | boolean;
   imprimeTicket: number | boolean;
   bloqueoStock: string | null;
 }
@@ -257,6 +258,43 @@ export class PosCacheService {
       inList.saldo_pendiente = Number(update.saldo_pendiente);
       inList.credito_disponible = Number(update.credito_disponible);
     }
+
+    return inList || cached || null;
+  }
+
+  /**
+   * Actualiza en RAM los datos fiscales de un cliente tras timbrar y guardar sus datos en POS.
+   */
+  actualizarDatosFiscalesCliente(
+    idCliente: number,
+    datos: {
+      rfc?: string | null;
+      razon_social?: string | null;
+      codigo_postal?: string | null;
+      regimen_fiscal?: string | null;
+      uso_cfdi?: string | null;
+      email?: string | null;
+    },
+    clientes: any[]
+  ): any | null {
+    const id = Number(idCliente);
+    if (!id || id === 1) return null;
+
+    const applyFields = (target: any) => {
+      if (!target) return;
+      if (datos.rfc !== undefined) target.rfc = datos.rfc;
+      if (datos.razon_social !== undefined) target.razon_social = datos.razon_social;
+      if (datos.codigo_postal !== undefined) target.codigo_postal = datos.codigo_postal;
+      if (datos.regimen_fiscal !== undefined) target.regimen_fiscal = datos.regimen_fiscal;
+      if (datos.uso_cfdi !== undefined) target.uso_cfdi = datos.uso_cfdi;
+      if (datos.email) target.email = datos.email;
+    };
+
+    const cached = this.clientesById.get(id);
+    applyFields(cached);
+
+    const inList = clientes.find(c => Number(c.id) === id);
+    applyFields(inList);
 
     return inList || cached || null;
   }

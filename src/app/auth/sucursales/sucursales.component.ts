@@ -45,7 +45,9 @@ export class SucursalesComponent implements OnInit{
       let sucursalObj = this.sucursales.find((item:any) => item.idSucursal == this.idSucursal);
       localStorage.setItem('sucursal',sucursalObj.sucursal);
       localStorage.setItem('direccionSucursal', sucursalObj.direccion || '');
+      localStorage.setItem('telefonoSucursal', sucursalObj.telefono || '');
       localStorage.setItem('manejaIva', (sucursalObj.manejaIva ?? 0).toString());
+      localStorage.setItem('calculaIvaPos', (sucursalObj.calculaIvaPos ?? 0).toString());
       localStorage.setItem('imprimeTicket', (sucursalObj.imprimeTicket ?? 1).toString());
       localStorage.setItem('bloqueoStock', sucursalObj.bloqueoStock || 'estricto');
 

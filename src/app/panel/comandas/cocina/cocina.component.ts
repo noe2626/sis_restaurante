@@ -132,10 +132,15 @@ export class CocinaComponent implements OnInit, OnDestroy {
       localStorage.removeItem('userPermisos');
       localStorage.removeItem('idSucursal');
       localStorage.removeItem('sucursal');
+      localStorage.removeItem('direccionSucursal');
+      localStorage.removeItem('telefonoSucursal');
       localStorage.removeItem('manejaIva');
+      localStorage.removeItem('calculaIvaPos');
       localStorage.removeItem('imprimeTicket');
+      localStorage.removeItem('bloqueoStock');
       localStorage.removeItem('idCaja');
       localStorage.removeItem('caja');
+      localStorage.removeItem('anchoTicketCaja');
     }
     this.router.navigate(['/login']);
   }

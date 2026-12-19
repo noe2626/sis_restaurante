@@ -94,8 +94,8 @@
         <input type="text" class="form-control bg-light fw-semibold" [value]="precioProd | currency" readonly placeholder="Precio base" style="height: 40px;">
       </div>
       <div class="col-6 col-md-3">
-        <button class="pcx-btn pcx-btn-primary w-100" (click)="agregarProducto()">
-          <i class="bi bi-plus-lg"></i> Agregar
+        <button class="pcx-btn pcx-btn-primary w-100" [disabled]="!idProducto || cargandoPrecio" (click)="agregarProducto()">
+          <i class="bi bi-plus-lg"></i> {{ cargandoPrecio ? 'Cargando...' : 'Agregar' }}
         </button>
       </div>
     </div>
@@ -132,9 +132,22 @@
               </td>
             </ng-container>
             <ng-container matColumnDef="iva">
-              <th mat-header-cell *matHeaderCellDef style="min-width: 80px; text-align: center;">IVA(%)</th>
+              <th mat-header-cell *matHeaderCellDef style="min-width: 115px; text-align: center;">IVA</th>
               <td mat-cell *matCellDef="let element" style="padding-right: 5px; padding-left: 5px; text-align: center;">
-                <input [(ngModel)]="element.iva" type="number" class="form-control form-control-sm text-center" (change)="calcularTotales(element)"/>
+                <span *ngIf="!manejaIva || !element.aplica_iva"
+                      class="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-1 fw-semibold">
+                  Sin IVA
+                </span>
+                <span *ngIf="manejaIva && element.aplica_iva && calculaIvaPos"
+                      class="badge rounded-pill px-2 py-1 fw-semibold"
+                      [ngClass]="element.iva_incluido ? 'bg-info-subtle text-info-emphasis' : 'bg-primary-subtle text-primary'">
+                  {{ element.porcentaje_iva }}% {{ element.iva_incluido ? 'incl.' : '+IVA' }}
+                </span>
+                <span *ngIf="manejaIva && element.aplica_iva && !calculaIvaPos"
+                      class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-2 py-1 fw-semibold"
+                      title="Esta sucursal calcula el IVA únicamente al emitir la factura CFDI">
+                  CFDI {{ element.porcentaje_iva }}%
+                </span>
               </td>
             </ng-container>
             <ng-container matColumnDef="subtotal">
@@ -166,20 +179,34 @@
         <h6 class="pcx-card-title mb-3 pb-2 border-bottom">
           <i class="bi bi-calculator"></i> Resumen de Venta
         </h6>
-        <div class="mb-3">
+        <div class="mb-3" *ngIf="manejaIva && calculaIvaPos">
           <label class="form-label small fw-semibold text-secondary mb-1 d-block text-end">Subtotal</label>
           <input type="text" [ngModel]="subtotal | currency" readonly class="form-control text-end bg-light fw-semibold">
         </div>
-        <div class="mb-3">
+        <div class="mb-3" *ngIf="manejaIva && calculaIvaPos">
           <label class="form-label small fw-semibold text-secondary mb-1 d-block text-end">IVA</label>
           <input type="text" [ngModel]="iva | currency" readonly class="form-control text-end bg-light fw-semibold">
+        </div>
+        <div *ngIf="manejaIva && !calculaIvaPos" class="alert alert-warning border-0 py-2 px-3 mb-3 small text-center">
+          <i class="bi bi-file-earmark-text me-1"></i>
+          El IVA se calculará al emitir la factura CFDI.
+        </div>
+        <div class="mb-3" *ngIf="descuentos > 0">
+          <label class="form-label small fw-semibold text-danger mb-1 d-block text-end">Descuentos</label>
+          <input type="text" [ngModel]="'-' + (descuentos | currency)" readonly class="form-control text-end bg-light fw-semibold text-danger">
+        </div>
+        <div class="mb-3" *ngIf="extras > 0">
+          <label class="form-label small fw-semibold text-primary mb-1 d-block text-end">Extras / Envío</label>
+          <input type="text" [ngModel]="'+' + (extras | currency)" readonly class="form-control text-end bg-light fw-semibold text-primary">
         </div>
         <div class="mb-4">
           <label class="form-label small fw-bold text-dark mb-1 d-block text-end">Total</label>
           <input type="text" [ngModel]="total | currency" readonly class="form-control text-end bg-light fw-bold fs-4 text-success">
         </div>
-        <button class="pcx-btn pcx-btn-success w-100" (click)="guardarVenta()">
-          <i class="bi bi-check-circle-fill"></i> Guardar Venta
+        <button class="pcx-btn pcx-btn-success w-100" [disabled]="guardandoVenta" (click)="guardarVenta()">
+          <span *ngIf="guardandoVenta" class="spinner-border spinner-border-sm me-1"></span>
+          <i *ngIf="!guardandoVenta" class="bi bi-check-circle-fill"></i>
+          {{ guardandoVenta ? 'Guardando...' : 'Guardar Venta' }}
         </button>
       </div>
     </div>

@@ -79,7 +79,9 @@
                 <span class="badge rounded-pill px-3 py-2 fw-semibold fs-8"
                   [ngClass]="sucursal.maneja_iva == 1 || sucursal.maneja_iva == true ? 'bg-success text-white' : 'bg-secondary text-white'">
                   <i class="bi" [ngClass]="sucursal.maneja_iva == 1 || sucursal.maneja_iva == true ? 'bi-check-circle-fill me-1' : 'bi-x-circle-fill me-1'"></i>
-                  {{ sucursal.maneja_iva == 1 || sucursal.maneja_iva == true ? 'Sí' : 'No' }}
+                  {{ (sucursal.maneja_iva == 1 || sucursal.maneja_iva == true)
+                      ? ((sucursal.calcula_iva_pos == 1 || sucursal.calcula_iva_pos == true) ? 'Sí (POS + CFDI)' : 'Sí (Solo CFDI)')
+                      : 'No' }}
                 </span>
               </td>
               <td>
@@ -191,7 +193,21 @@
                   Esta sucursal cobra/maneja IVA
                 </label>
               </div>
-              <small class="text-muted d-block mt-2">Habilítalo para que las ventas realizadas en esta sucursal desglocen y calculen el impuesto del IVA.</small>
+              <small class="text-muted d-block mt-2">Actívalo para que los productos configurados con IVA en esta sucursal trasladen el impuesto.</small>
+
+              <!-- Sub-opción dependiente: Calcular IVA en POS -->
+              <div *ngIf="sucursalForm.get('maneja_iva')?.value" class="mt-3 pt-3 border-top">
+                <div class="form-check form-switch mb-0">
+                  <input class="form-check-input cursor-pointer" type="checkbox" role="switch" id="switchCalculaIvaPos" formControlName="calcula_iva_pos">
+                  <label class="form-check-label text-dark fw-semibold fs-7 cursor-pointer" for="switchCalculaIvaPos">
+                    <i class="bi bi-calculator text-primary me-2"></i>
+                    Calcular y desglosar IVA en Punto de Venta (POS)
+                  </label>
+                </div>
+                <small class="text-muted d-block mt-1">
+                  Si está <strong>activado</strong>, el POS y el ticket desglosarán Subtotal + IVA. Si está <strong>desactivado</strong>, el IVA se calculará únicamente al emitir facturas CFDI.
+                </small>
+              </div>
             </div>
           </div>
 

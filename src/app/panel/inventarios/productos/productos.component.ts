@@ -115,6 +115,9 @@ export class ProductosComponent implements OnInit {
       idProducto: [0, Validators.required],
       nombre: [null, Validators.required],
       precio: [0.0, Validators.required],
+      aplica_iva: [false],
+      iva_incluido: [true],
+      porcentaje_iva: [16, [Validators.min(0), Validators.max(100)]],
     });
 
     this.formInventario = this.fb.group({
@@ -489,12 +492,39 @@ export class ProductosComponent implements OnInit {
     this.getInventarioProducto();
   }
 
+  sucursalPrecioManejaIva: boolean = false;
+  aplicandoIvaMasivo: boolean = false;
+
+  get previewIvaPrecio(): { base: number; iva: number; total: number; pct: number } {
+    const precio = Math.max(0, Number(this.formPrecio.get('precio')?.value) || 0);
+    const aplica = !!this.formPrecio.get('aplica_iva')?.value;
+    const incluido = !!this.formPrecio.get('iva_incluido')?.value;
+    const pct = Math.max(0, Math.min(100, Number(this.formPrecio.get('porcentaje_iva')?.value) || 0));
+
+    if (!aplica || pct <= 0) {
+      return { base: precio, iva: 0, total: precio, pct };
+    }
+    const tasa = pct / 100;
+    if (incluido) {
+      const base = precio / (1 + tasa);
+      return { base, iva: precio - base, total: precio, pct };
+    }
+    const iva = precio * tasa;
+    return { base: precio, iva, total: precio + iva, pct };
+  }
+
   getPrecioProducto() {
     const precioData = this.formPrecio.value;
     this.precioService.getPrecioProducto(precioData.idSucursal, precioData.idProducto).subscribe({
       next: (data: any) => {
-        if (data.success) {
-          this.formPrecio.patchValue({ precio: data.data.precio });
+        if (data.success && data.data) {
+          this.sucursalPrecioManejaIva = !!data.data.sucursal_maneja_iva;
+          this.formPrecio.patchValue({
+            precio: data.data.precio ?? 0,
+            aplica_iva: !!data.data.aplica_iva,
+            iva_incluido: data.data.iva_incluido !== false && data.data.iva_incluido !== 0,
+            porcentaje_iva: data.data.porcentaje_iva !== null && data.data.porcentaje_iva !== undefined ? Number(data.data.porcentaje_iva) : 16
+          });
         } else {
           Swal.fire({
             icon: "error",
@@ -516,6 +546,60 @@ export class ProductosComponent implements OnInit {
     });
   }
 
+  aplicarIvaATodosSucursal(): void {
+    const v = this.formPrecio.value;
+    const idSucursal = Number(v.idSucursal) || 0;
+    if (!idSucursal) return;
+
+    const sucObj = (this.sucursales || []).find((s: any) => Number(s.idSucursal) === idSucursal);
+    const nombreSuc = sucObj?.sucursal || `Sucursal #${idSucursal}`;
+    const aplica = !!v.aplica_iva;
+    const incluido = !!v.iva_incluido;
+    const pct = Math.max(0, Math.min(100, Number(v.porcentaje_iva) || 16));
+
+    const resumen = aplica
+      ? `<strong>Con IVA ${pct}%</strong> (${incluido ? 'Precio final incluye IVA' : 'Sumar IVA al precio final'})`
+      : '<strong>Sin IVA</strong>';
+
+    Swal.fire({
+      title: '¿Aplicar a todos los productos?',
+      html: `Se actualizará la configuración de IVA a ${resumen} para <strong>todos los productos</strong> de <strong>${nombreSuc}</strong> (los precios individuales no cambian).`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonColor: '#0b1e3d',
+      confirmButtonText: 'Sí, aplicar a todos',
+      cancelButtonText: 'Cancelar'
+    }).then((r) => {
+      if (!r.isConfirmed) return;
+      this.aplicandoIvaMasivo = true;
+      this.precioService.aplicarIvaMasivo(idSucursal, {
+        aplica_iva: aplica,
+        iva_incluido: incluido,
+        porcentaje_iva: pct
+      }).subscribe({
+        next: (res: any) => {
+          this.aplicandoIvaMasivo = false;
+          if (res && res.success) {
+            Swal.fire({
+              icon: 'success',
+              title: 'Aplicado correctamente',
+              text: res.message,
+              showConfirmButton: false,
+              timer: 1900
+            });
+            this.listarProductos();
+          } else {
+            Swal.fire('Atención', res?.message || 'No se pudo aplicar.', 'warning');
+          }
+        },
+        error: (err) => {
+          this.aplicandoIvaMasivo = false;
+          Swal.fire('Error', err?.error?.message || 'Error al aplicar configuración masiva.', 'error');
+        }
+      });
+    });
+  }
+
   modificarPrecio() {
     const precioData = this.formPrecio.value;
     this.precioService.setPreciosSucursal(precioData).subscribe({
@@ -527,6 +611,7 @@ export class ProductosComponent implements OnInit {
             showConfirmButton: false,
             timer: 1500
           });
+          this.listarProductos();
         } else {
           Swal.fire({
             icon: "error",

@@ -38,7 +38,8 @@ export const CATALOGOS_SAT_DEFAULT: CatalogosSat = {
     { clave: 'G01', descripcion: 'G01 - Adquisición de mercancías' },
     { clave: 'S01', descripcion: 'S01 - Sin efectos fiscales' },
     { clave: 'CP01', descripcion: 'CP01 - Pagos' },
-    { clave: 'D01', descripcion: 'D01 - Honorarios médicos, dentales y gastos hospitalarios' }
+    { clave: 'D01', descripcion: 'D01 - Honorarios médicos, dentales y gastos hospitalarios' },
+    { clave: 'I08', descripcion: 'I08 - Otra maquinaria y equipo' }
   ],
   formas_pago: [
     { clave: '01', descripcion: '01 - Efectivo' },
@@ -179,5 +180,26 @@ export class FacturacionService {
       { motivo, uuid_sustitucion: uuidSustitucion || null },
       { headers: this.getHeaders() }
     );
+  }
+
+  /**
+   * Extrae el mensaje real de error cuando una petición con responseType:'blob' devuelve JSON de error.
+   */
+  async leerErrorBlob(err: any, fallback: string): Promise<string> {
+    if (err?.error?.message) {
+      return err.error.message;
+    }
+    if (err?.error instanceof Blob) {
+      try {
+        const text = await err.error.text();
+        const parsed = JSON.parse(text);
+        if (parsed?.message) {
+          return parsed.message;
+        }
+      } catch {
+        // Ignorar si no es JSON válido
+      }
+    }
+    return fallback;
   }
 }

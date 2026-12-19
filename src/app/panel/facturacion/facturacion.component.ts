@@ -140,12 +140,16 @@ export class FacturacionComponent implements OnInit, OnDestroy {
       next: (res: any) => {
         const rawLista = Array.isArray(res) ? res : (res?.data || res?.sucursales || []);
         this.sucursales = rawLista
+          .filter((s: any) => s.estatus === undefined || s.estatus === null || s.estatus === 1 || s.estatus === true)
           .map((s: any) => ({
             id: Number(s.idSucursal ?? s.id ?? 0),
-            nombre: s.sucursal || s.nombre || 'Sucursal'
+            nombre: s.sucursal || s.nombre || 'Sucursal',
+            maneja_iva: Boolean(s.maneja_iva ?? s.manejaIva),
+            calcula_iva_pos: Boolean(s.calcula_iva_pos ?? s.calculaIvaPos)
           }))
           .filter((s: any) => s.id > 0);
-        if (!this.globalForm.idSucursal && this.sucursales.length > 0) {
+        const existeSucursalGlobal = this.sucursales.some((s: any) => Number(s.id) === Number(this.globalForm.idSucursal));
+        if ((!this.globalForm.idSucursal || !existeSucursalGlobal) && this.sucursales.length > 0) {
           this.globalForm.idSucursal = Number(this.sucursales[0].id);
         }
       },
@@ -156,6 +160,10 @@ export class FacturacionComponent implements OnInit, OnDestroy {
   }
 
   listarFacturas(): void {
+    if (this.filtros.fecha_inicio && this.filtros.fecha_fin && this.filtros.fecha_inicio > this.filtros.fecha_fin) {
+      Swal.fire('Rango inválido', 'La fecha inicio no puede ser mayor que la fecha fin.', 'warning');
+      return;
+    }
     this.cargando = true;
     const params: any = {
       fecha_inicio: this.filtros.fecha_inicio,
@@ -204,7 +212,7 @@ export class FacturacionComponent implements OnInit, OnDestroy {
 
   copiarUuid(uuid: string): void {
     if (!uuid) return;
-    navigator.clipboard?.writeText(uuid).then(() => {
+    const notificar = () => {
       Swal.fire({
         toast: true,
         position: 'top-end',
@@ -213,7 +221,29 @@ export class FacturacionComponent implements OnInit, OnDestroy {
         showConfirmButton: false,
         timer: 1500
       });
-    });
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(uuid).then(notificar).catch(() => this.copiarTextoFallback(uuid, notificar));
+    } else {
+      this.copiarTextoFallback(uuid, notificar);
+    }
+  }
+
+  private copiarTextoFallback(texto: string, onSuccess: () => void): void {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = texto;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      onSuccess();
+    } catch {
+      Swal.fire('UUID', texto, 'info');
+    }
   }
 
   descargar(factura: any, formato: 'pdf' | 'xml'): void {
@@ -232,9 +262,10 @@ export class FacturacionComponent implements OnInit, OnDestroy {
         document.body.removeChild(a);
         window.URL.revokeObjectURL(url);
       },
-      error: (err) => {
+      error: async (err) => {
         this.descargandoId = null;
-        Swal.fire('Error', err?.error?.message || `No se pudo descargar el ${formato.toUpperCase()}.`, 'error');
+        const msg = await this.facturacionService.leerErrorBlob(err, `No se pudo descargar el ${formato.toUpperCase()}.`);
+        Swal.fire('Error', msg, 'error');
       }
     });
   }
@@ -289,15 +320,22 @@ export class FacturacionComponent implements OnInit, OnDestroy {
     this.uuidSustitucion = '';
     const el = document.getElementById('cancelarCfdiModal');
     if (el) {
-      new bootstrap.Modal(el).show();
+      bootstrap.Modal.getOrCreateInstance(el).show();
     }
   }
 
   confirmarCancelacion(): void {
     if (!this.facturaACancelar) return;
-    if (this.motivoCancelacion === '01' && !this.uuidSustitucion.trim()) {
-      Swal.fire('Atención', 'El motivo 01 requiere capturar el UUID del comprobante sustituto.', 'warning');
-      return;
+    if (this.motivoCancelacion === '01') {
+      const u = this.uuidSustitucion.trim();
+      if (!u) {
+        Swal.fire('Atención', 'El motivo 01 requiere capturar el UUID del comprobante sustituto.', 'warning');
+        return;
+      }
+      if (!/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(u)) {
+        Swal.fire('UUID inválido', 'El UUID sustituto debe tener formato estándar (ej. 12345678-1234-1234-1234-1234567890AB).', 'warning');
+        return;
+      }
     }
 
     this.cancelando = true;
@@ -336,16 +374,31 @@ export class FacturacionComponent implements OnInit, OnDestroy {
 
     const el = document.getElementById('facturaGlobalModal');
     if (el) {
-      new bootstrap.Modal(el).show();
+      bootstrap.Modal.getOrCreateInstance(el).show();
     }
     if (this.globalForm.idSucursal) {
       this.buscarVentasPendientesGlobal();
     }
   }
 
+  onFiltroGlobalChange(): void {
+    this.ventasPendientesGlobal = [];
+    this.seleccionadasGlobal.clear();
+    this.busquedaGlobalEjecutada = false;
+  }
+
+  get sucursalGlobalEsSoloCfdi(): boolean {
+    const s = this.sucursales.find((x: any) => Number(x.id) === Number(this.globalForm.idSucursal));
+    return Boolean(s && s.maneja_iva && !s.calcula_iva_pos);
+  }
+
   buscarVentasPendientesGlobal(): void {
     if (!this.globalForm.idSucursal || !this.globalForm.fecha_inicio || !this.globalForm.fecha_fin) {
       Swal.fire('Atención', 'Selecciona sucursal y rango de fechas.', 'warning');
+      return;
+    }
+    if (this.globalForm.fecha_inicio > this.globalForm.fecha_fin) {
+      Swal.fire('Rango inválido', 'La fecha inicio no puede ser mayor que la fecha fin.', 'warning');
       return;
     }
 
@@ -449,6 +502,9 @@ export class FacturacionComponent implements OnInit, OnDestroy {
             this.listarFacturas();
 
             const factura = res.data;
+            const totalTimbradoFmt = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(
+              Number(factura?.total ?? this.totalSeleccionadoGlobal)
+            );
             Swal.fire({
               icon: 'success',
               title: 'Factura Global Timbrada',
@@ -456,7 +512,7 @@ export class FacturacionComponent implements OnInit, OnDestroy {
                 <div class="text-start small">
                   <p class="mb-1"><strong>UUID:</strong> <code>${factura?.uuid || 'Generado'}</code></p>
                   <p class="mb-1"><strong>Serie / Folio:</strong> ${(factura?.serie || '') + (factura?.folio || '')}</p>
-                  <p class="mb-0"><strong>Total:</strong> ${totalFmt}</p>
+                  <p class="mb-0"><strong>Total timbrado:</strong> ${totalTimbradoFmt}</p>
                 </div>
               `,
               showDenyButton: true,

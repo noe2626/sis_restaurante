@@ -337,6 +337,15 @@
                     <textarea class="form-control pos-notes-textarea" id="notasVenta" rows="2" [(ngModel)]="notasVenta" placeholder="Ej. Sin cebolla, bien cocido, para llevar..."></textarea>
                 </div>
 
+                <!-- Desglose Subtotal + IVA (visible en POS solo si la sucursal tiene activo Calcula IVA en POS) -->
+                <div *ngIf="manejaIva && calculaIvaPos && carrito.length > 0"
+                     class="px-3 py-2 bg-light border-top d-flex justify-content-between align-items-center flex-wrap gap-2 small">
+                    <span class="text-secondary">Subtotal: <strong class="text-dark">{{ subTotal | currency }}</strong></span>
+                    <span class="text-secondary">IVA: <strong class="text-primary">{{ iva | currency }}</strong></span>
+                    <span *ngIf="extras > 0" class="text-secondary">Envío: <strong class="text-dark">{{ extras | currency }}</strong></span>
+                    <span *ngIf="descuentos > 0" class="text-danger">Desc: <strong>-{{ descuentos | currency }}</strong></span>
+                </div>
+
                 <!-- Total destacado + Botón Verde Finalizar Venta -->
                 <div class="pos-checkout-footer">
                     <div class="row g-2 align-items-stretch">
@@ -395,6 +404,9 @@
                     <div class="payment-hero-card mb-3 text-center p-3 text-white rounded-4 shadow-sm">
                         <span class="text-uppercase fw-semibold tracking-wider text-light small d-block mb-1 fs-8">Total de la Cuenta</span>
                         <h1 class="fw-extrabold mb-0 display-6 font-monospace">{{ total | currency }}</h1>
+                        <div *ngIf="manejaIva && calculaIvaPos" class="small text-white-50 mt-1">
+                            Subtotal: {{ subTotal | currency }} · IVA: {{ iva | currency }}
+                        </div>
                     </div>
 
                     <p class="text-muted small fw-semibold text-center mb-3">Selecciona el tipo de registro para continuar:</p>
@@ -407,13 +419,13 @@
                             </button>
                         </div>
                         <div class="col-4">
-                            <button class="btn btn-outline-primary w-100 py-3 rounded-4 h-100 d-flex flex-column align-items-center justify-content-center gap-2 border-2 transition-all" (click)="seleccionarOrdenVenta()">
+                            <button class="btn btn-outline-primary w-100 py-3 rounded-4 h-100 d-flex flex-column align-items-center justify-content-center gap-2 border-2 transition-all" [disabled]="guardandoVenta" (click)="seleccionarOrdenVenta()">
                                 <i class="bi bi-receipt fs-2"></i>
                                 <span class="fw-bold fs-7">Orden Venta</span>
                             </button>
                         </div>
                         <div class="col-4">
-                            <button class="btn btn-outline-secondary w-100 py-3 rounded-4 h-100 d-flex flex-column align-items-center justify-content-center gap-2 border-2 transition-all" (click)="seleccionarVentaCredito()">
+                            <button class="btn btn-outline-secondary w-100 py-3 rounded-4 h-100 d-flex flex-column align-items-center justify-content-center gap-2 border-2 transition-all" [disabled]="guardandoVenta" (click)="seleccionarVentaCredito()">
                                 <i class="bi bi-clock-history fs-2"></i>
                                 <span class="fw-bold fs-7">A Crédito</span>
                             </button>
@@ -549,10 +561,11 @@
 
                         <!-- Botón Registrar Venta Directa -->
                         <button class="btn btn-success bg-gradient w-100 py-3 fw-bold rounded-4 shadow-sm d-flex align-items-center justify-content-center gap-2 border-0 mt-3 btn-submit-payment" 
-                                [disabled]="metodoPago === 'efectivo' && total > (pago || 0)" 
+                                [disabled]="guardandoVenta || (metodoPago === 'efectivo' && total > (pago || 0))" 
                                 (click)="registrarVenta()">
-                            <i class="bi bi-check2-circle fs-4"></i>
-                            <span class="fs-6">Cobrar {{ total | currency }}</span>
+                            <span *ngIf="guardandoVenta" class="spinner-border spinner-border-sm"></span>
+                            <i *ngIf="!guardandoVenta" class="bi bi-check2-circle fs-4"></i>
+                            <span class="fs-6">{{ guardandoVenta ? 'Registrando...' : ('Cobrar ' + (total | currency)) }}</span>
                         </button>
 
                         <button class="btn btn-link w-100 text-muted mt-2 small text-decoration-none" (click)="ventaDirectaSeleccionada = false">
@@ -614,11 +627,12 @@
                                 <div>
                                     <!-- Botón Principal de Confirmación -->
                                     <button class="btn btn-success bg-gradient w-100 py-3 fw-bold rounded-4 shadow-sm d-flex align-items-center justify-content-center gap-2 border-0 mb-1 btn-submit-payment" 
-                                            [disabled]="!esValidoPagoDividido()" 
+                                            [disabled]="guardandoVenta || !esValidoPagoDividido()" 
                                             (click)="registrarVenta()">
-                                        <i class="bi bi-check2-circle fs-4"></i> 
+                                        <span *ngIf="guardandoVenta" class="spinner-border spinner-border-sm"></span>
+                                        <i *ngIf="!guardandoVenta" class="bi bi-check2-circle fs-4"></i> 
                                         <span class="fs-6">
-                                            {{ !esValidoPagoDividido() ? (getSaldoRestanteDividido() > 0 ? 'Falta cubrir $' + getSaldoRestanteDividido().toFixed(2) : (getSaldoRestanteDividido() < 0 ? 'Monto Excedido' : 'Revise Datos')) : 'Cobrar ' + (total | currency) }}
+                                            {{ guardandoVenta ? 'Registrando...' : (!esValidoPagoDividido() ? (getSaldoRestanteDividido() > 0 ? 'Falta cubrir $' + getSaldoRestanteDividido().toFixed(2) : (getSaldoRestanteDividido() < 0 ? 'Monto Excedido' : 'Verifique monto recibido')) : 'Cobrar ' + (total | currency)) }}
                                         </span>
                                     </button>
 
@@ -667,7 +681,7 @@
                                                        min="0.01" 
                                                        step="1" 
                                                        placeholder="0.00" 
-                                                       (ngModelChange)="onMetodoPagoDivididoChange(p)">
+                                                       (ngModelChange)="onMetodoPagoDivididoChange(p, true)">
                                             </div>
 
                                             <!-- Atajo para llenar saldo restante en 1 clic -->
@@ -696,13 +710,17 @@
                                                 <div class="input-group input-group-sm" style="width: 110px;">
                                                     <span class="input-group-text bg-white border-end-0 fs-8">$</span>
                                                     <input type="number" 
-                                                           class="form-control form-control-sm border-start-0 ps-0 text-end fw-bold font-monospace fs-8" 
+                                                           class="form-control form-control-sm border-start-0 ps-0 text-end fw-bold font-monospace fs-8"
+                                                           [class.is-invalid]="p.recibido != null && p.recibido < p.monto"
                                                            [(ngModel)]="p.recibido" 
                                                            placeholder="0.00" 
                                                            min="0">
                                                 </div>
                                             </div>
 
+                                            <div *ngIf="p.recibido != null && p.recibido < p.monto" class="text-danger fw-bold fs-8">
+                                                Faltan {{ (p.monto - p.recibido) | currency }}
+                                            </div>
                                             <div *ngIf="p.recibido && p.recibido > p.monto" class="text-success fw-bold fs-8 d-flex align-items-center gap-1 font-monospace">
                                                 <i class="bi bi-arrow-return-right"></i> Cambio: {{ (p.recibido - p.monto) | currency }}
                                             </div>
@@ -810,8 +828,8 @@
                     </div>
 
                     <div class="d-flex justify-content-between mb-1.5 small text-secondary" *ngIf="iva > 0">
-                        <span>IVA (16%):</span>
-                        <span>+{{ iva | currency }}</span>
+                        <span>IVA:</span>
+                        <span>{{ iva | currency }}</span>
                     </div>
 
                     <div class="d-flex justify-content-between mb-2 fs-6 fw-bold border-top pt-2">
@@ -1102,15 +1120,17 @@
 
         <div class="mb-3" *ngIf="metodoPagoEntregaPos === 'efectivo'">
           <label class="form-label small fw-semibold">Pago</label>
-          <input id="pagoInput" type="number" class="form-control" [(ngModel)]="pago" placeholder="Pago $">
+          <input id="pagoEntregaPosInput" type="number" class="form-control" [(ngModel)]="pago" placeholder="Pago $">
         </div>
 
         <div class="mt-4 d-flex flex-column gap-2">
           <button class="btn btn-outline-primary w-100 py-2 fw-bold rounded-pill" (click)="imprimirTicketCobroActual()">
             <i class="bi bi-printer-fill me-1"></i> Imprimir Ticket de Cobro (Precuenta)
           </button>
-          <button class="btn btn-success w-100 py-2.5 fw-bold text-white shadow-sm border-0 bg-gradient rounded-pill" [disabled]="metodoPagoEntregaPos === 'efectivo' && pago < ordenACobrar?.total" (click)="procesarEntregaPos()">
-            <i class="bi bi-check-circle me-1"></i> Confirmar Pago y Entregar
+          <button class="btn btn-success w-100 py-2.5 fw-bold text-white shadow-sm border-0 bg-gradient rounded-pill" [disabled]="entregandoOrdenPos || (metodoPagoEntregaPos === 'efectivo' && pago < ordenACobrar?.total)" (click)="procesarEntregaPos()">
+            <span *ngIf="entregandoOrdenPos" class="spinner-border spinner-border-sm me-1"></span>
+            <i *ngIf="!entregandoOrdenPos" class="bi bi-check-circle me-1"></i>
+            {{ entregandoOrdenPos ? 'Procesando...' : 'Confirmar Pago y Entregar' }}
           </button>
         </div>
       </div>

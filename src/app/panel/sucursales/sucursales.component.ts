@@ -39,9 +39,16 @@ export class SucursalesAdminComponent implements OnInit {
       direccion: ['', [Validators.required, Validators.maxLength(255)]],
       telefono: ['', [Validators.maxLength(20)]],
       maneja_iva: [false],
+      calcula_iva_pos: [false],
       imprime_ticket: [true],
       bloqueo_stock: ['estricto', Validators.required],
       estatus: [1, Validators.required]
+    });
+
+    this.sucursalForm.get('maneja_iva')?.valueChanges.subscribe((activo) => {
+      if (!activo) {
+        this.sucursalForm.get('calcula_iva_pos')?.setValue(false, { emitEvent: false });
+      }
     });
   }
 
@@ -74,6 +81,7 @@ export class SucursalesAdminComponent implements OnInit {
       direccion: '',
       telefono: '',
       maneja_iva: false,
+      calcula_iva_pos: false,
       imprime_ticket: true,
       bloqueo_stock: 'estricto',
       estatus: 1
@@ -91,6 +99,7 @@ export class SucursalesAdminComponent implements OnInit {
       direccion: sucursal.direccion,
       telefono: sucursal.telefono || '',
       maneja_iva: sucursal.maneja_iva == 1 || sucursal.maneja_iva == true,
+      calcula_iva_pos: (sucursal.maneja_iva == 1 || sucursal.maneja_iva == true) && (sucursal.calcula_iva_pos == 1 || sucursal.calcula_iva_pos == true),
       imprime_ticket: sucursal.imprime_ticket == 1 || sucursal.imprime_ticket == true,
       bloqueo_stock: sucursal.bloqueo_stock || 'estricto',
       estatus: sucursal.estatus
@@ -106,11 +115,13 @@ export class SucursalesAdminComponent implements OnInit {
       return;
     }
 
+    const manejaIvaVal = !!this.sucursalForm.value.maneja_iva;
     const payload = {
       nombre: this.sucursalForm.value.nombre,
       direccion: this.sucursalForm.value.direccion,
       telefono: this.sucursalForm.value.telefono || null,
-      maneja_iva: this.sucursalForm.value.maneja_iva ? 1 : 0,
+      maneja_iva: manejaIvaVal ? 1 : 0,
+      calcula_iva_pos: (manejaIvaVal && this.sucursalForm.value.calcula_iva_pos) ? 1 : 0,
       imprime_ticket: this.sucursalForm.value.imprime_ticket ? 1 : 0,
       bloqueo_stock: this.sucursalForm.value.bloqueo_stock,
       estatus: this.sucursalForm.value.estatus
@@ -201,6 +212,7 @@ export class SucursalesAdminComponent implements OnInit {
             direccion: sucursal.direccion,
             telefono: sucursal.telefono,
             maneja_iva: sucursal.maneja_iva,
+            calcula_iva_pos: sucursal.calcula_iva_pos,
             imprime_ticket: sucursal.imprime_ticket,
             estatus: 1
           };

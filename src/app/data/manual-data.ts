@@ -219,11 +219,11 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       },
       {
         title: 'Ver detalle y reimprimir ticket',
-        detail: 'Usa el botón de detalle (ojo) para revisar productos y pagos, o el ícono de impresora para reimprimir el ticket.'
+        detail: 'Usa el botón de detalle (ojo) para revisar productos, pagos y reimprimir el ticket o comanda. En órdenes pendientes también tienes acceso directo para imprimir la Precuenta.'
       },
       {
         title: 'Cancelar ventas',
-        detail: 'Usa la acción de cancelación para anular una venta errónea; el sistema revertirá inventario y saldos correspondientes.'
+        detail: 'Usa la acción de cancelación para anular una venta errónea; el sistema revertirá el inventario y, si fue cobrada en efectivo, descontará el monto de caja. Si la venta tiene CFDI vigente, cancela primero la factura en el módulo de Facturación.'
       }
     ],
     tips: [
@@ -282,8 +282,8 @@ export const MANUAL_SECTIONS: ManualSection[] = [
     summary: 'Emite CFDIs 4.0 individuales y Facturas Globales ante el SAT con tu cuenta de Facturama (API Web), descarga PDF/XML, envía por correo y cancela comprobantes.',
     steps: [
       {
-        title: '1. Configura y activa tu cuenta de Facturama',
-        detail: 'En Configuración del Sistema → pestaña "Facturación CFDI", elige Sandbox (pruebas) o Producción, captura tu usuario, contraseña y Código Postal de expedición (5 dígitos), presiona "Probar Conexión", activa el interruptor y guarda.'
+        title: '1. Configura tu cuenta de Facturama y el manejo de IVA',
+        detail: 'En Configuración del Sistema → pestaña "Facturación CFDI", elige Sandbox o Producción, captura usuario, contraseña y C.P. de expedición, prueba la conexión y activa el módulo. Además, en Sucursales define si la sucursal maneja IVA y si lo desglosa en POS o solo al emitir CFDI; en Productos → Precios puedes marcar por artículo/sucursal si aplica IVA, si ya está incluido o se suma, y su porcentaje (con aplicación masiva en 1 clic).'
       },
       {
         title: '2. Factura ventas individuales',
@@ -318,8 +318,12 @@ export const MANUAL_SECTIONS: ManualSection[] = [
         answer: 'Significa que el Código Postal de expedición capturado en POSComandex no coincide con ningún Lugar de Expedición registrado en tu cuenta de Facturama. Regístralo en Facturama → Perfil Fiscal → Lugares de Expedición o captura el mismo C.P. en POSComandex.'
       },
       {
+        question: '¿Cómo funciona el IVA en POS y al emitir CFDI?',
+        answer: 'Se controla en dos niveles: en Sucursales activas "Maneja IVA" y decides si se desglosa en POS o solo al facturar CFDI. En Productos → Precios indicas por producto/sucursal si aplica IVA, si el precio ya lo incluye o se suma aparte, y su tasa (16%, 8%, 0%, etc.). Cuando la sucursal usa IVA solo al facturar, el CFDI siempre desglosa el IVA hacia adentro del monto cobrado para que coincida exactamente con el ticket.'
+      },
+      {
         question: '¿Quién puede acceder al módulo de Facturación?',
-        answer: 'Los usuarios con rol Administrador, el nuevo rol Contador y usuarios Personalizados a los que se les habilite el permiso "Facturación" (siempre que Facturama esté activo).'
+        answer: 'Al módulo completo (listado, Factura Global y cancelaciones) acceden Administrador, Contador y usuarios Personalizados con permiso "Facturación". Además, Cajeros y Supervisores pueden timbrar y descargar facturas individuales directamente desde POS y Ventas.'
       },
       {
         question: '¿Si cancelo un CFDI puedo volver a facturar esa venta?',
@@ -966,7 +970,7 @@ export const TOURS_GUIADOS: Record<string, TourDefinition> = {
       {
         selector: 'button[data-bs-target="#importarProductosModal"]',
         title: 'Importación Masiva desde Excel',
-        description: 'Descarga la plantilla .xlsx, llena tus productos y cárgalos en bloque para todas las sucursales con vista previa previa.',
+        description: 'Descarga la plantilla .xlsx, llena tus productos y cárgalos en bloque para todas las sucursales con vista previa.',
         placement: 'bottom'
       },
       {

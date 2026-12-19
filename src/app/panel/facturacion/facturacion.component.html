@@ -216,6 +216,7 @@
                     <i *ngIf="descargandoId !== f.id + '-xml'" class="bi bi-filetype-xml"></i>
                   </button>
                   <button class="pcx-action-btn pcx-action-view"
+                          *ngIf="f.estatus === 'timbrada'"
                           (click)="enviarPorCorreo(f)"
                           title="Enviar PDF y XML por correo">
                     <i class="bi bi-envelope-fill"></i>
@@ -266,17 +267,17 @@
           <div class="row g-3 align-items-end">
             <div class="col-12 col-md-4">
               <label class="form-label small fw-semibold">Sucursal *</label>
-              <select class="form-select form-select-sm" [(ngModel)]="globalForm.idSucursal">
+              <select class="form-select form-select-sm" [(ngModel)]="globalForm.idSucursal" (ngModelChange)="onFiltroGlobalChange()">
                 <option *ngFor="let s of sucursales" [ngValue]="s.id">{{ s.nombre }}</option>
               </select>
             </div>
             <div class="col-6 col-md-3">
               <label class="form-label small fw-semibold">Fecha Inicio *</label>
-              <input type="date" class="form-control form-control-sm" [(ngModel)]="globalForm.fecha_inicio">
+              <input type="date" class="form-control form-control-sm" [(ngModel)]="globalForm.fecha_inicio" (ngModelChange)="onFiltroGlobalChange()">
             </div>
             <div class="col-6 col-md-3">
               <label class="form-label small fw-semibold">Fecha Fin *</label>
-              <input type="date" class="form-control form-control-sm" [(ngModel)]="globalForm.fecha_fin">
+              <input type="date" class="form-control form-control-sm" [(ngModel)]="globalForm.fecha_fin" (ngModelChange)="onFiltroGlobalChange()">
             </div>
             <div class="col-12 col-md-2">
               <button class="pcx-btn pcx-btn-primary btn-sm w-100 justify-content-center"
@@ -330,6 +331,12 @@
 
           <div *ngIf="buscandoPendientes" class="text-center py-4 text-muted">
             <div class="spinner-border spinner-border-sm text-primary me-2"></div> Buscando ventas elegibles...
+          </div>
+
+          <div *ngIf="sucursalGlobalEsSoloCfdi && ventasPendientesGlobal.length > 0"
+               class="px-3 py-2 bg-warning-subtle text-warning-emphasis border-bottom small">
+            <i class="bi bi-info-circle-fill me-1"></i>
+            Esta sucursal calcula el IVA solo al emitir CFDI: el IVA se desglosará automáticamente al timbrar según la configuración de cada producto.
           </div>
 
           <div class="table-responsive" style="max-height: 290px;" *ngIf="!buscandoPendientes && ventasPendientesGlobal.length > 0">
