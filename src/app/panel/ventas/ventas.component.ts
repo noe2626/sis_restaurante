@@ -84,6 +84,13 @@ export class VentasComponent implements OnInit, OnDestroy{
   ordenSeleccionadaDetalle: number | null = null;
   productosDeOrdenSeleccionada: any[] = [];
   cargandoDetalleOrden: boolean = false;
+  private pedidosPollTimer: any = null;
+  private cargandoPedidosEnVuelo: boolean = false;
+  private onVisibilityChangeHandler = () => {
+    if (typeof document !== 'undefined' && !document.hidden) {
+      this.cargarPedidosPendientes(true);
+    }
+  };
 
   // Edición de Órdenes de Venta
   idVentaEditando: number | null = null;
@@ -166,6 +173,7 @@ export class VentasComponent implements OnInit, OnDestroy{
       this.facturacionHabilitada = !!cfg.facturacion_habilitada;
     });
     this.inicializarPos(false);
+    this.iniciarPollingPedidosPendientes();
 
     this.route.queryParams.subscribe(params => {
       const editVentaId = params['editVentaId'];
@@ -191,8 +199,33 @@ export class VentasComponent implements OnInit, OnDestroy{
 
   ngOnDestroy(): void {
     this.configSub?.unsubscribe();
+    this.detenerPollingPedidosPendientes();
     // Limpiar catálogo en RAM al salir del POS para forzar carga fresca al volver a entrar
     this.posCache.clear();
+  }
+
+  private iniciarPollingPedidosPendientes(): void {
+    this.detenerPollingPedidosPendientes();
+    if (typeof window === 'undefined') return;
+
+    this.pedidosPollTimer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      this.cargarPedidosPendientes(true);
+    }, 8000);
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this.onVisibilityChangeHandler);
+    }
+  }
+
+  private detenerPollingPedidosPendientes(): void {
+    if (this.pedidosPollTimer) {
+      clearInterval(this.pedidosPollTimer);
+      this.pedidosPollTimer = null;
+    }
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.onVisibilityChangeHandler);
+    }
   }
 
   private getIdCajaActual(): number | null {
@@ -1475,29 +1508,41 @@ export class VentasComponent implements OnInit, OnDestroy{
     }
   }
 
-  cargarPedidosPendientes(): void {
-    this.ordenSeleccionadaDetalle = null;
-    this.productosDeOrdenSeleccionada = [];
+  cargarPedidosPendientes(silencioso: boolean = false): void {
+    if (!silencioso) {
+      this.ordenSeleccionadaDetalle = null;
+      this.productosDeOrdenSeleccionada = [];
+    }
+    if (this.cargandoPedidosEnVuelo) return;
     const idSucursalNum = parseInt(this.idSucursal, 10);
     if (!idSucursalNum) return;
 
+    this.cargandoPedidosEnVuelo = true;
     this.posCache.obtenerOrdenesPendientes(idSucursalNum).subscribe({
       next: (res: any) => {
+        this.cargandoPedidosEnVuelo = false;
         if (res && res.success) {
           this.ordenesPendientes = res.data || [];
+          if (this.ordenSeleccionadaDetalle !== null && !this.ordenesPendientes.some((o: any) => o.id === this.ordenSeleccionadaDetalle)) {
+            this.ordenSeleccionadaDetalle = null;
+            this.productosDeOrdenSeleccionada = [];
+          }
         }
       },
       error: (err) => {
-        console.error('Error al cargar pedidos pendientes en POS:', err);
+        this.cargandoPedidosEnVuelo = false;
+        if (!silencioso) {
+          console.error('Error al cargar pedidos pendientes en POS:', err);
+        }
       }
     });
   }
 
   abrirModalPedidosPendientes(): void {
-    this.cargarPedidosPendientes();
+    this.cargarPedidosPendientes(false);
     const modalElement = document.getElementById('pedidosPendientesModal');
     if (modalElement) {
-      const modal = new bootstrap.Modal(modalElement);
+      const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
       modal.show();
     }
   }

@@ -57,7 +57,8 @@ export class ConfiguracionSistemaComponent implements OnInit {
   configImpresoraLocal: LocalPrinterConfig = {
     deviceName: '',
     abrirCajonAuto: false,
-    cajonPin: 2
+    cajonPin: 2,
+    margenIzquierdoPx: null
   };
 
   // Pantalla local donde se abre Punto de Venta (para Admin/Supervisor)

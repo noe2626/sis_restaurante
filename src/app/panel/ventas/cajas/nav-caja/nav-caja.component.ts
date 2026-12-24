@@ -59,7 +59,8 @@ export class NavCajaComponent {
   configImpresoraLocal: LocalPrinterConfig = {
     deviceName: '',
     abrirCajonAuto: false,
-    cajonPin: 2
+    cajonPin: 2,
+    margenIzquierdoPx: null
   };
 
   terminalChecador$: Observable<TerminalKioscoInfo | null>;

@@ -2,9 +2,10 @@ import { Injectable } from '@angular/core';
 import { ConfiguracionSistemaService } from './configuracion-sistema.service';
 
 export interface LocalPrinterConfig {
-  deviceName: string;      // '' = Impresora predeterminada de Windows
-  abrirCajonAuto: boolean; // true = enviar pulso ESC/POS al cobrar efectivo / depósito / retiro
-  cajonPin: 2 | 5;         // 2 = estándar (mayoría de impresoras), 5 = alternativo
+  deviceName: string;             // '' = Impresora predeterminada de Windows
+  abrirCajonAuto: boolean;        // true = enviar pulso ESC/POS al cobrar efectivo / depósito / retiro
+  cajonPin: 2 | 5;                // 2 = estándar (mayoría de impresoras), 5 = alternativo
+  margenIzquierdoPx: number | null; // null = automático (0 px en 58mm, 8 px en 80mm); 0..40 = ajuste manual por PC
 }
 
 export interface LocalPrinterDevice {
@@ -74,6 +75,14 @@ export class PrintService {
     const sucursalTelefono = localStorage.getItem('telefonoSucursal') || '';
     const anchoCaja = Number(localStorage.getItem('anchoTicketCaja') || 0);
     const anchoPx = (anchoCaja >= 140 && anchoCaja <= 320) ? anchoCaja : (cfg.ancho_ticket_px || 170);
+    const localPrinter = this.getLocalPrinterConfig();
+    const es80mm = anchoPx >= 240;
+    const margenIzqPx = localPrinter.margenIzquierdoPx !== null
+      ? localPrinter.margenIzquierdoPx
+      : (es80mm ? 8 : 0);
+    const margenDerPx = es80mm ? 4 : 2;
+    const bodyPadding = `2px ${margenDerPx}px 2px ${margenIzqPx}px`;
+    const logoMaxWidth = Math.max(80, anchoPx - margenIzqPx - margenDerPx - 2);
     const logoUrl = cfg.ticket_mostrar_logo ? (cfg.logo_url_resuelta || null) : null;
     const rfc = cfg.rfc || '';
     const mensajePie = cfg.ticket_mensaje_pie || '¡Gracias por su preferencia!\nVuelve pronto';
@@ -88,6 +97,9 @@ export class PrintService {
       sucursalDireccion,
       sucursalTelefono,
       anchoPx,
+      margenIzqPx,
+      bodyPadding,
+      logoMaxWidth,
       logoUrl,
       rfc,
       mensajePieHtml,
@@ -151,7 +163,8 @@ export class PrintService {
     const defaults: LocalPrinterConfig = {
       deviceName: '',
       abrirCajonAuto: false,
-      cajonPin: 2
+      cajonPin: 2,
+      margenIzquierdoPx: null
     };
     if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
       return defaults;
@@ -160,10 +173,15 @@ export class PrintService {
       const raw = localStorage.getItem(LOCAL_PRINTER_STORAGE_KEY);
       if (!raw) return defaults;
       const parsed = JSON.parse(raw);
+      const rawMargen = parsed?.margenIzquierdoPx;
+      const margenValido = rawMargen !== null && rawMargen !== undefined && rawMargen !== '' && !isNaN(Number(rawMargen))
+        ? Math.max(0, Math.min(40, Math.round(Number(rawMargen))))
+        : null;
       return {
         deviceName: typeof parsed?.deviceName === 'string' ? parsed.deviceName : '',
         abrirCajonAuto: Boolean(parsed?.abrirCajonAuto),
-        cajonPin: Number(parsed?.cajonPin) === 5 ? 5 : 2
+        cajonPin: Number(parsed?.cajonPin) === 5 ? 5 : 2,
+        margenIzquierdoPx: margenValido
       };
     } catch {
       return defaults;
@@ -178,6 +196,10 @@ export class PrintService {
     merged.cajonPin = Number(merged.cajonPin) === 5 ? 5 : 2;
     merged.abrirCajonAuto = Boolean(merged.abrirCajonAuto);
     merged.deviceName = typeof merged.deviceName === 'string' ? merged.deviceName : '';
+    const rawMargen: any = merged.margenIzquierdoPx;
+    merged.margenIzquierdoPx = rawMargen !== null && rawMargen !== undefined && rawMargen !== '' && !isNaN(Number(rawMargen))
+      ? Math.max(0, Math.min(40, Math.round(Number(rawMargen))))
+      : null;
 
     if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
       try {
@@ -233,7 +255,8 @@ export class PrintService {
         <meta charset="utf-8" />
         <style>
           @page { margin: 0; }
-          body { margin: 0; padding: 6px; font-family: Arial, Helvetica, sans-serif; width: ${brand.anchoPx}px; color: #000; font-size: 11px; }
+          * { box-sizing: border-box; }
+          body { margin: 0; padding: ${brand.bodyPadding}; font-family: Arial, Helvetica, sans-serif; width: ${brand.anchoPx}px; color: #000; font-size: 11px; }
           .c { text-align: center; }
           .b { font-weight: bold; }
           .hr { border-top: 1px dashed #000; margin: 6px 0; }
@@ -245,9 +268,11 @@ export class PrintService {
         <div class="hr"></div>
         <div><strong>Impresora:</strong> ${this.escapeHtml(localCfg.deviceName || 'Predeterminada de Windows')}</div>
         <div><strong>Ancho:</strong> ${brand.anchoPx} px</div>
+        <div><strong>Margen izq.:</strong> ${brand.margenIzqPx} px${localCfg.margenIzquierdoPx === null ? ' (Auto)' : ''}</div>
         <div><strong>Cajón físico:</strong> ${localCfg.abrirCajonAuto ? ('Habilitado (Pin ' + localCfg.cajonPin + ')') : 'Deshabilitado'}</div>
         <div><strong>Fecha:</strong> ${this.escapeHtml(ahora)}</div>
         <div class="hr"></div>
+        <div class="c">|&lt;-- Borde izquierdo y derecho --&gt;|</div>
         <div class="c">Impresión configurada correctamente.</div>
       </body>
       </html>
@@ -302,11 +327,12 @@ export class PrintService {
         <title>Ticket ${this.escapeHtml(ticketData.folio)}</title>
         <style>
           @page { margin: 0; }
+          * { box-sizing: border-box; }
           body {
             width: ${brand.anchoPx}px;
             font-family: Arial, Helvetica, sans-serif;
             margin: 0;
-            padding: 2px 2px 2px 0px;
+            padding: ${brand.bodyPadding};
             color: #000;
             background-color: #fff;
             -webkit-font-smoothing: none;
@@ -329,7 +355,7 @@ export class PrintService {
         <div class="header text-center">
           ${brand.logoUrl ? `
           <div class="logo-container" style="margin-bottom: 4px;">
-            <img src="${brand.logoUrl}" alt="${this.escapeHtml(brand.nombreNegocio)}" referrerpolicy="no-referrer" style="max-width: ${brand.anchoPx - 4}px; max-height: 85px; object-fit: contain; display: inline-block;" />
+            <img src="${brand.logoUrl}" alt="${this.escapeHtml(brand.nombreNegocio)}" referrerpolicy="no-referrer" style="max-width: ${brand.logoMaxWidth}px; max-height: 85px; object-fit: contain; display: inline-block;" />
           </div>
           ` : ''}
           <div class="brand">${this.escapeHtml(brand.nombreNegocio)}</div>
@@ -487,11 +513,12 @@ export class PrintService {
         <title>Ticket Canal ${this.escapeHtml(ticketData.folio)}</title>
         <style>
           @page { margin: 0; }
+          * { box-sizing: border-box; }
           body {
             width: ${brand.anchoPx}px;
             font-family: Arial, Helvetica, sans-serif;
             margin: 0;
-            padding: 2px 2px 2px 0px;
+            padding: ${brand.bodyPadding};
             color: #000;
             background-color: #fff;
             -webkit-font-smoothing: none;
@@ -592,11 +619,12 @@ export class PrintService {
         <title>Comanda ${this.escapeHtml(ticketData.folio)}</title>
         <style>
           @page { margin: 0; }
+          * { box-sizing: border-box; }
           body {
             width: ${brand.anchoPx}px;
             font-family: Arial, Helvetica, sans-serif;
             margin: 0;
-            padding: 2px 2px 2px 0px;
+            padding: ${brand.bodyPadding};
             color: #000;
             background-color: #fff;
             -webkit-font-smoothing: none;
@@ -679,11 +707,12 @@ export class PrintService {
         <title>Ticket de Cobro ${this.escapeHtml(ticketData.folio)}</title>
         <style>
           @page { margin: 0; }
+          * { box-sizing: border-box; }
           body {
             width: ${brand.anchoPx}px;
             font-family: Arial, Helvetica, sans-serif;
             margin: 0;
-            padding: 2px 2px 2px 0px;
+            padding: ${brand.bodyPadding};
             color: #000;
             background-color: #fff;
             -webkit-font-smoothing: none;
@@ -710,7 +739,7 @@ export class PrintService {
           <div class="subtitle">PRECUENTA - POR PAGAR</div>
           ${brand.logoUrl ? `
           <div style="margin: 4px 0;">
-            <img src="${brand.logoUrl}" alt="${this.escapeHtml(brand.nombreNegocio)}" referrerpolicy="no-referrer" style="max-width: ${brand.anchoPx - 4}px; max-height: 75px; object-fit: contain; display: inline-block;" />
+            <img src="${brand.logoUrl}" alt="${this.escapeHtml(brand.nombreNegocio)}" referrerpolicy="no-referrer" style="max-width: ${brand.logoMaxWidth}px; max-height: 75px; object-fit: contain; display: inline-block;" />
           </div>
           ` : ''}
           <div class="brand">${this.escapeHtml(brand.nombreNegocio)}</div>

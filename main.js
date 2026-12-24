@@ -1050,7 +1050,8 @@ ipcMain.on('print-silent', (_event, payload) => {
 
         const printOpts = {
           silent: true,
-          printBackground: true
+          printBackground: true,
+          margins: { marginType: 'none' }
         };
 
         if (requestedDeviceName) {
