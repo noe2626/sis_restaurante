@@ -28,14 +28,108 @@
 }
 
 .pos-btn-pending {
-    background: linear-gradient(135deg, #FF9500, #F97316);
+    background: linear-gradient(90deg, #0B2447 0%, #133463 100%);
     border: none;
     color: #ffffff;
-    box-shadow: 0 4px 12px rgba(249, 115, 22, 0.28);
+    padding-top: 5px;
+    padding-bottom: 5px;
 }
 .pos-btn-pending:hover {
     background: linear-gradient(135deg, #F97316, #EA580C);
     color: #ffffff;
+}
+
+.pos-pending-counters {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #ffffff;
+    border-radius: 999px;
+    padding: 2px 8px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
+}
+
+.pos-counter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+.pos-counter-pill.is-direct {
+    color: #dc2626;
+}
+.pos-counter-pill.is-ready {
+    color: #15803d;
+}
+
+.pos-counter-divider {
+    width: 1px;
+    height: 12px;
+    background: #e2e8f0;
+}
+
+.pos-pending-tabs {
+    display: flex;
+    gap: 6px;
+    background: #f1f5f9;
+    padding: 4px;
+    border-radius: 12px;
+    flex-wrap: wrap;
+}
+
+.pos-pending-tab {
+    flex: 1 1 0;
+    min-width: 150px;
+    border: none;
+    background: transparent;
+    color: #475569;
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.pos-pending-tab:hover:not(.active) {
+    background: rgba(255, 255, 255, 0.65);
+    color: #0B1E3D;
+}
+.pos-pending-tab.active {
+    background: #ffffff;
+    color: #0B1E3D;
+    box-shadow: 0 2px 6px rgba(11, 30, 61, 0.08);
+}
+.pos-pending-tab.tab-ready i { color: #16a34a; }
+.pos-pending-tab.tab-direct i { color: #dc2626; }
+.pos-pending-tab.tab-prep i { color: #ea580c; }
+
+.pos-tab-badge {
+    min-width: 22px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.pos-tab-badge.badge-ready {
+    background: #dcfce7;
+    color: #15803d;
+}
+.pos-tab-badge.badge-direct {
+    background: #fee2e2;
+    color: #dc2626;
+}
+.pos-tab-badge.badge-prep {
+    background: #ffedd5;
+    color: #c2410c;
 }
 
 .pos-section-card {
@@ -54,31 +148,24 @@
     margin-bottom: 6px;
 }
 
-.pos-price-input {
+.pos-barcode-badge {
+    width: 42px;
     height: 38px;
     border-radius: 8px;
-    background: #f8fafc;
-    border-color: #cbd5e1;
-    color: #0f172a;
-    text-align: right;
-}
-
-.pos-btn-add {
-    height: 38px;
-    border-radius: 8px;
-    background: #0B2447;
-    border: none;
-    color: #ffffff;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #0B2447;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.15rem;
-    transition: background 0.15s ease, transform 0.12s ease;
+    font-size: 1.2rem;
+    padding: 0;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
-.pos-btn-add:hover {
-    background: #143666;
+.pos-barcode-badge:hover {
+    background: #0B2447;
+    border-color: #0B2447;
     color: #ffffff;
-    transform: translateY(-1px);
 }
 
 .pos-quick-grid-wrap {
@@ -155,34 +242,61 @@
     border-color: #f1f5f9;
 }
 
+.pos-qty-stepper {
+    display: inline-flex;
+    align-items: stretch;
+    height: 32px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #ffffff;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.pos-qty-stepper:focus-within {
+    border-color: #0B2447;
+    box-shadow: 0 0 0 2px rgba(11, 36, 71, 0.12);
+}
+
 .pos-qty-btn {
     width: 28px;
-    height: 28px;
     padding: 0;
-    border-radius: 50%;
-    border: 1.5px solid #94a3b8;
-    background: #ffffff;
+    border: none;
+    background: #f8fafc;
     color: #0B2447;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     font-size: 0.95rem;
-    transition: all 0.15s ease;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+.pos-qty-btn:first-child {
+    border-right: 1px solid #e2e8f0;
+}
+.pos-qty-btn:last-child {
+    border-left: 1px solid #e2e8f0;
 }
 .pos-qty-btn:hover {
     background: #0B2447;
-    border-color: #0B2447;
     color: #ffffff;
 }
 
 .pos-qty-input {
-    width: 56px;
-    height: 30px;
-    padding: 2px 4px;
+    width: 44px;
+    border: none;
+    outline: none;
+    background: transparent;
     text-align: center;
-    font-weight: 600;
-    border-radius: 7px;
-    border-color: #cbd5e1;
+    font-weight: 700;
+    font-size: 0.88rem;
+    color: #0B1E3D;
+    padding: 0 2px;
+    -moz-appearance: textfield;
+}
+.pos-qty-input::-webkit-outer-spin-button,
+.pos-qty-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
 }
 
 .pos-edit-price-icon {
@@ -199,6 +313,47 @@
 }
 .pos-trash-icon:hover {
     transform: scale(1.12);
+}
+
+.pos-note-btn {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 7px;
+    border: none;
+    background: #f1f5f9;
+    color: #64748b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+}
+.pos-note-btn:hover {
+    background: #e2e8f0;
+    color: #0b1e3d;
+}
+.pos-note-btn.has-note {
+    background: #fef3dc;
+    color: #d97706;
+}
+
+.pos-item-note-preview {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #b45309;
+    cursor: pointer;
+    margin-top: 2px;
+    line-height: 1.25;
+}
+
+.pos-note-edit-row {
+    background: #fffbeb;
+}
+
+.pos-item-note-input {
+    font-size: 0.8rem;
+    border-color: #fdba74;
+    background: #ffffff;
 }
 
 .pos-notes-box {
@@ -616,6 +771,17 @@
 .pagos-divididos-container::-webkit-scrollbar-thumb {
     background-color: #cbd5e1;
     border-radius: 4px;
+}
+
+.pos-btn-prep-option {
+    color: #ea580c;
+    border-color: #f97316;
+    background: #fff7ed;
+}
+.pos-btn-prep-option:hover:not(:disabled) {
+    background: #f97316;
+    border-color: #ea580c;
+    color: #ffffff;
 }
 
 #finalizarModal button {

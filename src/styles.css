@@ -968,3 +968,9 @@ body {
   }
 }
 
+/* Asegurar que los desplegables de ng-select siempre queden por encima de modales Bootstrap (z-index 1055) */
+.ng-dropdown-panel {
+  z-index: 2050 !important;
+}
+
+

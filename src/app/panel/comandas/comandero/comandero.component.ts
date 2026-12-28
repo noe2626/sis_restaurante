@@ -1,6 +1,7 @@
-import { Component, Inject, OnDestroy, OnInit, PLATFORM_ID } from '@angular/core';
+import { Component, Inject, OnDestroy, OnInit, PLATFORM_ID, ViewChild } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
+import { NgSelectComponent } from '@ng-select/ng-select';
 import { interval, Observable, Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
 import CryptoJS from 'crypto-js';
@@ -85,6 +86,11 @@ export class ComanderoComponent implements OnInit, OnDestroy {
   // Controles de interfaz compacta del modal de comanda
   mostrarOpcionesCuenta: boolean = false;
   notaAbiertaIdx: number | null = null;
+  tabMovilComanda: 'catalogo' | 'ronda' = 'catalogo';
+  ultimoProductoAgregadoId: number | null = null;
+  private flashAgregadoTimer: any = null;
+
+  @ViewChild('buscadorProdSelect') buscadorProdSelect?: NgSelectComponent;
 
   productoBuscadorId: number | null = null;
   carritoComanda: Array<{
@@ -256,6 +262,19 @@ export class ComanderoComponent implements OnInit, OnDestroy {
 
   get totalCarritoComanda(): number {
     return this.carritoComanda.reduce((sum, item) => sum + (Number(item.subtotal) || 0), 0);
+  }
+
+  get totalUnidadesCarrito(): number {
+    const sum = this.carritoComanda.reduce((acc, item) => acc + (Number(item.cantidad) || 0), 0);
+    return Math.round(sum * 100) / 100;
+  }
+
+  getCantidadEnCarrito(idProducto: number): number {
+    const pid = Number(idProducto);
+    const total = this.carritoComanda
+      .filter((i) => Number(i.id) === pid)
+      .reduce((acc, i) => acc + (Number(i.cantidad) || 0), 0);
+    return Math.round(total * 100) / 100;
   }
 
   get cuentasDeMesaActiva(): any[] {
@@ -470,6 +489,8 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     this.subcuentaActivaIdx = 0;
     this.mostrarOpcionesCuenta = false;
     this.notaAbiertaIdx = null;
+    this.tabMovilComanda = 'catalogo';
+    this.limpiarBuscadorProducto();
 
     this.mostrarModal('nuevaComandaModal');
   }
@@ -507,6 +528,10 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     this.dividirDesdeInicio = false;
     this.subcuentasIniciales = [];
     this.subcuentaActivaIdx = 0;
+    this.mostrarOpcionesCuenta = false;
+    this.notaAbiertaIdx = null;
+    this.tabMovilComanda = 'catalogo';
+    this.limpiarBuscadorProducto();
 
     this.ocultarModal('reservacionesHoyModal');
     setTimeout(() => {
@@ -698,6 +723,8 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     this.carritoComanda = [];
     this.mostrarOpcionesCuenta = false;
     this.notaAbiertaIdx = null;
+    this.tabMovilComanda = 'catalogo';
+    this.limpiarBuscadorProducto();
 
     this.ocultarModal('detalleCuentaModal');
     setTimeout(() => {
@@ -743,35 +770,72 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     return nombreMatch || codigoMatch || catMatch;
   }
 
-  agregarProductoDesdeBuscador(): void {
-    if (!this.productoBuscadorId) return;
-    const prod = this.posCache.getProducto(this.productoBuscadorId) || this.productos.find((p) => p.id == this.productoBuscadorId);
-    if (prod) {
-      this.agregarProductoAComanda(prod);
+  private limpiarBuscadorProducto(): void {
+    this.productoBuscadorId = null;
+    setTimeout(() => {
       this.productoBuscadorId = null;
-    }
+      if (this.buscadorProdSelect) {
+        this.buscadorProdSelect.clearModel();
+        this.buscadorProdSelect.searchTerm = '';
+        this.buscadorProdSelect.close();
+        this.buscadorProdSelect.blur();
+      }
+    }, 0);
   }
 
-  agregarProductoAComanda(prod: any): void {
+  agregarProductoDesdeBuscador(): void {
+    const selectedId = this.productoBuscadorId;
+    if (!selectedId) return;
+    const prod = this.posCache.getProducto(selectedId) || this.productos.find((p) => p.id == selectedId);
+    if (prod) {
+      this.agregarProductoAComanda(prod);
+    }
+    this.limpiarBuscadorProducto();
+  }
+
+  agregarProductoAComanda(prod: any, event?: Event): void {
+    if (event?.currentTarget && typeof (event.currentTarget as HTMLElement).blur === 'function') {
+      (event.currentTarget as HTMLElement).blur();
+    }
     if (!prod || prod.disabled) return;
-    const calculo = this.posCache.calcularPrecioItem(
-      prod.id,
-      this.idSucursal,
-      this.idClienteInput,
-      1
+
+    const subIdx = this.dividirDesdeInicio ? this.subcuentaActivaIdx : 0;
+    const existente = this.carritoComanda.find(
+      (i) => Number(i.id) === Number(prod.id) && i.subcuentaIdx === subIdx && !(i.notas || '').trim()
     );
 
-    this.carritoComanda.unshift({
-      id: prod.id,
-      nombre: prod.nombre,
-      cantidad: 1,
-      precio: calculo.precio,
-      precio_base: calculo.precioBase,
-      subtotal: calculo.subtotal,
-      promocion: calculo.promocion,
-      notas: '',
-      subcuentaIdx: this.dividirDesdeInicio ? this.subcuentaActivaIdx : 0
-    });
+    if (existente) {
+      existente.cantidad = Math.round(((Number(existente.cantidad) || 0) + 1) * 1000) / 1000;
+      this.recalcularItemComanda(existente);
+    } else {
+      const calculo = this.posCache.calcularPrecioItem(
+        prod.id,
+        this.idSucursal,
+        this.idClienteInput,
+        1
+      );
+
+      this.carritoComanda.unshift({
+        id: prod.id,
+        nombre: prod.nombre,
+        cantidad: 1,
+        precio: calculo.precio,
+        precio_base: calculo.precioBase,
+        subtotal: calculo.subtotal,
+        promocion: calculo.promocion,
+        notas: '',
+        subcuentaIdx: subIdx
+      });
+    }
+
+    // Confirmación visual breve sin dejar la tarjeta seleccionada
+    this.ultimoProductoAgregadoId = Number(prod.id);
+    if (this.flashAgregadoTimer) {
+      clearTimeout(this.flashAgregadoTimer);
+    }
+    this.flashAgregadoTimer = setTimeout(() => {
+      this.ultimoProductoAgregadoId = null;
+    }, 260);
   }
 
   onClienteModalChange(): void {

@@ -363,7 +363,8 @@ export class VentasListaComponent implements OnInit, OnDestroy {
               cantidad: Number(prod.pivot ? prod.pivot.cantidad : prod.cantidad) || 0,
               precio: Number(prod.pivot ? prod.pivot.precio : prod.precio) || 0,
               total: Number(prod.pivot ? prod.pivot.total : prod.total) || 0,
-              promocion: prod.pivot ? prod.pivot.promocion : prod.promocion
+              promocion: prod.pivot ? prod.pivot.promocion : prod.promocion,
+              notas: prod.pivot ? (prod.pivot.notas || null) : (prod.notas || null)
             }))
           };
           this.printService.imprimirTicketCobro(ticketData);
@@ -402,7 +403,8 @@ export class VentasListaComponent implements OnInit, OnDestroy {
           cantidad: prod.pivot.cantidad,
           precio: prod.pivot.precio,
           total: prod.pivot.total,
-          promocion: prod.pivot.promocion
+          promocion: prod.pivot.promocion,
+          notas: prod.pivot.notas || null
         }))
       };
       this.printService.imprimirTicket(ticketData);
@@ -436,7 +438,8 @@ export class VentasListaComponent implements OnInit, OnDestroy {
           cantidad: prod.pivot.cantidad,
           precio: prod.pivot.precio,
           total: prod.pivot.total,
-          promocion: prod.pivot.promocion
+          promocion: prod.pivot.promocion,
+          notas: prod.pivot.notas || null
         }))
       };
       this.printService.imprimirComanda(ticketData);
@@ -473,7 +476,8 @@ export class VentasListaComponent implements OnInit, OnDestroy {
           cantidad: prod.pivot.cantidad,
           precio: prod.pivot.precio,
           total: prod.pivot.total,
-          promocion: prod.pivot.promocion
+          promocion: prod.pivot.promocion,
+          notas: prod.pivot.notas || null
         }))
       };
       this.printService.imprimirTicketCanal(ticketData);

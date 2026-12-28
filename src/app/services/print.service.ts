@@ -23,6 +23,7 @@ export interface TicketItem {
   precio: number;
   total: number;
   promocion?: string;
+  notas?: string | null;
 }
 
 export interface TicketData {
@@ -299,6 +300,7 @@ export class PrintService {
             </div>
           </div>
           ${p.promocion ? `<div style="font-size: 8px; color: #333; padding-left: 8px;">(${this.escapeHtml(p.promocion)})</div>` : ''}
+          ${p.notas ? `<div style="font-size: 8px; font-style: italic; color: #222; padding-left: 8px;">* ${this.escapeHtml(p.notas)}</div>` : ''}
         </div>
       `;
     });
@@ -605,6 +607,7 @@ export class PrintService {
         <div style="margin-bottom: 6px; font-size: 14px; font-weight: bold; font-family: Arial, Helvetica, sans-serif; border-bottom: 1px dotted #ccc; padding-bottom: 4px;">
           <span style="font-size: 18px; padding-right: 8px;">${this.formatCantidad(p.cantidad)}</span> x <span style="text-transform: uppercase;">${this.escapeHtml(p.nombre)}</span>
           ${p.promocion ? `<div style="font-size: 10px; font-weight: normal; margin-left: 28px; color: #555;">Promo: ${this.escapeHtml(p.promocion)}</div>` : ''}
+          ${p.notas ? `<div style="font-size: 11px; font-weight: bold; margin-left: 24px; margin-top: 2px; padding: 2px 4px; border-left: 2px solid #000;">NOTA: ${this.escapeHtml(p.notas)}</div>` : ''}
         </div>
       `;
     });
@@ -688,6 +691,7 @@ export class PrintService {
             </div>
           </div>
           ${p.promocion ? `<div style="font-size: 8px; color: #333; padding-left: 8px;">(${this.escapeHtml(p.promocion)})</div>` : ''}
+          ${p.notas ? `<div style="font-size: 8px; font-style: italic; color: #222; padding-left: 8px;">* ${this.escapeHtml(p.notas)}</div>` : ''}
         </div>
       `;
     });

@@ -316,8 +316,8 @@
 <!-- MODAL 1: DETALLE DE CUENTA ABIERTA Y SUS RONDAS           -->
 <!-- ========================================================= -->
 <div class="modal fade" id="detalleCuentaModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-    <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden" *ngIf="cuentaActiva">
+  <div class="modal-dialog modal-lg modal-fullscreen-md-down modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow-lg rounded-4 cmd-modal-mobile-flat overflow-hidden" *ngIf="cuentaActiva">
       <!-- Cabecera Azul Marino POSComandex -->
       <div class="modal-header cmd-modal-header py-3 px-4">
         <div class="flex-grow-1 me-2">
@@ -551,15 +551,15 @@
 <!-- MODAL 2: CREAR COMANDA (NUEVA CUENTA O NUEVA RONDA)       -->
 <!-- ========================================================= -->
 <div class="modal fade" id="nuevaComandaModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
-  <div class="modal-dialog modal-xl modal-dialog-centered cmd-nueva-modal-dialog">
-    <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden cmd-nueva-modal-content">
+  <div class="modal-dialog modal-xl modal-fullscreen-lg-down modal-dialog-centered cmd-nueva-modal-dialog">
+    <div class="modal-content border-0 shadow-lg rounded-4 cmd-nueva-modal-content overflow-hidden">
       <!-- Cabecera Azul Marino POSComandex -->
-      <div class="modal-header cmd-modal-header py-3 px-4">
-        <div class="d-flex align-items-center gap-2 flex-wrap">
-          <span class="cmd-modal-icon-badge">
+      <div class="modal-header cmd-modal-header py-2.5 py-md-3 px-3 px-md-4">
+        <div class="d-flex align-items-center gap-2 flex-wrap min-w-0">
+          <span class="cmd-modal-icon-badge flex-shrink-0">
             <i class="bi bi-fire"></i>
           </span>
-          <h5 class="modal-title fw-bold mb-0 text-white">
+          <h5 class="modal-title fw-bold mb-0 text-white text-truncate" style="font-size: 1.05rem;">
             <ng-container *ngIf="modoModal === 'nueva_cuenta'">
               {{ mesaSeleccionadaParaAbrir ? ('Abrir ' + mesaSeleccionadaParaAbrir.nombre) : 'Nueva Cuenta Libre' }}
             </ng-container>
@@ -567,14 +567,35 @@
               {{ cuentaActiva?.referencia }}
             </ng-container>
           </h5>
-          <span class="cmd-modal-round-pill">
+          <span class="cmd-modal-round-pill flex-shrink-0">
             Ronda #{{ modoModal === 'nueva_cuenta' ? 1 : ((cuentaActiva?.comandas?.length || 0) + 1) }}
           </span>
         </div>
         <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
 
-      <div class="modal-body p-3 p-md-4 cmd-nueva-modal-body" style="background: #F4F7FB;">
+      <!-- Switcher móvil (< 992px): Menú vs Ronda -->
+      <div class="cmd-mobile-tabs d-lg-none">
+        <button type="button"
+                class="cmd-mobile-tab-btn"
+                [class.active]="tabMovilComanda === 'catalogo'"
+                (click)="tabMovilComanda = 'catalogo'">
+          <i class="bi bi-grid-fill"></i>
+          <span>Menú</span>
+        </button>
+        <button type="button"
+                class="cmd-mobile-tab-btn"
+                [class.active]="tabMovilComanda === 'ronda'"
+                (click)="tabMovilComanda = 'ronda'">
+          <i class="bi bi-receipt"></i>
+          <span>Ronda</span>
+          <span class="cmd-mobile-tab-badge" [class.has-items]="carritoComanda.length > 0">
+            {{ totalUnidadesCarrito }}
+          </span>
+        </button>
+      </div>
+
+      <div class="modal-body p-2.5 p-md-3 p-lg-4 cmd-nueva-modal-body" style="background: #F4F7FB;">
         <!-- Tira compacta de datos de la cuenta (solo al abrir cuenta nueva) -->
         <div class="cmd-account-bar mb-3" *ngIf="modoModal === 'nueva_cuenta'">
           <!-- Banner si esta cuenta se abre desde una reservación -->
@@ -716,26 +737,28 @@
           </div>
         </div>
 
-        <div class="row g-3 align-items-stretch cmd-modal-split-row pb-2">
-          <!-- Izquierda: Panel unificado Buscador + Selección Rápida cuadrada 4/fila -->
-          <div class="col-12 col-lg-7 cmd-modal-col pb-2">
+        <div class="row g-2 g-lg-3 align-items-stretch cmd-modal-split-row">
+          <!-- Izquierda: Panel unificado Buscador + Selección Rápida -->
+          <div class="col-12 col-lg-7 cmd-modal-col" [class.cmd-mobile-hidden]="tabMovilComanda !== 'catalogo'">
             <div class="cmd-catalog-panel h-100">
-              <div class="mb-3">
-                <label class="form-label small fw-bold mb-1" style="color: #0B1E3D;">
+              <div class="mb-2 mb-md-3">
+                <label class="form-label small fw-bold mb-1 d-none d-lg-block" style="color: #0B1E3D;">
                   <i class="bi bi-search me-1"></i>Buscar Producto
                 </label>
-                <ng-select [(ngModel)]="productoBuscadorId"
+                <ng-select #buscadorProdSelect
+                           [(ngModel)]="productoBuscadorId"
                            [items]="productos"
                            bindLabel="nombre"
                            bindValue="id"
                            [searchFn]="customSearch"
                            [virtualScroll]="true"
-                           placeholder="Buscar por nombre o código..."
+                           [clearable]="true"
+                           placeholder="Buscar platillo o bebida por nombre o código..."
                            (change)="agregarProductoDesdeBuscador()">
                   <ng-template ng-option-tmp let-item="item">
-                    <div class="d-flex justify-content-between">
-                      <span>{{ item.nombre }}</span>
-                      <span class="text-success fw-bold">${{ item.precio }}</span>
+                    <div class="d-flex justify-content-between align-items-center gap-2">
+                      <span class="text-truncate">{{ item.nombre }}</span>
+                      <span class="text-success fw-bold flex-shrink-0">${{ item.precio }}</span>
                     </div>
                   </ng-template>
                 </ng-select>
@@ -745,11 +768,11 @@
                 <h6 class="fw-bold small text-uppercase mb-0" style="color: #0B1E3D; letter-spacing: 0.03em;">
                   <i class="bi bi-lightning-fill text-warning me-1"></i>Selección Rápida
                 </h6>
-                <span class="text-muted" style="font-size: 0.74rem;">Toca un platillo para agregar</span>
+                <span class="text-muted" style="font-size: 0.74rem;">Toca para agregar</span>
               </div>
 
-              <!-- Filtro rápido por Categoría -->
-              <div class="pcx-cat-bar" *ngIf="categorias.length > 0">
+              <!-- Filtro rápido por Categoría (scroll horizontal táctil en móvil) -->
+              <div class="pcx-cat-bar cmd-cat-scroll" *ngIf="categorias.length > 0">
                 <button type="button"
                         class="pcx-cat-chip"
                         [class.active]="categoriaActiva === 'rapidos'"
@@ -782,10 +805,16 @@
                   <button type="button"
                           class="btn cmd-btn-quick border-0"
                           *ngFor="let prod of productosGridMostrados; let i = index"
-                          [ngClass]="{'cmd-btn-quick-img': prod.imagenUrl && !prod.imagenError}"
+                          [ngClass]="{
+                            'cmd-btn-quick-img': prod.imagenUrl && !prod.imagenError,
+                            'cmd-btn-quick-flash': ultimoProductoAgregadoId === prod.id
+                          }"
                           [style.background-color]="(prod.imagenUrl && !prod.imagenError) ? '#ffffff' : colores[i % colores.length]"
                           [disabled]="prod.disabled"
-                          (click)="agregarProductoAComanda(prod)">
+                          (click)="agregarProductoAComanda(prod, $event)">
+                    <span *ngIf="getCantidadEnCarrito(prod.id) > 0" class="cmd-quick-qty-badge">
+                      {{ getCantidadEnCarrito(prod.id) }}
+                    </span>
                     <ng-container *ngIf="prod.imagenUrl && !prod.imagenError; else sinImgCmd">
                       <div class="cmd-quick-img-wrap">
                         <img [src]="prod.imagenUrl" [alt]="prod.nombre" class="cmd-quick-img" referrerpolicy="no-referrer" loading="lazy" (error)="prod.imagenError = true">
@@ -803,8 +832,8 @@
             </div>
           </div>
 
-          <!-- Derecha: Platillos de esta Comanda (filas limpias y compactas) -->
-          <div class="col-12 col-lg-5 cmd-modal-col pb-2">
+          <!-- Derecha: Platillos de esta Comanda (pantalla completa en tab móvil 'ronda') -->
+          <div class="col-12 col-lg-5 cmd-modal-col" [class.cmd-mobile-hidden]="tabMovilComanda !== 'ronda'">
             <div class="cmd-ronda-panel h-100">
               <div class="cmd-ronda-header">
                 <span class="fw-bold d-flex align-items-center gap-2">
@@ -817,7 +846,13 @@
               <div class="cmd-ronda-list">
                 <div *ngIf="carritoComanda.length === 0" class="text-center text-muted py-5 small">
                   <i class="bi bi-cart-plus fs-2 d-block mb-1 opacity-50"></i>
-                  Toca los platillos de la izquierda para armar la comanda.
+                  <span class="d-none d-lg-inline">Toca los platillos de la izquierda para armar la comanda.</span>
+                  <div class="d-lg-none">
+                    <div>Aún no hay platillos en esta ronda.</div>
+                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill mt-2 px-3 fw-semibold" (click)="tabMovilComanda = 'catalogo'">
+                      <i class="bi bi-grid-fill me-1"></i>Ir al Menú
+                    </button>
+                  </div>
                 </div>
 
                 <div *ngFor="let item of carritoComanda; let idx = index" class="cmd-ronda-row">
@@ -926,6 +961,27 @@
           </div>
         </div>
       </div>
+
+      <!-- Barra inferior fija en móvil cuando está en pestaña Menú -->
+      <div class="cmd-mobile-sticky-bar d-lg-none" *ngIf="tabMovilComanda === 'catalogo'">
+        <button type="button"
+                class="btn cmd-mobile-summary-btn"
+                (click)="tabMovilComanda = 'ronda'">
+          <span class="cmd-mobile-summary-count">{{ totalUnidadesCarrito }}</span>
+          <div class="text-start lh-sm">
+            <div class="fw-bold small text-dark">{{ carritoComanda.length === 0 ? 'Sin platillos' : 'Ver ronda / notas' }}</div>
+            <div class="fw-extrabold text-success" style="font-size: 0.92rem;">{{ totalCarritoComanda | currency }}</div>
+          </div>
+          <i class="bi bi-chevron-right text-muted ms-auto"></i>
+        </button>
+        <button type="button"
+                class="btn cmd-send-btn cmd-mobile-send-btn"
+                [disabled]="enviandoComanda || carritoComanda.length === 0"
+                (click)="enviarComandaACocina()">
+          <i class="bi bi-send-fill me-1"></i>
+          <span>{{ enviandoComanda ? 'Enviando...' : 'Enviar' }}</span>
+        </button>
+      </div>
     </div>
   </div>
 </div>
@@ -934,7 +990,7 @@
 <!-- MODAL 3: DIVIDIR CUENTA EXISTENTE                         -->
 <!-- ========================================================= -->
 <div class="modal fade" id="dividirCuentaModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
-  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+  <div class="modal-dialog modal-xl modal-fullscreen-md-down modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content" *ngIf="cuentaActiva">
       <div class="modal-header pcx-modal-header">
         <div>
@@ -1085,7 +1141,7 @@
 <!-- MODAL 4: TRANSFERIR / MOVER CUENTA O PRODUCTOS            -->
 <!-- ========================================================= -->
 <div class="modal fade" id="transferirCuentaModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
-  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+  <div class="modal-dialog modal-lg modal-fullscreen-md-down modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content" *ngIf="cuentaActiva">
       <div class="modal-header pcx-modal-header">
         <div>
@@ -1267,7 +1323,7 @@
 <!-- MODAL 5: RESERVACIONES DE HOY (ABRIR CUENTA DESDE MESERO) -->
 <!-- ========================================================= -->
 <div class="modal fade" id="reservacionesHoyModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+  <div class="modal-dialog modal-lg modal-fullscreen-md-down modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header pcx-modal-header">
         <div>

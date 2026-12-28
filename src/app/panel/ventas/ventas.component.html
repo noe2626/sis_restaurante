@@ -15,9 +15,23 @@
                 <i class="bi bi-arrow-clockwise me-1" [class.spin-icon]="cargandoCatalogo"></i>
                 <span>{{ cargandoCatalogo ? 'Recargando...' : 'Recargar catálogo' }}</span>
             </button>
-            <button class="btn btn-sm pos-btn-pending fw-bold rounded-pill px-3" (click)="abrirModalPedidosPendientes()">
-                <i class="bi bi-clock-history me-1"></i> Pedidos Pendientes
-                <span class="badge bg-danger ms-1 rounded-pill" *ngIf="ordenesPendientes.length > 0">{{ ordenesPendientes.length }}</span>
+            <button class="btn btn-sm pos-btn-pending fw-bold rounded-pill px-3 d-inline-flex align-items-center gap-2" (click)="abrirModalPedidosPendientes()">
+                <i class="bi bi-clock-history"></i>
+                <span>Pedidos Pendientes</span>
+                <span class="pos-pending-counters" *ngIf="ordenesDirectasPendientes.length > 0 || ordenesPreparadasListas.length > 0">
+                    <span class="pos-counter-pill is-direct"
+                          *ngIf="ordenesDirectasPendientes.length > 0"
+                          title="Órdenes de venta pendientes">
+                        <i class="bi bi-receipt"></i>{{ ordenesDirectasPendientes.length }}
+                    </span>
+                    <span class="pos-counter-divider"
+                          *ngIf="ordenesDirectasPendientes.length > 0 && ordenesPreparadasListas.length > 0"></span>
+                    <span class="pos-counter-pill is-ready"
+                          *ngIf="ordenesPreparadasListas.length > 0"
+                          title="Pedidos preparados listos">
+                        <i class="bi bi-check-circle-fill"></i>{{ ordenesPreparadasListas.length }}
+                    </span>
+                </span>
             </button>
         </div>
     </div>
@@ -48,65 +62,67 @@
 
             <!-- PASO 1: CLIENTE Y CANAL -->
             <div class="d-md-block" [ngClass]="{'d-none': activeTabMovil !== 'cliente'}">
-                <div class="pos-section-card mb-3">
-                    <!-- Selección de Cliente -->
-                    <div class="mb-3">
-                        <label class="pos-field-label"><i class="bi bi-person-fill me-1"></i> Cliente</label>
-                        <ng-select [(ngModel)]="idCliente"
-                                   (change)="getClienteSeleccionado()"
-                                   [items]="clientes"
-                                   bindLabel="nombre"
-                                   bindValue="id"
-                                   [clearable]="false"
-                                   placeholder="Seleccionar Cliente"
-                                   class="ventas-select">
-                        </ng-select>
-
-                        <!-- Tarjeta Informativa de Crédito del Cliente -->
-                        <div class="card mt-2 shadow-sm border border-info bg-info-subtle bg-opacity-10" *ngIf="idCliente && idCliente !== 1">
-                            <div class="card-body p-3 d-flex flex-column align-items-center justify-content-center" style="height: 120px;" *ngIf="!clienteSeleccionado">
-                                <div class="spinner-border spinner-border-sm text-info mb-2" role="status"></div>
-                                <span class="text-info small fw-semibold">Cargando línea de crédito...</span>
-                            </div>
-
-                            <div class="card-body p-3" *ngIf="clienteSeleccionado">
-                                <h6 class="fw-bold text-info mb-2 small"><i class="bi bi-credit-card me-1"></i> Línea de Crédito</h6>
-                                <div class="row g-2 text-center">
-                                    <div class="col-4">
-                                        <div class="text-secondary" style="font-size: 0.75rem;">Límite</div>
-                                        <div class="fw-bold text-dark fs-7">{{ clienteSeleccionado?.limite_credito | currency }}</div>
-                                    </div>
-                                    <div class="col-4">
-                                        <div class="text-secondary" style="font-size: 0.75rem;">Deuda</div>
-                                        <div class="fw-bold text-danger fs-7">{{ clienteSeleccionado?.saldo_pendiente | currency }}</div>
-                                    </div>
-                                    <div class="col-4">
-                                        <div class="text-secondary" style="font-size: 0.75rem;">Disponible</div>
-                                        <div class="fw-bold text-success fs-7">{{ clienteSeleccionado?.credito_disponible | currency }}</div>
-                                    </div>
+                <div class="pos-section-card mb-1">
+                    <div class="row">
+                        <div class="col-6">
+                            <label class="pos-field-label"><i class="bi bi-person-fill me-1"></i> Cliente</label>
+                            <ng-select [(ngModel)]="idCliente"
+                                       (change)="getClienteSeleccionado()"
+                                       [items]="clientes"
+                                       bindLabel="nombre"
+                                       bindValue="id"
+                                       [clearable]="false"
+                                       placeholder="Seleccionar Cliente"
+                                       class="ventas-select">
+                            </ng-select>
+    
+                            <!-- Tarjeta Informativa de Crédito del Cliente -->
+                            <div class="card mt-2 shadow-sm border border-info bg-info-subtle bg-opacity-10" *ngIf="idCliente && idCliente !== 1">
+                                <div class="card-body p-3 d-flex flex-column align-items-center justify-content-center" style="height: 120px;" *ngIf="!clienteSeleccionado">
+                                    <div class="spinner-border spinner-border-sm text-info mb-2" role="status"></div>
+                                    <span class="text-info small fw-semibold">Cargando línea de crédito...</span>
                                 </div>
-                                <div class="mt-2 text-end">
-                                    <button class="btn btn-xs btn-outline-info py-1 px-2 text-info border-info bg-transparent fw-semibold" style="font-size: 0.75rem;" (click)="abrirModalAbonosPos()">
-                                        <i class="bi bi-wallet2 me-1"></i> Registrar Abono
-                                    </button>
+    
+                                <div class="card-body p-3" *ngIf="clienteSeleccionado">
+                                    <h6 class="fw-bold text-info mb-2 small"><i class="bi bi-credit-card me-1"></i> Línea de Crédito</h6>
+                                    <div class="row g-2 text-center">
+                                        <div class="col-4">
+                                            <div class="text-secondary" style="font-size: 0.75rem;">Límite</div>
+                                            <div class="fw-bold text-dark fs-7">{{ clienteSeleccionado?.limite_credito | currency }}</div>
+                                        </div>
+                                        <div class="col-4">
+                                            <div class="text-secondary" style="font-size: 0.75rem;">Deuda</div>
+                                            <div class="fw-bold text-danger fs-7">{{ clienteSeleccionado?.saldo_pendiente | currency }}</div>
+                                        </div>
+                                        <div class="col-4">
+                                            <div class="text-secondary" style="font-size: 0.75rem;">Disponible</div>
+                                            <div class="fw-bold text-success fs-7">{{ clienteSeleccionado?.credito_disponible | currency }}</div>
+                                        </div>
+                                    </div>
+                                    <div class="mt-2 text-end">
+                                        <button class="btn btn-xs btn-outline-info py-1 px-2 text-info border-info bg-transparent fw-semibold" style="font-size: 0.75rem;" (click)="abrirModalAbonosPos()">
+                                            <i class="bi bi-wallet2 me-1"></i> Registrar Abono
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
+    
+                        <!-- Canal de Venta -->
+                        <div class="col-6">
+                            <label class="pos-field-label"><i class="bi bi-shop me-1"></i> Canal de Venta</label>
+                            <ng-select [(ngModel)]="idCanalVenta"
+                                       (change)="calcularTotal()"
+                                       [items]="canalesVenta"
+                                       bindLabel="nombre"
+                                       bindValue="id"
+                                       [clearable]="false"
+                                       placeholder="Seleccionar Canal"
+                                       class="ventas-select">
+                            </ng-select>
+                        </div>
                     </div>
-
-                    <!-- Canal de Venta -->
-                    <div>
-                        <label class="pos-field-label"><i class="bi bi-shop me-1"></i> Canal de Venta</label>
-                        <ng-select [(ngModel)]="idCanalVenta"
-                                   (change)="calcularTotal()"
-                                   [items]="canalesVenta"
-                                   bindLabel="nombre"
-                                   bindValue="id"
-                                   [clearable]="false"
-                                   placeholder="Seleccionar Canal"
-                                   class="ventas-select">
-                        </ng-select>
-                    </div>
+                    <!-- Selección de Cliente -->
                 </div>
 
                 <!-- Botón de Siguiente (Solo Móvil) -->
@@ -141,38 +157,41 @@
                 </div>
 
                 <!-- Buscar Producto -->
-                <div class="pos-section-card mb-3">
+                <div class="pos-section-card mb-1">
                     <label class="pos-field-label mb-2"><i class="bi bi-search me-1"></i> Buscar Producto</label>
-                    <form [formGroup]="formProd" class="row g-2 align-items-center">
-                        <div class="col-12 col-sm-7">
-                            <ng-select [items]="productos"
+                    <form [formGroup]="formProd" class="d-flex align-items-center gap-2">
+                        <div class="flex-grow-1 min-w-0">
+                            <input formControlName="cantidad" type="number" placeholder="Cantidad" min="0.001" step="any" style="display: none;">
+                            <ng-select #posBuscadorSelect
+                                    [items]="productos"
                                     bindLabel="nombre"
                                     bindValue="id"
-                                    placeholder="Buscar Producto"
+                                    placeholder="Buscar por nombre, categoría o escanear código..."
                                     formControlName="idProducto"
-                                    (change)="onProductoChange()"
+                                    (change)="agregarProductoDesdeBuscador($event)"
                                     class="ventas-select"
                                     [appendTo]="'body'"
                                     [virtualScroll]="true"
                                     [searchable]="true"
+                                    [clearable]="true"
                                     [searchFn]="customSearch">
                             <ng-template ng-option-tmp let-item="item">
-                                <div class="d-flex justify-content-between">
-                                <span>{{ item?.nombre }}</span>
-                                <small class="text-muted">{{ item?.codigo || 'N/A' }}</small>
+                                <div class="d-flex justify-content-between align-items-center gap-2">
+                                    <div class="d-flex flex-column text-truncate">
+                                        <span class="fw-semibold text-truncate">{{ item?.nombre }}</span>
+                                        <small class="text-muted" style="font-size: 0.72rem;">{{ item?.codigo || 'Sin código' }}</small>
+                                    </div>
+                                    <span class="fw-bold text-success flex-shrink-0">{{ item?.precio | currency }}</span>
                                 </div>
                             </ng-template>
                             </ng-select>
                         </div>
-                        <div class="col-8 col-sm-3">
-                            <input formControlName="cantidad" type="number" placeholder="Cantidad" min="0.001" step="any" style="display: none;">
-                            <input type="text" class="form-control pos-price-input fw-semibold" [value]="precioProd | currency" readonly>
-                        </div>
-                        <div class="col-4 col-sm-2">
-                            <button class="btn pos-btn-add w-100" (click)="agregarProducto()" title="Agregar producto al carrito">
-                                <i class="bi bi-plus-lg"></i>
-                            </button>
-                        </div>
+                        <button type="button"
+                                class="btn pos-barcode-badge flex-shrink-0"
+                                (click)="enfocarBuscadorPos()"
+                                title="Escanear código de barras o buscar producto">
+                            <i class="bi bi-upc-scan"></i>
+                        </button>
                     </form>
                 </div>
 
@@ -284,7 +303,7 @@
                           <th class="text-center">Cantidad</th>
                           <th class="text-center">Precio</th>
                           <th class="text-end">Total</th>
-                          <th style="width: 44px;"></th>
+                          <th style="width: 78px;"></th>
                         </tr>
                       </thead>
                       <tbody>
@@ -294,37 +313,71 @@
                             Agrega productos para comenzar la venta
                           </td>
                         </tr>
-                        <tr *ngFor="let item of carrito; let i = index" class="align-middle">
-                          <td class="td-carrito text-start ps-3 fw-semibold text-dark">{{item.nombre}}</td>
-                          <td>
-                            <div class="d-flex justify-content-center align-items-center gap-1">
-                              <button class="btn pos-qty-btn" (click)="decrementarCantidad(item)" title="Reducir cantidad">
-                                <i class="bi bi-dash"></i>
-                              </button>
-                              <input [(ngModel)]="item.cantidad" type="number" step="any" min="0.001" class="form-control pos-qty-input" (change)="actualizarSubtotal(item)">
-                              <button class="btn pos-qty-btn" (click)="incrementarCantidad(item)" title="Aumentar cantidad">
-                                <i class="bi bi-plus"></i>
-                              </button>
-                            </div>
-                          </td>
-                          <td>
-                            <div *ngIf="item.promocion" class="text-center">
-                              <span class="badge bg-success mb-1">{{item.promocion}}</span><br>
-                              <span>
-                                {{item.precio | currency}}
+                        <ng-container *ngFor="let item of carrito; let i = index">
+                          <tr class="align-middle">
+                            <td class="td-carrito text-start ps-3 fw-semibold text-dark">
+                              <div>{{item.nombre}}</div>
+                              <div *ngIf="item.notas && notaAbiertaIdx !== i"
+                                   class="pos-item-note-preview"
+                                   (click)="toggleNotaItemPos(i)"
+                                   title="Clic para editar nota">
+                                <i class="bi bi-chat-left-text me-1"></i>{{ item.notas }}
+                              </div>
+                            </td>
+                            <td class="text-center">
+                              <div class="pos-qty-stepper">
+                                <button type="button" class="pos-qty-btn" (click)="decrementarCantidad(item)" title="Reducir cantidad">
+                                  <i class="bi bi-dash"></i>
+                                </button>
+                                <input [(ngModel)]="item.cantidad" type="number" step="any" min="0.001" class="pos-qty-input" (change)="actualizarSubtotal(item)">
+                                <button type="button" class="pos-qty-btn" (click)="incrementarCantidad(item)" title="Aumentar cantidad">
+                                  <i class="bi bi-plus"></i>
+                                </button>
+                              </div>
+                            </td>
+                            <td>
+                              <div *ngIf="item.promocion" class="text-center">
+                                <span class="badge bg-success mb-1">{{item.promocion}}</span><br>
+                                <span>
+                                  {{item.precio | currency}}
+                                  <i class="bi bi-pencil-square ms-1 pos-edit-price-icon" title="Modificar precio (requiere Supervisor)" (click)="solicitarAutorizacionPrecio(item)"></i>
+                                </span>
+                              </div>
+                              <div *ngIf="!item.promocion" class="d-flex justify-content-center align-items-center">
+                                <span>{{item.precio | currency}}</span>
                                 <i class="bi bi-pencil-square ms-1 pos-edit-price-icon" title="Modificar precio (requiere Supervisor)" (click)="solicitarAutorizacionPrecio(item)"></i>
-                              </span>
-                            </div>
-                            <div *ngIf="!item.promocion" class="d-flex justify-content-center align-items-center">
-                              <span>{{item.precio | currency}}</span>
-                              <i class="bi bi-pencil-square ms-1 pos-edit-price-icon" title="Modificar precio (requiere Supervisor)" (click)="solicitarAutorizacionPrecio(item)"></i>
-                            </div>
-                          </td>
-                          <td class="text-end fw-bold text-dark">{{item.subtotal | currency}}</td>
-                          <td class="text-center pe-2">
-                            <i class="bi bi-trash3 pos-trash-icon" (click)="eliminarProducto(i)" title="Quitar producto"></i>
-                          </td>
-                        </tr>
+                              </div>
+                            </td>
+                            <td class="text-end fw-bold text-dark">{{item.subtotal | currency}}</td>
+                            <td class="text-center pe-2">
+                              <div class="d-inline-flex align-items-center gap-1">
+                                <button type="button"
+                                        class="btn pos-note-btn"
+                                        [class.has-note]="!!item.notas || notaAbiertaIdx === i"
+                                        (click)="toggleNotaItemPos(i)"
+                                        title="Agregar o editar nota del producto">
+                                  <i class="bi bi-chat-left-text"></i>
+                                </button>
+                                <i class="bi bi-trash3 pos-trash-icon" (click)="eliminarProducto(i)" title="Quitar producto"></i>
+                              </div>
+                            </td>
+                          </tr>
+                          <tr *ngIf="notaAbiertaIdx === i" class="pos-note-edit-row">
+                            <td colspan="5" class="px-3 py-2">
+                              <div class="d-flex align-items-center gap-1">
+                                <input type="text"
+                                       class="form-control form-control-sm pos-item-note-input"
+                                       [(ngModel)]="item.notas"
+                                       maxlength="255"
+                                       (keyup.enter)="notaAbiertaIdx = null"
+                                       placeholder="Nota para este producto (ej. sin cebolla, término medio, salsa aparte)...">
+                                <button type="button" class="btn btn-sm btn-pcx-navy px-2 py-1" (click)="notaAbiertaIdx = null" title="Guardar nota">
+                                  <i class="bi bi-check-lg"></i>
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        </ng-container>
                       </tbody>
                     </table>
                 </div>
@@ -389,43 +442,52 @@
                         <i class="bi bi-credit-card-2-front-fill text-primary"></i>
                     </div>
                     <div>
-                        <h5 class="modal-title fw-bold text-dark mb-0" id="pagoModalLabel">Cobro de Venta</h5>
-                        <span class="text-muted small fs-8" *ngIf="clienteSeleccionado">Cliente: <strong class="text-dark">{{ clienteSeleccionado.nombre }}</strong></span>
+                        <h5 class="modal-title fw-bold text-dark mb-0" id="pagoModalLabel">
+                            {{ ordenACobrar ? ('Cobro de Orden #' + ordenACobrar.folio) : 'Cobro de Venta' }}
+                        </h5>
+                        <span class="text-muted small fs-8" *ngIf="clienteCobro">Cliente: <strong class="text-dark">{{ clienteCobro.nombre }}</strong></span>
                     </div>
                 </div>
-                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close" (click)="ordenACobrar = null"></button>
             </div>
 
             <div class="modal-body px-4 pb-4 pt-1">
                 
-                <!-- 1. Botones de Selección Rápida Inicial (Directa / Orden / Crédito) -->
+                <!-- 1. Botones de Selección Rápida Inicial (Directa / Orden / Preparación / Crédito) -->
                 <div *ngIf="!ventaDirectaSeleccionada">
                     <!-- Hero Total Card -->
                     <div class="payment-hero-card mb-3 text-center p-3 text-white rounded-4 shadow-sm">
                         <span class="text-uppercase fw-semibold tracking-wider text-light small d-block mb-1 fs-8">Total de la Cuenta</span>
-                        <h1 class="fw-extrabold mb-0 display-6 font-monospace">{{ total | currency }}</h1>
+                        <h1 class="fw-extrabold mb-0 display-6 font-monospace">{{ totalCobro | currency }}</h1>
                         <div *ngIf="manejaIva && calculaIvaPos" class="small text-white-50 mt-1">
-                            Subtotal: {{ subTotal | currency }} · IVA: {{ iva | currency }}
+                            Subtotal: {{ subTotalCobro | currency }} · IVA: {{ ivaCobro | currency }}
                         </div>
                     </div>
 
                     <p class="text-muted small fw-semibold text-center mb-3">Selecciona el tipo de registro para continuar:</p>
                     
                     <div class="row g-2">
-                        <div class="col-4">
-                            <button class="btn btn-outline-success w-100 py-3 rounded-4 h-100 d-flex flex-column align-items-center justify-content-center gap-2 border-2 transition-all" (click)="seleccionarVentaDirecta()">
+                        <div class="col-6">
+                            <button class="btn btn-outline-success w-100 py-3 rounded-4 h-100 d-flex flex-column align-items-center justify-content-center gap-1 border-2 transition-all" (click)="seleccionarVentaDirecta()">
                                 <i class="bi bi-cash-coin fs-2"></i>
                                 <span class="fw-bold fs-7">Venta Directa</span>
                             </button>
                         </div>
-                        <div class="col-4">
-                            <button class="btn btn-outline-primary w-100 py-3 rounded-4 h-100 d-flex flex-column align-items-center justify-content-center gap-2 border-2 transition-all" [disabled]="guardandoVenta" (click)="seleccionarOrdenVenta()">
+                        <div class="col-6" *ngIf="!ordenACobrar">
+                            <button class="btn btn-outline-primary w-100 py-3 rounded-4 h-100 d-flex flex-column align-items-center justify-content-center gap-1 border-2 transition-all" [disabled]="guardandoVenta" (click)="seleccionarOrdenVenta()">
                                 <i class="bi bi-receipt fs-2"></i>
                                 <span class="fw-bold fs-7">Orden Venta</span>
                             </button>
                         </div>
-                        <div class="col-4">
-                            <button class="btn btn-outline-secondary w-100 py-3 rounded-4 h-100 d-flex flex-column align-items-center justify-content-center gap-2 border-2 transition-all" [disabled]="guardandoVenta" (click)="seleccionarVentaCredito()">
+                        <div class="col-6" *ngIf="!ordenACobrar">
+                            <button class="btn pos-btn-prep-option w-100 py-3 rounded-4 h-100 d-flex flex-column align-items-center justify-content-center gap-1 border-2 transition-all" [disabled]="guardandoVenta" (click)="seleccionarEnviarPreparacion()">
+                                <i class="bi bi-fire fs-2"></i>
+                                <span class="fw-bold fs-7">Enviar a Preparación</span>
+                                <small *ngIf="idVentaEditando && ventaEditandoTieneComanda" class="opacity-75" style="font-size: 0.7rem;">Solo productos nuevos</small>
+                            </button>
+                        </div>
+                        <div class="col-6">
+                            <button class="btn btn-outline-secondary w-100 py-3 rounded-4 h-100 d-flex flex-column align-items-center justify-content-center gap-1 border-2 transition-all" [disabled]="guardandoVenta" (click)="seleccionarVentaCredito()">
                                 <i class="bi bi-clock-history fs-2"></i>
                                 <span class="fw-bold fs-7">A Crédito</span>
                             </button>
@@ -462,7 +524,7 @@
                         <!-- Hero Total Banner -->
                         <div class="payment-hero-card text-center p-3 mb-3 text-white rounded-4 shadow-sm">
                             <span class="text-uppercase fw-semibold tracking-wider text-light small d-block mb-1 fs-8">Total a Cobrar</span>
-                            <h2 class="fw-extrabold mb-0 display-6 font-monospace">{{ total | currency }}</h2>
+                            <h2 class="fw-extrabold mb-0 display-6 font-monospace">{{ totalCobro | currency }}</h2>
                         </div>
 
                         <!-- Selector Visual de Método de Pago (3 Tarjetas Interactivas) -->
@@ -523,8 +585,8 @@
                             <!-- Billetes y Denominaciones Rápidas -->
                             <div class="row g-2 mb-2 mt-1">
                                 <div class="col-4">
-                                    <button type="button" class="btn btn-sm btn-white border bg-white fw-bold text-success shadow-none transition-all bill-chip" (click)="setPagoRapido(total)">
-                                        {{ total | currency }}
+                                    <button type="button" class="btn btn-sm btn-white border bg-white fw-bold text-success shadow-none transition-all bill-chip" (click)="setPagoRapido(totalCobro)">
+                                        {{ totalCobro | currency }}
                                     </button>
                                 </div>
                                 <div class="col-4">
@@ -545,27 +607,27 @@
                             </div>
 
                             <!-- Cálculo en Vivo de Cambio -->
-                            <div *ngIf="pago && pago >= total" class="p-2.5 rounded-3 bg-white border border-success d-flex justify-content-between align-items-center shadow-sm">
+                            <div *ngIf="pago && pago >= totalCobro" class="p-2.5 rounded-3 bg-white border border-success d-flex justify-content-between align-items-center shadow-sm">
                                 <span class="text-success fw-bold fs-7 d-flex align-items-center gap-1.5">
                                     <i class="bi bi-arrow-return-right fs-5"></i> Cambio a Entregar:
                                 </span>
-                                <span class="fw-extrabold text-success fs-5 font-monospace">{{ (pago - total) | currency }}</span>
+                                <span class="fw-extrabold text-success fs-5 font-monospace">{{ (pago - totalCobro) | currency }}</span>
                             </div>
-                            <div *ngIf="pago && pago < total" class="p-2 rounded-3 bg-white border border-warning d-flex justify-content-between align-items-center">
+                            <div *ngIf="pago && pago < totalCobro" class="p-2 rounded-3 bg-white border border-warning d-flex justify-content-between align-items-center">
                                 <span class="text-warning-emphasis fw-bold fs-8 d-flex align-items-center gap-1">
                                     <i class="bi bi-exclamation-triangle-fill"></i> Dinero insuficiente:
                                 </span>
-                                <span class="fw-bold text-danger fs-7 font-monospace">Faltan {{ (total - pago) | currency }}</span>
+                                <span class="fw-bold text-danger fs-7 font-monospace">Faltan {{ (totalCobro - pago) | currency }}</span>
                             </div>
                         </div>
 
                         <!-- Botón Registrar Venta Directa -->
                         <button class="btn btn-success bg-gradient w-100 py-3 fw-bold rounded-4 shadow-sm d-flex align-items-center justify-content-center gap-2 border-0 mt-3 btn-submit-payment" 
-                                [disabled]="guardandoVenta || (metodoPago === 'efectivo' && total > (pago || 0))" 
+                                [disabled]="guardandoVenta || (metodoPago === 'efectivo' && totalCobro > (pago || 0))" 
                                 (click)="registrarVenta()">
                             <span *ngIf="guardandoVenta" class="spinner-border spinner-border-sm"></span>
                             <i *ngIf="!guardandoVenta" class="bi bi-check2-circle fs-4"></i>
-                            <span class="fs-6">{{ guardandoVenta ? 'Registrando...' : ('Cobrar ' + (total | currency)) }}</span>
+                            <span class="fs-6">{{ guardandoVenta ? 'Registrando...' : ('Cobrar ' + (totalCobro | currency)) }}</span>
                         </button>
 
                         <button class="btn btn-link w-100 text-muted mt-2 small text-decoration-none" (click)="ventaDirectaSeleccionada = false">
@@ -585,7 +647,7 @@
                                     <!-- Total a Cubrir Banner (Mismo estilo que Pago Único) -->
                                     <div class="payment-hero-card text-center p-3 mb-3 text-white rounded-4 shadow-sm">
                                         <span class="text-uppercase fw-semibold tracking-wider text-light small d-block mb-1 fs-8">Total a Cubrir</span>
-                                        <h2 class="fw-extrabold mb-0 display-6 font-monospace">{{ total | currency }}</h2>
+                                        <h2 class="fw-extrabold mb-0 display-6 font-monospace">{{ totalCobro | currency }}</h2>
                                     </div>
 
                                     <!-- Estado Financiero Simplificado -->
@@ -632,7 +694,7 @@
                                         <span *ngIf="guardandoVenta" class="spinner-border spinner-border-sm"></span>
                                         <i *ngIf="!guardandoVenta" class="bi bi-check2-circle fs-4"></i> 
                                         <span class="fs-6">
-                                            {{ guardandoVenta ? 'Registrando...' : (!esValidoPagoDividido() ? (getSaldoRestanteDividido() > 0 ? 'Falta cubrir $' + getSaldoRestanteDividido().toFixed(2) : (getSaldoRestanteDividido() < 0 ? 'Monto Excedido' : 'Verifique monto recibido')) : 'Cobrar ' + (total | currency)) }}
+                                            {{ guardandoVenta ? 'Registrando...' : (!esValidoPagoDividido() ? (getSaldoRestanteDividido() > 0 ? 'Falta cubrir $' + getSaldoRestanteDividido().toFixed(2) : (getSaldoRestanteDividido() < 0 ? 'Monto Excedido' : 'Verifique monto recibido')) : 'Cobrar ' + (totalCobro | currency)) }}
                                         </span>
                                     </button>
 
@@ -773,7 +835,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr *ngFor="let item of carrito" class="small">
+                                <tr *ngFor="let item of (resumenFinalizacion ? resumenFinalizacion.productos : carrito)" class="small">
                                     <td class="text-truncate" style="max-width: 220px;">{{ item.nombre }}</td>
                                     <td class="text-center fw-semibold">{{ item.cantidad }}</td>
                                     <td class="text-end fw-semibold text-dark">{{ item.subtotal | currency }}</td>
@@ -791,12 +853,12 @@
                     
                     <div class="d-flex justify-content-between mb-2 small">
                         <span class="text-muted">Canal de Venta:</span>
-                        <span class="fw-bold text-primary">{{ getCanalVentaNombre() }}</span>
+                        <span class="fw-bold text-primary">{{ resumenFinalizacion ? resumenFinalizacion.canal : getCanalVentaNombre() }}</span>
                     </div>
 
                     <div class="d-flex justify-content-between mb-2 small">
                         <span class="text-muted">Método de Pago:</span>
-                        <span class="fw-bold text-dark text-capitalize">{{ pagosRegistradosFinalizados.length > 1 ? 'Mixto (Dividido)' : metodoPago }}</span>
+                        <span class="fw-bold text-dark text-capitalize">{{ pagosRegistradosFinalizados.length > 1 ? 'Mixto (Dividido)' : (resumenFinalizacion ? resumenFinalizacion.metodoPago : metodoPago) }}</span>
                     </div>
 
                     <!-- Si fue pago mixto/dividido, listar los métodos -->
@@ -812,44 +874,44 @@
 
                     <hr class="my-2" style="border-style: dashed; color: #dee2e6;">
 
-                    <div class="d-flex justify-content-between mb-1.5 small" *ngIf="subTotal > 0">
+                    <div class="d-flex justify-content-between mb-1.5 small" *ngIf="(resumenFinalizacion ? resumenFinalizacion.subTotal : subTotal) > 0">
                         <span class="text-muted">Subtotal:</span>
-                        <span class="fw-semibold">{{ subTotal | currency }}</span>
+                        <span class="fw-semibold">{{ (resumenFinalizacion ? resumenFinalizacion.subTotal : subTotal) | currency }}</span>
                     </div>
 
-                    <div class="d-flex justify-content-between mb-1.5 small text-danger" *ngIf="descuentos > 0">
+                    <div class="d-flex justify-content-between mb-1.5 small text-danger" *ngIf="(resumenFinalizacion ? resumenFinalizacion.descuentos : descuentos) > 0">
                         <span>Descuentos:</span>
-                        <span>-{{ descuentos | currency }}</span>
+                        <span>-{{ (resumenFinalizacion ? resumenFinalizacion.descuentos : descuentos) | currency }}</span>
                     </div>
 
-                    <div class="d-flex justify-content-between mb-1.5 small text-primary" *ngIf="extras > 0">
+                    <div class="d-flex justify-content-between mb-1.5 small text-primary" *ngIf="(resumenFinalizacion ? resumenFinalizacion.extras : extras) > 0">
                         <span>Cargo Envío:</span>
-                        <span>+{{ extras | currency }}</span>
+                        <span>+{{ (resumenFinalizacion ? resumenFinalizacion.extras : extras) | currency }}</span>
                     </div>
 
-                    <div class="d-flex justify-content-between mb-1.5 small text-secondary" *ngIf="iva > 0">
+                    <div class="d-flex justify-content-between mb-1.5 small text-secondary" *ngIf="(resumenFinalizacion ? resumenFinalizacion.iva : iva) > 0">
                         <span>IVA:</span>
-                        <span>{{ iva | currency }}</span>
+                        <span>{{ (resumenFinalizacion ? resumenFinalizacion.iva : iva) | currency }}</span>
                     </div>
 
                     <div class="d-flex justify-content-between mb-2 fs-6 fw-bold border-top pt-2">
                         <span class="text-dark">Total Cobrado:</span>
-                        <span class="text-success">{{ total | currency }}</span>
+                        <span class="text-success">{{ (resumenFinalizacion ? resumenFinalizacion.total : total) | currency }}</span>
                     </div>
 
-                    <div class="d-flex justify-content-between mb-2 fs-6 fw-bold border-top pt-2" *ngIf="costoTotalCanal > 0">
+                    <div class="d-flex justify-content-between mb-2 fs-6 fw-bold border-top pt-2" *ngIf="(resumenFinalizacion ? resumenFinalizacion.costoTotalCanal : costoTotalCanal) > 0">
                         <span class="text-dark">Cobro a Canal:</span>
-                        <span class="text-primary">{{ (total - costoTotalCanal) | currency }}</span>
+                        <span class="text-primary">{{ ((resumenFinalizacion ? resumenFinalizacion.total : total) - (resumenFinalizacion ? resumenFinalizacion.costoTotalCanal : costoTotalCanal)) | currency }}</span>
                     </div>
 
                     <div class="d-flex justify-content-between mb-1.5 small" *ngIf="pagosRegistradosFinalizados.length === 0">
                         <span class="text-muted">Monto Recibido:</span>
-                        <span class="fw-semibold">{{ pago | currency }}</span>
+                        <span class="fw-semibold">{{ (resumenFinalizacion ? resumenFinalizacion.pago : pago) | currency }}</span>
                     </div>
 
-                    <div class="d-flex justify-content-between fs-6 fw-bold border-top pt-2 text-danger" *ngIf="cambio > 0">
+                    <div class="d-flex justify-content-between fs-6 fw-bold border-top pt-2 text-danger" *ngIf="(resumenFinalizacion ? resumenFinalizacion.cambio : cambio) > 0">
                         <span>Cambio a Entregar:</span>
-                        <span class="fs-5">{{ cambio | currency }}</span>
+                        <span class="fs-5">{{ (resumenFinalizacion ? resumenFinalizacion.cambio : cambio) | currency }}</span>
                     </div>
                 </div>
 
@@ -992,6 +1054,37 @@
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-0 bg-light">
+          <div class="px-3 py-2.5 bg-white border-bottom">
+            <div class="pos-pending-tabs">
+              <button type="button"
+                      class="pos-pending-tab"
+                      [class.active]="tabPedidosPendientes === 'listos'"
+                      [class.tab-ready]="tabPedidosPendientes === 'listos'"
+                      (click)="tabPedidosPendientes = 'listos'; ordenSeleccionadaDetalle = null;">
+                <i class="bi bi-check-circle-fill"></i>
+                <span>Preparados listos</span>
+                <span class="pos-tab-badge badge-ready">{{ ordenesPreparadasListas.length }}</span>
+              </button>
+              <button type="button"
+                      class="pos-pending-tab"
+                      [class.active]="tabPedidosPendientes === 'ordenes'"
+                      [class.tab-direct]="tabPedidosPendientes === 'ordenes'"
+                      (click)="tabPedidosPendientes = 'ordenes'; ordenSeleccionadaDetalle = null;">
+                <i class="bi bi-receipt"></i>
+                <span>Órdenes de venta</span>
+                <span class="pos-tab-badge badge-direct">{{ ordenesDirectasPendientes.length }}</span>
+              </button>
+              <button type="button"
+                      class="pos-pending-tab"
+                      [class.active]="tabPedidosPendientes === 'preparacion'"
+                      [class.tab-prep]="tabPedidosPendientes === 'preparacion'"
+                      (click)="tabPedidosPendientes = 'preparacion'; ordenSeleccionadaDetalle = null;">
+                <i class="bi bi-fire"></i>
+                <span>En preparación</span>
+                <span class="pos-tab-badge badge-prep">{{ ordenesEnPreparacion.length }}</span>
+              </button>
+            </div>
+          </div>
           <table class="table table-hover align-middle bg-white overflow-hidden shadow-sm small mb-0">
             <thead class="table-dark">
               <tr>
@@ -1003,7 +1096,7 @@
               </tr>
             </thead>
             <tbody>
-              <ng-container *ngFor="let ord of ordenesPendientes">
+              <ng-container *ngFor="let ord of ordenesMostradasModal">
                 <tr>
                   <td class="fw-bold text-primary">
                     <span class="d-inline-flex align-items-center" (click)="toggleDetalleOrden(ord)" style="cursor: pointer;">
@@ -1024,10 +1117,10 @@
                   <td class="fw-bold text-success">{{ ord.total | currency }}</td>
                   <td class="text-center">
                     <div class="d-inline-flex gap-2">
-                      <button *ngIf="!ord.comanda_enviada"
+                      <button *ngIf="!ord.comanda_enviada || ord.tiene_productos_por_preparar"
                               class="btn btn-sm btn-warning text-dark fw-bold px-3 py-1.5 rounded-pill shadow-sm d-flex justify-content-center align-items-center"
                               (click)="enviarOrdenACocina(ord)"
-                              title="Enviar a Preparación">
+                              [title]="ord.comanda_enviada ? 'Enviar productos nuevos a preparación (Nueva Ronda)' : 'Enviar a Preparación'">
                         <i class="bi bi-fire"></i>
                       </button>
                       <button class="btn btn-sm btn-outline-primary fw-bold px-3 py-1.5 rounded-pill shadow-sm d-flex justify-content-center align-items-center"
@@ -1055,7 +1148,12 @@
                         <table class="table table-sm align-middle mb-0 small text-secondary">
                           <tbody>
                             <tr *ngFor="let prod of productosDeOrdenSeleccionada">
-                              <td class="fw-bold text-dark text-start">{{ prod.nombre }}</td>
+                              <td class="fw-bold text-dark text-start">
+                                <div>{{ prod.nombre }}</div>
+                                <div *ngIf="prod.pivot?.notas" class="small fw-semibold text-warning-emphasis" style="font-size: 0.74rem;">
+                                  <i class="bi bi-chat-left-text me-1"></i>{{ prod.pivot.notas }}
+                                </div>
+                              </td>
                               <td class="text-center fw-semibold text-secondary">{{ prod.pivot.cantidad }} {{ prod.unidad_medida }}</td>
                             </tr>
                           </tbody>
@@ -1068,73 +1166,19 @@
                   </td>
                 </tr>
               </ng-container>
-              <tr *ngIf="ordenesPendientes.length === 0">
-                <td colspan="5" class="text-center text-muted py-4">No hay pedidos pendientes en esta sucursal.</td>
+              <tr *ngIf="ordenesMostradasModal.length === 0">
+                <td colspan="5" class="text-center text-muted py-4">
+                  {{ tabPedidosPendientes === 'preparacion'
+                      ? 'No hay pedidos en preparación en este momento.'
+                      : (tabPedidosPendientes === 'ordenes'
+                          ? 'No hay órdenes de venta directas pendientes.'
+                          : 'No hay pedidos preparados listos por cobrar.') }}
+                </td>
               </tr>
             </tbody>
           </table>
         </div>
       </div>
-  </div>
-</div>
-
-<!-- Modal Entregar Orden POS -->
-<div class="modal fade" id="entregarOrdenPosModal" tabindex="-1" aria-labelledby="entregarOrdenPosModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header pcx-modal-header-success d-flex justify-content-between align-items-center">
-        <h5 class="modal-title" id="entregarOrdenPosModalLabel">
-          <i class="bi bi-cash-coin"></i> Cobrar Orden: {{ ordenACobrar?.folio }}
-        </h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body p-4 bg-light">
-        <div class="p-3 bg-white border border-light rounded-3 shadow-sm mb-3">
-          <div class="d-flex justify-content-between mb-1 small">
-            <span class="text-secondary">Cliente:</span>
-            <strong class="text-dark">{{ ordenACobrar?.cliente?.nombre || 'Cliente General' }}</strong>
-          </div>
-          <div class="d-flex justify-content-between mb-1 small">
-            <span class="text-secondary">Total a Cobrar:</span>
-            <strong class="text-success fs-6">{{ ordenACobrar?.total | currency }}</strong>
-          </div>
-        </div>
-
-        <div class="mb-3">
-          <label class="form-label small fw-semibold">Tipo de Entrega / Estatus Final</label>
-          <ng-select [(ngModel)]="estatusEntregaPos" [clearable]="false" (change)="alCambiarEstatusEntregaPos()" class="w-100">
-            <ng-option [value]="1">Completar (Venta Pagada)</ng-option>
-            <ng-option [value]="3">Transicionar a Crédito</ng-option>
-          </ng-select>
-        </div>
-
-        <div class="mb-3">
-          <label class="form-label small fw-semibold">Método de Pago</label>
-          <ng-select [(ngModel)]="metodoPagoEntregaPos" [clearable]="false" [disabled]="estatusEntregaPos === 3" class="w-100">
-            <ng-option value="efectivo">Efectivo</ng-option>
-            <ng-option value="tarjeta">Tarjeta (Débito/Crédito)</ng-option>
-            <ng-option value="transferencia">Transferencia Bancaria</ng-option>
-            <ng-option value="credito" *ngIf="estatusEntregaPos === 3">Crédito</ng-option>
-          </ng-select>
-        </div>
-
-        <div class="mb-3" *ngIf="metodoPagoEntregaPos === 'efectivo'">
-          <label class="form-label small fw-semibold">Pago</label>
-          <input id="pagoEntregaPosInput" type="number" class="form-control" [(ngModel)]="pago" placeholder="Pago $">
-        </div>
-
-        <div class="mt-4 d-flex flex-column gap-2">
-          <button class="btn btn-outline-primary w-100 py-2 fw-bold rounded-pill" (click)="imprimirTicketCobroActual()">
-            <i class="bi bi-printer-fill me-1"></i> Imprimir Ticket de Cobro (Precuenta)
-          </button>
-          <button class="btn btn-success w-100 py-2.5 fw-bold text-white shadow-sm border-0 bg-gradient rounded-pill" [disabled]="entregandoOrdenPos || (metodoPagoEntregaPos === 'efectivo' && pago < ordenACobrar?.total)" (click)="procesarEntregaPos()">
-            <span *ngIf="entregandoOrdenPos" class="spinner-border spinner-border-sm me-1"></span>
-            <i *ngIf="!entregandoOrdenPos" class="bi bi-check-circle me-1"></i>
-            {{ entregandoOrdenPos ? 'Procesando...' : 'Confirmar Pago y Entregar' }}
-          </button>
-        </div>
-      </div>
-    </div>
   </div>
 </div>
 
