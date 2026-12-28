@@ -856,40 +856,42 @@
                 </div>
 
                 <div *ngFor="let item of carritoComanda; let idx = index" class="cmd-ronda-row">
-                  <div class="d-flex align-items-center justify-content-between gap-2">
+                  <div class="cmd-ronda-item-layout">
                     <!-- Nombre + badge promo + preview de nota si existe -->
-                    <div class="flex-grow-1 min-w-0">
-                      <div class="fw-bold text-dark small text-truncate" [title]="item.nombre">
+                    <div class="cmd-ronda-item-info">
+                      <div class="cmd-ronda-item-name" [title]="item.nombre">
                         {{ item.nombre }}
                         <span *ngIf="item.promocion" class="badge bg-success ms-1" style="font-size: 0.65rem;">{{ item.promocion }}</span>
                       </div>
                       <div *ngIf="item.notas && notaAbiertaIdx !== idx"
-                           class="cmd-item-note-preview text-truncate"
+                           class="cmd-item-note-preview"
                            (click)="toggleNotaItem(idx)"
                            title="Clic para editar nota">
                         <i class="bi bi-chat-left-text me-1"></i>{{ item.notas }}
                       </div>
                     </div>
 
-                    <!-- Controles circulares - 1 + -->
-                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
-                      <button type="button" class="btn cmd-qty-btn" (click)="decrementarItem(item)">
-                        <i class="bi bi-dash"></i>
-                      </button>
-                      <input type="number" class="form-control cmd-qty-input"
-                             min="0.001" step="any" [(ngModel)]="item.cantidad" (change)="recalcularItemComanda(item)">
-                      <button type="button" class="btn cmd-qty-btn" (click)="incrementarItem(item)">
-                        <i class="bi bi-plus"></i>
-                      </button>
+                    <!-- Stepper unificado - | 1 | + -->
+                    <div class="cmd-ronda-item-qty">
+                      <div class="cmd-qty-stepper">
+                        <button type="button" class="cmd-qty-btn" (click)="decrementarItem(item)" title="Reducir cantidad">
+                          <i class="bi bi-dash"></i>
+                        </button>
+                        <input type="number" class="cmd-qty-input"
+                               min="0.001" step="any" [(ngModel)]="item.cantidad" (change)="recalcularItemComanda(item)">
+                        <button type="button" class="cmd-qty-btn" (click)="incrementarItem(item)" title="Aumentar cantidad">
+                          <i class="bi bi-plus"></i>
+                        </button>
+                      </div>
                     </div>
 
                     <!-- Subtotal -->
-                    <div class="fw-bold text-success small text-end flex-shrink-0" style="min-width: 58px;">
+                    <div class="cmd-ronda-item-price">
                       {{ item.subtotal | currency }}
                     </div>
 
                     <!-- Botón nota puntual + eliminar -->
-                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                    <div class="cmd-ronda-item-btns">
                       <button type="button"
                               class="btn cmd-icon-btn"
                               [class.has-note]="!!item.notas || notaAbiertaIdx === idx"
