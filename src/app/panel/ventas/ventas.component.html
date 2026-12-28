@@ -314,9 +314,14 @@
                           </td>
                         </tr>
                         <ng-container *ngFor="let item of carrito; let i = index">
-                          <tr class="align-middle">
+                          <tr class="align-middle" [class.table-success]="item.esRegaloPromo">
                             <td class="td-carrito text-start ps-3 fw-semibold text-dark">
-                              <div>{{item.nombre}}</div>
+                              <div class="d-flex align-items-center gap-1 flex-wrap">
+                                <span>{{item.nombre}}</span>
+                                <span *ngIf="item.esRegaloPromo" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill" style="font-size: 0.68rem;">
+                                  <i class="bi bi-gift-fill me-1"></i>Regalo
+                                </span>
+                              </div>
                               <div *ngIf="item.notas && notaAbiertaIdx !== i"
                                    class="pos-item-note-preview"
                                    (click)="toggleNotaItemPos(i)"
@@ -325,7 +330,7 @@
                               </div>
                             </td>
                             <td class="text-center">
-                              <div class="pos-qty-stepper">
+                              <div class="pos-qty-stepper" *ngIf="!item.esRegaloPromo">
                                 <button type="button" class="pos-qty-btn" (click)="decrementarCantidad(item)" title="Reducir cantidad">
                                   <i class="bi bi-dash"></i>
                                 </button>
@@ -334,13 +339,18 @@
                                   <i class="bi bi-plus"></i>
                                 </button>
                               </div>
+                              <span *ngIf="item.esRegaloPromo" class="badge bg-success rounded-pill px-2.5 py-1 fw-bold">
+                                {{ item.cantidad }} gratis
+                              </span>
                             </td>
                             <td>
                               <div *ngIf="item.promocion" class="text-center">
                                 <span class="badge bg-success mb-1">{{item.promocion}}</span><br>
                                 <span>
+                                  <small *ngIf="!item.esRegaloPromo && item.precio_base > item.precio + 0.005"
+                                         class="text-muted text-decoration-line-through me-1">{{ item.precio_base | currency }}</small>
                                   {{item.precio | currency}}
-                                  <i class="bi bi-pencil-square ms-1 pos-edit-price-icon" title="Modificar precio (requiere Supervisor)" (click)="solicitarAutorizacionPrecio(item)"></i>
+                                  <i *ngIf="!item.esRegaloPromo" class="bi bi-pencil-square ms-1 pos-edit-price-icon" title="Modificar precio (requiere Supervisor)" (click)="solicitarAutorizacionPrecio(item)"></i>
                                 </span>
                               </div>
                               <div *ngIf="!item.promocion" class="d-flex justify-content-center align-items-center">
@@ -348,7 +358,14 @@
                                 <i class="bi bi-pencil-square ms-1 pos-edit-price-icon" title="Modificar precio (requiere Supervisor)" (click)="solicitarAutorizacionPrecio(item)"></i>
                               </div>
                             </td>
-                            <td class="text-end fw-bold text-dark">{{item.subtotal | currency}}</td>
+                            <td class="text-end fw-bold" [ngClass]="item.esRegaloPromo || item.subtotalSinPromo > item.subtotal + 0.005 ? 'text-success' : 'text-dark'">
+                              <div *ngIf="!item.esRegaloPromo && item.subtotalSinPromo > item.subtotal + 0.005"
+                                   class="text-muted text-decoration-line-through fw-normal"
+                                   style="font-size: 0.72rem; line-height: 1.1;">
+                                {{ item.subtotalSinPromo | currency }}
+                              </div>
+                              <div>{{item.subtotal | currency}}</div>
+                            </td>
                             <td class="text-center pe-2">
                               <div class="d-inline-flex align-items-center gap-1">
                                 <button type="button"

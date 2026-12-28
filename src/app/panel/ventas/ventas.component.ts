@@ -102,6 +102,7 @@ export class VentasComponent implements OnInit, OnDestroy{
   autorizacionComandaPos: { user: string; password: string; motivo: string; autorizadorNombre: string } | null = null;
   roleId: number = 0;
   notaAbiertaIdx: number | null = null;
+  regalosOmitidos = new Set<number>();
 
   // Estado de carga del catálogo en RAM y protección contra doble clic
   cargandoCatalogo: boolean = false;
@@ -417,29 +418,28 @@ export class VentasComponent implements OnInit, OnDestroy{
     const cantidad = Number(this.formProd.get('cantidad')?.value) || 1;
     const producto = this.posCache.getProducto(idProducto) || this.productos.find(p => p.id == idProducto);
     if (producto) {
-      const calculo = this.posCache.calcularPrecioItem(
-        producto.id,
-        Number(this.idSucursal),
-        this.idCliente,
-        cantidad
+      const existente = this.carrito.find(
+        (i) => Number(i.id) === Number(producto.id) && !(i.notas || '').trim() && !i.esRegaloPromo && !i.precioAutorizado
       );
 
-      const item = {
-        ...producto,
-        cantidad,
-        precio: calculo.precio,
-        precio_base: calculo.precioBase,
-        subtotal: calculo.subtotal,
-        promocion: calculo.promocion,
-        notas: '',
-        precioAutorizado: false
-      };
-
-      this.carrito.unshift(item);
-      if (this.notaAbiertaIdx !== null) {
-        this.notaAbiertaIdx++;
+      if (existente) {
+        existente.cantidad = Math.round(((Number(existente.cantidad) || 0) + cantidad) * 1000) / 1000;
+      } else {
+        this.carrito.unshift({
+          ...producto,
+          cantidad,
+          precio: Number(producto.precio) || 0,
+          precio_base: Number(producto.precio) || 0,
+          subtotal: (Number(producto.precio) || 0) * cantidad,
+          promocion: '',
+          notas: '',
+          precioAutorizado: false
+        });
+        if (this.notaAbiertaIdx !== null) {
+          this.notaAbiertaIdx++;
+        }
       }
-      this.calcularTotal();
+      this.recalcularPreciosCarritoLocal();
 
       setTimeout(() => {
         this.formProd.reset({ idProducto: null, cantidad: 1 });
@@ -453,6 +453,7 @@ export class VentasComponent implements OnInit, OnDestroy{
   }
 
   actualizarSubtotal(item: any): void {
+    if (item.esRegaloPromo) return;
     const cantidad = Number(item.cantidad) || 0;
     if (this.requiereAutorizacionComandaParaItem(item, cantidad)) {
       const cantidadSolicitada = cantidad;
@@ -471,25 +472,11 @@ export class VentasComponent implements OnInit, OnDestroy{
   }
 
   private aplicarRecalculoSubtotal(item: any): void {
-    const cantidad = Number(item.cantidad) || 0;
     if (item.precioAutorizado) {
-      item.subtotal = cantidad * (Number(item.precio) || 0);
-      this.calcularTotal();
-      return;
+      const cantidad = Number(item.cantidad) || 0;
+      item.subtotal = Math.round(cantidad * (Number(item.precio) || 0) * 100) / 100;
     }
-
-    const calculo = this.posCache.calcularPrecioItem(
-      item.id,
-      Number(this.idSucursal),
-      this.idCliente,
-      cantidad
-    );
-
-    item.precio_base = calculo.precioBase;
-    item.precio = calculo.precio;
-    item.promocion = calculo.promocion;
-    item.subtotal = calculo.subtotal;
-    this.calcularTotal();
+    this.recalcularPreciosCarritoLocal();
   }
 
   private recalcularPreciosCarritoLocal(): void {
@@ -498,23 +485,15 @@ export class VentasComponent implements OnInit, OnDestroy{
       return;
     }
 
-    for (const item of this.carrito) {
-      if (item.precioAutorizado) {
-        item.subtotal = (Number(item.cantidad) || 0) * (Number(item.precio) || 0);
-        continue;
-      }
+    this.posCache.aplicarPromocionesACarrito(
+      this.carrito,
+      Number(this.idSucursal),
+      this.idCliente,
+      { regalosOmitidos: this.regalosOmitidos }
+    );
 
-      const calculo = this.posCache.calcularPrecioItem(
-        item.id,
-        Number(this.idSucursal),
-        this.idCliente,
-        Number(item.cantidad) || 0
-      );
-
-      item.precio_base = calculo.precioBase;
-      item.precio = calculo.precio;
-      item.promocion = calculo.promocion;
-      item.subtotal = calculo.subtotal;
+    if (this.notaAbiertaIdx !== null && this.notaAbiertaIdx >= this.carrito.length) {
+      this.notaAbiertaIdx = null;
     }
 
     this.calcularTotal();
@@ -614,8 +593,11 @@ export class VentasComponent implements OnInit, OnDestroy{
           const idxActual = this.carrito.indexOf(item);
           if (idxActual !== -1) {
             this.carrito.splice(idxActual, 1);
+            if (item.esRegaloPromo && item.idPromocionRegalo) {
+              this.regalosOmitidos.add(Number(item.idPromocionRegalo));
+            }
             this.ajustarNotaAbiertaAlEliminar(idxActual);
-            this.calcularTotal();
+            this.recalcularPreciosCarritoLocal();
           }
         }
       );
@@ -623,8 +605,11 @@ export class VentasComponent implements OnInit, OnDestroy{
     }
 
     this.carrito.splice(index, 1);
+    if (item.esRegaloPromo && item.idPromocionRegalo) {
+      this.regalosOmitidos.add(Number(item.idPromocionRegalo));
+    }
     this.ajustarNotaAbiertaAlEliminar(index);
-    this.calcularTotal();
+    this.recalcularPreciosCarritoLocal();
   }
 
   private requiereAutorizacionComandaParaItem(item: any, nuevaCantidad: number): boolean {
@@ -1446,6 +1431,7 @@ export class VentasComponent implements OnInit, OnDestroy{
     this.clienteSeleccionado = null;
     this.carrito = [];
     this.notaAbiertaIdx = null;
+    this.regalosOmitidos.clear();
     this.total = 0;
     this.notasVenta = '';
     this.iva = 0;
@@ -1485,29 +1471,29 @@ export class VentasComponent implements OnInit, OnDestroy{
 
   // Método para agregar productos rápidamente (100% local en RAM, 0 peticiones HTTP)
   agregarProductoRapido(producto: any): void {
-    const calculo = this.posCache.calcularPrecioItem(
-      producto.id,
-      Number(this.idSucursal),
-      this.idCliente,
-      1
+    const existente = this.carrito.find(
+      (i) => Number(i.id) === Number(producto.id) && !(i.notas || '').trim() && !i.esRegaloPromo && !i.precioAutorizado
     );
 
-    const item = {
-      ...producto,
-      cantidad: 1,
-      precio: calculo.precio,
-      precio_base: calculo.precioBase,
-      subtotal: calculo.subtotal,
-      promocion: calculo.promocion,
-      notas: '',
-      precioAutorizado: false
-    };
-
-    this.carrito.unshift(item);
-    if (this.notaAbiertaIdx !== null) {
-      this.notaAbiertaIdx++;
+    if (existente) {
+      existente.cantidad = Math.round(((Number(existente.cantidad) || 0) + 1) * 1000) / 1000;
+    } else {
+      this.carrito.unshift({
+        ...producto,
+        cantidad: 1,
+        precio: Number(producto.precio) || 0,
+        precio_base: Number(producto.precio) || 0,
+        subtotal: Number(producto.precio) || 0,
+        promocion: '',
+        notas: '',
+        precioAutorizado: false
+      });
+      if (this.notaAbiertaIdx !== null) {
+        this.notaAbiertaIdx++;
+      }
     }
-    this.calcularTotal();
+
+    this.recalcularPreciosCarritoLocal();
   }
 
   decrementarCantidad(item:any){

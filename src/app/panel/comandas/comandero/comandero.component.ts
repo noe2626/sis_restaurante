@@ -103,7 +103,12 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     promocion: string;
     notas: string;
     subcuentaIdx: number;
+    esRegaloPromo?: boolean;
+    idPromocionRegalo?: number;
+    subtotalSinPromo?: number;
+    piezasGratis?: number;
   }> = [];
+  regalosOmitidosComanda = new Set<number>();
   enviandoComanda: boolean = false;
   cerrandoCuenta: boolean = false;
 
@@ -483,6 +488,7 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     this.notasComandaInput = '';
     this.productoBuscadorId = null;
     this.carritoComanda = [];
+    this.regalosOmitidosComanda.clear();
 
     this.dividirDesdeInicio = false;
     this.subcuentasIniciales = [];
@@ -525,6 +531,7 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     this.notasComandaInput = reserva.notas || '';
     this.productoBuscadorId = null;
     this.carritoComanda = [];
+    this.regalosOmitidosComanda.clear();
     this.dividirDesdeInicio = false;
     this.subcuentasIniciales = [];
     this.subcuentaActivaIdx = 0;
@@ -721,6 +728,7 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     this.notasComandaInput = '';
     this.productoBuscadorId = null;
     this.carritoComanda = [];
+    this.regalosOmitidosComanda.clear();
     this.mostrarOpcionesCuenta = false;
     this.notaAbiertaIdx = null;
     this.tabMovilComanda = 'catalogo';
@@ -801,32 +809,26 @@ export class ComanderoComponent implements OnInit, OnDestroy {
 
     const subIdx = this.dividirDesdeInicio ? this.subcuentaActivaIdx : 0;
     const existente = this.carritoComanda.find(
-      (i) => Number(i.id) === Number(prod.id) && i.subcuentaIdx === subIdx && !(i.notas || '').trim()
+      (i) => Number(i.id) === Number(prod.id) && i.subcuentaIdx === subIdx && !(i.notas || '').trim() && !i.esRegaloPromo
     );
 
     if (existente) {
       existente.cantidad = Math.round(((Number(existente.cantidad) || 0) + 1) * 1000) / 1000;
-      this.recalcularItemComanda(existente);
     } else {
-      const calculo = this.posCache.calcularPrecioItem(
-        prod.id,
-        this.idSucursal,
-        this.idClienteInput,
-        1
-      );
-
       this.carritoComanda.unshift({
         id: prod.id,
         nombre: prod.nombre,
         cantidad: 1,
-        precio: calculo.precio,
-        precio_base: calculo.precioBase,
-        subtotal: calculo.subtotal,
-        promocion: calculo.promocion,
+        precio: Number(prod.precio) || 0,
+        precio_base: Number(prod.precio) || 0,
+        subtotal: Number(prod.precio) || 0,
+        promocion: '',
         notas: '',
         subcuentaIdx: subIdx
       });
     }
+
+    this.recalcularCarritoComandaCompleto();
 
     // Confirmación visual breve sin dejar la tarjeta seleccionada
     this.ultimoProductoAgregadoId = Number(prod.id);
@@ -839,44 +841,55 @@ export class ComanderoComponent implements OnInit, OnDestroy {
   }
 
   onClienteModalChange(): void {
-    for (const item of this.carritoComanda) {
-      this.recalcularItemComanda(item);
-    }
+    this.recalcularCarritoComandaCompleto();
   }
 
   incrementarItem(item: any): void {
+    if (item.esRegaloPromo) return;
     item.cantidad = (Number(item.cantidad) || 0) + 1;
-    this.recalcularItemComanda(item);
+    this.recalcularCarritoComandaCompleto();
   }
 
   decrementarItem(item: any): void {
+    if (item.esRegaloPromo) return;
     if ((Number(item.cantidad) || 0) > 1) {
       item.cantidad = Number(item.cantidad) - 1;
-      this.recalcularItemComanda(item);
+      this.recalcularCarritoComandaCompleto();
     }
   }
 
-  recalcularItemComanda(item: any): void {
-    const cantidad = Number(item.cantidad) || 0;
-    const calculo = this.posCache.calcularPrecioItem(
-      item.id,
+  recalcularItemComanda(_item?: any): void {
+    this.recalcularCarritoComandaCompleto();
+  }
+
+  private recalcularCarritoComandaCompleto(): void {
+    this.posCache.aplicarPromocionesACarrito(
+      this.carritoComanda,
       this.idSucursal,
       this.idClienteInput,
-      cantidad
+      {
+        regalosOmitidos: this.regalosOmitidosComanda,
+        subcuentaActivaIdx: this.dividirDesdeInicio ? this.subcuentaActivaIdx : 0,
+        esComandero: true
+      }
     );
-    item.precio_base = calculo.precioBase;
-    item.precio = calculo.precio;
-    item.promocion = calculo.promocion;
-    item.subtotal = calculo.subtotal;
+    if (this.notaAbiertaIdx !== null && this.notaAbiertaIdx >= this.carritoComanda.length) {
+      this.notaAbiertaIdx = null;
+    }
   }
 
   eliminarItemComanda(index: number): void {
+    const item = this.carritoComanda[index];
     this.carritoComanda.splice(index, 1);
+    if (item?.esRegaloPromo && item.idPromocionRegalo) {
+      this.regalosOmitidosComanda.add(Number(item.idPromocionRegalo));
+    }
     if (this.notaAbiertaIdx === index) {
       this.notaAbiertaIdx = null;
     } else if (this.notaAbiertaIdx !== null && this.notaAbiertaIdx > index) {
       this.notaAbiertaIdx--;
     }
+    this.recalcularCarritoComandaCompleto();
   }
 
   enviarComandaACocina(): void {

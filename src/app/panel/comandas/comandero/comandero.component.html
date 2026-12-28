@@ -855,7 +855,7 @@
                   </div>
                 </div>
 
-                <div *ngFor="let item of carritoComanda; let idx = index" class="cmd-ronda-row">
+                <div *ngFor="let item of carritoComanda; let idx = index" class="cmd-ronda-row" [class.bg-success-subtle]="item.esRegaloPromo">
                   <div class="cmd-ronda-item-layout">
                     <!-- Nombre + badge promo + preview de nota si existe -->
                     <div class="cmd-ronda-item-info">
@@ -873,7 +873,7 @@
 
                     <!-- Stepper unificado - | 1 | + -->
                     <div class="cmd-ronda-item-qty">
-                      <div class="cmd-qty-stepper">
+                      <div class="cmd-qty-stepper" *ngIf="!item.esRegaloPromo">
                         <button type="button" class="cmd-qty-btn" (click)="decrementarItem(item)" title="Reducir cantidad">
                           <i class="bi bi-dash"></i>
                         </button>
@@ -883,11 +883,19 @@
                           <i class="bi bi-plus"></i>
                         </button>
                       </div>
+                      <span *ngIf="item.esRegaloPromo" class="badge bg-success rounded-pill px-2.5 py-1 fw-bold" style="font-size: 0.74rem;">
+                        <i class="bi bi-gift-fill me-1"></i>{{ item.cantidad }} gratis
+                      </span>
                     </div>
 
                     <!-- Subtotal -->
                     <div class="cmd-ronda-item-price">
-                      {{ item.subtotal | currency }}
+                      <div *ngIf="!item.esRegaloPromo && item.subtotalSinPromo && item.subtotalSinPromo > item.subtotal + 0.005"
+                           class="text-muted text-decoration-line-through fw-normal"
+                           style="font-size: 0.7rem; line-height: 1;">
+                        {{ item.subtotalSinPromo | currency }}
+                      </div>
+                      <div>{{ item.subtotal | currency }}</div>
                     </div>
 
                     <!-- Botón nota puntual + eliminar -->

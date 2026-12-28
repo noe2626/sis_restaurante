@@ -7,14 +7,13 @@
       </div>
       <div>
         <h3 class="pcx-page-title">Promociones</h3>
-        <p class="pcx-page-subtitle">Gestiona las ofertas, descuentos y promociones aplicables en el punto de venta.</p>
+        <p class="pcx-page-subtitle">Gestiona descuentos, precios por volumen, 2×1, regalos y horarios Happy Hour.</p>
       </div>
     </div>
     <div class="pcx-page-actions">
-      <!-- Buscador rápido -->
       <div class="pcx-search-box">
         <i class="bi bi-search"></i>
-        <input type="text" placeholder="Buscar producto o descripción..." (input)="onSearch($event)" />
+        <input type="text" placeholder="Buscar producto, categoría o promo..." (input)="onSearch($event)" />
       </div>
       <button class="pcx-btn pcx-btn-primary" data-bs-toggle="modal" data-bs-target="#promocionesModal" (click)="nuevaPromocion()">
         <i class="bi bi-plus-lg"></i>
@@ -25,101 +24,178 @@
 
   <!-- Contenedor Principal (Tabla) -->
   <div class="pcx-card">
-    <div class="pcx-card-header">
-      <h6 class="pcx-card-title">
+    <div class="pcx-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <h6 class="pcx-card-title mb-0">
         <i class="bi bi-list-nested"></i> Promociones Registradas
       </h6>
+
+      <!-- Filtros rápidos de estado real -->
+      <div class="promo-filter-bar">
+        <button type="button" class="promo-filter-pill" [class.active]="filtroEstado === 'todas'" (click)="setFiltroEstado('todas')">
+          Todas <span class="promo-pill-cnt">{{ getConteoEstado('todas') }}</span>
+        </button>
+        <button type="button" class="promo-filter-pill is-vigente" [class.active]="filtroEstado === 'vigente'" (click)="setFiltroEstado('vigente')">
+          Vigentes <span class="promo-pill-cnt">{{ getConteoEstado('vigente') }}</span>
+        </button>
+        <button type="button" class="promo-filter-pill is-programada" [class.active]="filtroEstado === 'programada'" (click)="setFiltroEstado('programada')">
+          Programadas <span class="promo-pill-cnt">{{ getConteoEstado('programada') }}</span>
+        </button>
+        <button type="button" class="promo-filter-pill is-vencida" [class.active]="filtroEstado === 'vencida'" (click)="setFiltroEstado('vencida')">
+          Vencidas <span class="promo-pill-cnt">{{ getConteoEstado('vencida') }}</span>
+        </button>
+        <button type="button" class="promo-filter-pill is-pausada" [class.active]="filtroEstado === 'pausada'" (click)="setFiltroEstado('pausada')">
+          Pausadas <span class="promo-pill-cnt">{{ getConteoEstado('pausada') }}</span>
+        </button>
+      </div>
     </div>
+
     <div class="card-body p-0">
       <div class="table-responsive">
         <table mat-table [dataSource]="dataSource" class="table table-hover align-middle mb-0">
-          
-          <!-- Producto Column -->
-          <ng-container matColumnDef="producto">
-            <th mat-header-cell *matHeaderCellDef class="table-light text-uppercase fs-7 text-secondary ps-4" style="width: 15%;"> Producto </th>
+
+          <!-- Aplica a (Producto o Categoría) -->
+          <ng-container matColumnDef="aplica">
+            <th mat-header-cell *matHeaderCellDef class="table-light text-uppercase fs-7 text-secondary ps-4"> Aplica a </th>
             <td mat-cell *matCellDef="let element" class="ps-4">
-              <span class="fw-bold text-dark">{{ element.producto?.nombre || 'Desconocido' }}</span>
-              <span class="text-muted small ms-1" *ngIf="element.producto?.unidad_medida">({{ element.producto.unidad_medida }})</span>
+              <ng-container *ngIf="element.alcance === 'categoria'; else esProdRow">
+                <span class="badge rounded-pill px-2.5 py-1.5 fw-bold text-white d-inline-flex align-items-center gap-1"
+                      [style.background-color]="element.categoria?.color || '#0B1E3D'">
+                  <i class="bi" [ngClass]="element.categoria?.icono || 'bi-grid-fill'"></i>
+                  <span>Cat: {{ element.categoria?.nombre || 'Categoría' }}</span>
+                </span>
+              </ng-container>
+              <ng-template #esProdRow>
+                <span class="fw-bold text-dark">{{ element.producto?.nombre || 'Desconocido' }}</span>
+                <span class="text-muted small ms-1" *ngIf="element.producto?.unidad_medida">({{ element.producto.unidad_medida }})</span>
+              </ng-template>
             </td>
           </ng-container>
 
-          <!-- Sucursal Column -->
+          <!-- Sucursal -->
           <ng-container matColumnDef="sucursal">
-            <th mat-header-cell *matHeaderCellDef class="table-light text-uppercase fs-7 text-secondary" style="width: 15%;"> Sucursal </th>
+            <th mat-header-cell *matHeaderCellDef class="table-light text-uppercase fs-7 text-secondary"> Sucursal </th>
             <td mat-cell *matCellDef="let element">
-              <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-1 fs-9" *ngIf="!element.idSucursal">Global</span>
-              <span class="fw-semibold text-primary" *ngIf="element.idSucursal">
-                <i class="bi bi-shop me-1"></i> {{ element.sucursal?.nombre || 'Cargando...' }}
+              <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-1 fs-8" *ngIf="!element.idSucursal">Global</span>
+              <span class="fw-semibold text-primary small" *ngIf="element.idSucursal">
+                <i class="bi bi-shop me-1"></i>{{ element.sucursal?.nombre || 'Sucursal' }}
               </span>
             </td>
           </ng-container>
 
-          <!-- Descripcion Column -->
+          <!-- Descripción -->
           <ng-container matColumnDef="descripcion">
-            <th mat-header-cell *matHeaderCellDef class="table-light text-uppercase fs-7 text-secondary" style="width: 20%;"> Descripción </th>
+            <th mat-header-cell *matHeaderCellDef class="table-light text-uppercase fs-7 text-secondary"> Descripción </th>
             <td mat-cell *matCellDef="let element">
-              <span class="text-secondary fw-semibold">{{ element.descripcion }}</span>
+              <span class="text-dark fw-semibold">{{ element.descripcion }}</span>
             </td>
           </ng-container>
 
-          <!-- Tipo Column -->
-          <ng-container matColumnDef="tipo">
-            <th mat-header-cell *matHeaderCellDef class="table-light text-uppercase fs-7 text-secondary" style="width: 10%;"> Tipo </th>
-            <td mat-cell *matCellDef="let element">
-              <span class="badge rounded-pill bg-light text-dark border px-2.5 py-1.5 fs-8 fw-semibold">
-                <span *ngIf="element.tipo === 'fijo'"><i class="bi bi-tag-fill me-1 text-success"></i>Precio Fijo</span>
-                <span *ngIf="element.tipo === 'porcentaje'"><i class="bi bi-percent me-1 text-warning"></i>Porcentaje</span>
-                <span *ngIf="element.tipo === 'oferta_dinamica'"><i class="bi bi-lightning-charge-fill me-1 text-primary"></i>Dinámica (X x Y)</span>
-                <span *ngIf="element.tipo === 'mayoreo'"><i class="bi bi-boxes me-1 text-info"></i>Mayoreo</span>
-              </span>
-            </td>
-          </ng-container>
-
-          <!-- Valor Column -->
-          <ng-container matColumnDef="valor">
-            <th mat-header-cell *matHeaderCellDef class="table-light text-uppercase fs-7 text-secondary" style="width: 10%;"> Valor </th>
-            <td mat-cell *matCellDef="let element">
-              <span class="fw-bold text-success" *ngIf="element.tipo === 'fijo'">{{ element.valor | currency }}</span>
-              <span class="fw-bold text-warning" *ngIf="element.tipo === 'porcentaje'">{{ element.valor }}%</span>
-              <span class="fw-bold text-info" *ngIf="element.tipo === 'mayoreo'">{{ element.valor | currency }} c/u</span>
-              <span class="text-muted" *ngIf="element.tipo === 'oferta_dinamica'">N/A</span>
-            </td>
-          </ng-container>
-
-          <!-- Regla Column -->
+          <!-- Regla / Beneficio -->
           <ng-container matColumnDef="regla">
-            <th mat-header-cell *matHeaderCellDef class="table-light text-uppercase fs-7 text-secondary" style="width: 15%;"> Regla </th>
+            <th mat-header-cell *matHeaderCellDef class="table-light text-uppercase fs-7 text-secondary"> Regla y Beneficio </th>
             <td mat-cell *matCellDef="let element">
-              <span class="small text-secondary fw-semibold" *ngIf="element.tipo === 'oferta_dinamica'">
-                Compra {{ element.cantidad_compra }} / Gratis {{ element.cantidad_gratis }}
-              </span>
-              <span class="small text-secondary fw-semibold" *ngIf="element.tipo === 'mayoreo'">
-                Mínimo {{ element.cantidad_compra }} piezas
-              </span>
-              <span class="text-muted" *ngIf="element.tipo !== 'oferta_dinamica' && element.tipo !== 'mayoreo'">-</span>
+              <div class="d-flex flex-column gap-1">
+                <div *ngIf="element.tipo === 'fijo'">
+                  <span class="badge bg-success-subtle text-success fw-bold">
+                    <i class="bi bi-tag-fill me-1"></i>Precio fijo {{ element.valor | currency }}
+                  </span>
+                  <div class="small text-muted" *ngIf="element.cantidad_compra && element.cantidad_compra > 1">
+                    A partir de {{ element.cantidad_compra }} pzas
+                  </div>
+                </div>
+
+                <div *ngIf="element.tipo === 'descuento_fijo'">
+                  <span class="badge bg-primary-subtle text-primary fw-bold">
+                    <i class="bi bi-dash-circle-fill me-1"></i>-{{ element.valor | currency }} c/u
+                  </span>
+                  <div class="small text-muted" *ngIf="element.cantidad_compra && element.cantidad_compra > 1">
+                    A partir de {{ element.cantidad_compra }} pzas
+                  </div>
+                </div>
+
+                <div *ngIf="element.tipo === 'porcentaje'">
+                  <span class="badge bg-warning-subtle text-warning-emphasis fw-bold">
+                    <i class="bi bi-percent me-1"></i>{{ element.valor }}% de descuento
+                  </span>
+                  <div class="small text-muted" *ngIf="element.cantidad_compra && element.cantidad_compra > 1">
+                    A partir de {{ element.cantidad_compra }} pzas
+                  </div>
+                </div>
+
+                <div *ngIf="element.tipo === 'mayoreo'">
+                  <span class="badge bg-info-subtle text-info-emphasis fw-bold">
+                    <i class="bi bi-boxes me-1"></i>Mayoreo {{ element.valor | currency }} c/u
+                  </span>
+                  <div class="small text-muted">Mínimo {{ element.cantidad_compra }} pzas</div>
+                </div>
+
+                <div *ngIf="element.tipo === 'oferta_dinamica'">
+                  <span class="badge bg-primary-subtle text-primary fw-bold">
+                    <i class="bi bi-lightning-charge-fill me-1"></i>Lleva {{ element.cantidad_compra }}, Paga {{ element.cantidad_compra - element.cantidad_gratis }}
+                  </span>
+                  <div class="small text-muted">({{ element.cantidad_gratis }} gratis por bloque)</div>
+                </div>
+
+                <div *ngIf="element.tipo === 'regalo'">
+                  <span class="badge bg-success-subtle text-success fw-bold">
+                    <i class="bi bi-gift-fill me-1"></i>Regalo: {{ element.cantidad_gratis }} × {{ getNombreProductoRegalo(element) }}
+                  </span>
+                  <div class="small text-muted">En la compra de {{ element.cantidad_compra }} pzas</div>
+                </div>
+              </div>
             </td>
           </ng-container>
 
-          <!-- Fechas Column -->
-          <ng-container matColumnDef="fechas">
-            <th mat-header-cell *matHeaderCellDef class="table-light text-uppercase fs-7 text-secondary" style="width: 15%;"> Vigencia </th>
-            <td mat-cell *matCellDef="let element" class="small text-secondary fw-semibold">
-              {{ element.fecha_inicio | date:'dd/MM/yyyy' }} al {{ element.fecha_fin | date:'dd/MM/yyyy' }}
+          <!-- Vigencia / Días / Horario -->
+          <ng-container matColumnDef="vigencia">
+            <th mat-header-cell *matHeaderCellDef class="table-light text-uppercase fs-7 text-secondary"> Vigencia y Horario </th>
+            <td mat-cell *matCellDef="let element" class="small">
+              <div *ngIf="element.sin_vigencia === 1 || element.sin_vigencia === true" class="fw-bold text-primary">
+                <i class="bi bi-infinity me-1"></i>Permanente
+              </div>
+              <div *ngIf="!(element.sin_vigencia === 1 || element.sin_vigencia === true)" class="fw-semibold text-secondary">
+                {{ element.fecha_inicio | date:'dd/MM/yyyy' }} al {{ element.fecha_fin | date:'dd/MM/yyyy' }}
+              </div>
+              <div class="d-flex flex-wrap gap-1 mt-1">
+                <span *ngIf="element.dias_semana" class="badge bg-light text-dark border fs-9">
+                  <i class="bi bi-calendar-week me-1"></i>{{ formatearDias(element.dias_semana) }}
+                </span>
+                <span *ngIf="element.hora_inicio && element.hora_fin" class="badge bg-light text-dark border fs-9">
+                  <i class="bi bi-clock me-1"></i>{{ formatearHorario(element.hora_inicio, element.hora_fin) }}
+                </span>
+              </div>
             </td>
           </ng-container>
 
-          <!-- Activo Column -->
-          <ng-container matColumnDef="activo">
-            <th mat-header-cell *matHeaderCellDef class="table-light text-uppercase fs-7 text-secondary text-center" style="width: 5%;"> Activa </th>
+          <!-- Estado real + switch rápido -->
+          <ng-container matColumnDef="estado">
+            <th mat-header-cell *matHeaderCellDef class="table-light text-uppercase fs-7 text-secondary text-center"> Estado </th>
             <td mat-cell *matCellDef="let element" class="text-center">
-              <span class="badge rounded-pill px-2.5 py-1.5 fw-semibold fs-8"
-                [ngClass]="element.activo == 1 || element.activo === true ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'">
-                {{ (element.activo == 1 || element.activo === true) ? 'Sí' : 'No' }}
-              </span>
+              <div class="d-inline-flex flex-column align-items-center gap-1">
+                <span class="badge rounded-pill px-2.5 py-1 fw-semibold fs-8"
+                      [ngClass]="{
+                        'bg-success-subtle text-success': getEstadoPromo(element) === 'vigente',
+                        'bg-primary-subtle text-primary': getEstadoPromo(element) === 'programada',
+                        'bg-secondary-subtle text-secondary': getEstadoPromo(element) === 'vencida',
+                        'bg-danger-subtle text-danger': getEstadoPromo(element) === 'pausada'
+                      }">
+                  {{ getEstadoPromo(element) === 'vigente' ? 'Vigente'
+                     : (getEstadoPromo(element) === 'programada' ? 'Programada'
+                     : (getEstadoPromo(element) === 'vencida' ? 'Vencida' : 'Pausada')) }}
+                </span>
+                <div class="form-check form-switch m-0 p-0 d-inline-flex justify-content-center">
+                  <input class="form-check-input m-0 cursor-pointer"
+                         type="checkbox"
+                         role="switch"
+                         [checked]="element.activo == 1 || element.activo === true"
+                         (change)="cambiarActivoRapido(element, $event)"
+                         title="Activar o pausar promoción">
+                </div>
+              </div>
             </td>
           </ng-container>
 
-          <!-- Modificar Column -->
+          <!-- Editar -->
           <ng-container matColumnDef="modificar">
             <th mat-header-cell *matHeaderCellDef class="table-light text-uppercase fs-7 text-secondary text-center" style="width: 5%;"> Editar </th>
             <td mat-cell *matCellDef="let element" class="text-center">
@@ -129,7 +205,7 @@
             </td>
           </ng-container>
 
-          <!-- Eliminar Column -->
+          <!-- Eliminar -->
           <ng-container matColumnDef="eliminar">
             <th mat-header-cell *matHeaderCellDef class="table-light text-uppercase fs-7 text-secondary text-center pe-4" style="width: 5%;"> Eliminar </th>
             <td mat-cell *matCellDef="let element" class="text-center pe-4">
@@ -145,190 +221,325 @@
 
         <div *ngIf="totalItems === 0" class="text-center py-5 text-muted">
           <i class="bi bi-tags fs-1 d-block mb-2 text-secondary"></i>
-          No hay promociones registradas.
+          No hay promociones que coincidan con el filtro actual.
         </div>
       </div>
-      
+
       <mat-paginator [length]="totalItems" [pageSize]="10" [pageSizeOptions]="[10, 50, 100]" aria-label="Select page" class="border-top">
       </mat-paginator>
     </div>
   </div>
 </div>
 
-<!-- Modal para Crear/Editar Promoción -->
+<!-- Modal para Crear/Editar Promoción (2 columnas compactas sin saturación) -->
 <div class="modal fade" id="promocionesModal" tabindex="-1" aria-labelledby="promocionesModalLabel" aria-hidden="true" data-bs-backdrop="static">
-  <div class="modal-dialog modal-lg modal-dialog-centered">
+  <div class="modal-dialog modal-xl modal-dialog-centered">
     <div class="modal-content">
-      <div class="modal-header pcx-modal-header">
-        <h5 class="modal-title" id="promocionesModalLabel">
-          <i class="bi bi-tags-fill"></i>
-          Información de la Promoción
+      <div class="modal-header pcx-modal-header py-2.5 px-4">
+        <h5 class="modal-title fs-6" id="promocionesModalLabel">
+          <i class="bi bi-tags-fill me-1"></i>
+          {{ formPromo.get('id')?.value ? 'Editar Promoción' : 'Nueva Promoción' }}
         </h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close" id="closeModalBtn"></button>
       </div>
 
       <form [formGroup]="formPromo">
-        <div class="modal-body p-4 bg-light">
-          
-          <div class="row">
-            <!-- Producto -->
-            <div class="col-md-6 mb-3">
-              <label class="form-label fw-semibold text-secondary">Producto *</label>
-              <div class="input-group shadow-sm rounded-3 ">
-                <span class="input-group-text bg-white border-0"><i class="bi bi-search text-muted"></i></span>
-                <ng-select class="custom-ng-select border-0"
-                           formControlName="idProducto"
-                           [items]="productos"
-                           bindLabel="nombre"
-                           bindValue="id"
-                           placeholder="Seleccione un producto"
-                           [clearable]="false"
-                           [searchFn]="customSearch">
-                  <ng-template ng-option-tmp let-item="item">
-                    {{ item.nombre }} <span *ngIf="item.codigo">({{ item.codigo }})</span> [{{ item.unidad_medida }}]
-                  </ng-template>
-                </ng-select>
-              </div>
-              <div *ngIf="formPromo.get('idProducto')?.touched && formPromo.get('idProducto')?.invalid" class="text-danger small mt-1">
-                El producto es obligatorio.
+        <div class="modal-body p-3 bg-light">
+          <div class="row g-3 align-items-stretch">
+
+            <!-- COLUMNA IZQUIERDA: ALCANCE, DATOS Y REGLA -->
+            <div class="col-lg-7 d-flex flex-column gap-2">
+              <div class="card border-0 shadow-sm rounded-3 p-3 bg-white flex-grow-1">
+                <!-- Alcance compacto -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                  <span class="promo-section-label">Producto y Regla</span>
+                  <div class="promo-scope-switch-sm">
+                    <button type="button" class="promo-scope-btn-sm"
+                            [class.active]="formPromo.get('alcance')?.value === 'producto'"
+                            (click)="setAlcance('producto')">
+                      <i class="bi bi-box-seam me-1"></i>Producto
+                    </button>
+                    <button type="button" class="promo-scope-btn-sm"
+                            [class.active]="formPromo.get('alcance')?.value === 'categoria'"
+                            (click)="setAlcance('categoria')">
+                      <i class="bi bi-grid-fill me-1"></i>Categoría
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Producto/Categoría + Sucursal -->
+                <div class="row g-2 mb-2">
+                  <div class="col-md-7" *ngIf="formPromo.get('alcance')?.value === 'producto'">
+                    <label class="promo-lbl">Producto *</label>
+                    <ng-select class="promo-ng-select"
+                               [class.is-invalid-select]="formPromo.get('idProducto')?.touched && formPromo.get('idProducto')?.invalid"
+                               formControlName="idProducto"
+                               [items]="productos"
+                               bindLabel="nombre"
+                               bindValue="id"
+                               placeholder="Buscar producto..."
+                               [clearable]="false"
+                               [appendTo]="'body'"
+                               [searchFn]="customSearch">
+                      <ng-template ng-option-tmp let-item="item">
+                        {{ item.nombre }} <span *ngIf="item.codigo" class="text-muted">({{ item.codigo }})</span>
+                      </ng-template>
+                    </ng-select>
+                  </div>
+
+                  <div class="col-md-7" *ngIf="formPromo.get('alcance')?.value === 'categoria'">
+                    <label class="promo-lbl">Categoría *</label>
+                    <ng-select class="promo-ng-select"
+                               [class.is-invalid-select]="formPromo.get('idCategoria')?.touched && formPromo.get('idCategoria')?.invalid"
+                               formControlName="idCategoria"
+                               [items]="categorias"
+                               bindLabel="nombre"
+                               bindValue="id"
+                               placeholder="Seleccionar categoría..."
+                               [clearable]="false"
+                               [appendTo]="'body'">
+                      <ng-template ng-option-tmp let-item="item">
+                        <i class="bi me-1" [ngClass]="item.icono || 'bi-tag-fill'" [style.color]="item.color || '#0B1E3D'"></i>
+                        {{ item.nombre }}
+                      </ng-template>
+                    </ng-select>
+                  </div>
+
+                  <div class="col-md-5">
+                    <label class="promo-lbl">Sucursal</label>
+                    <ng-select class="promo-ng-select"
+                               formControlName="idSucursal"
+                               [clearable]="false"
+                               [appendTo]="'body'"
+                               placeholder="Sucursal">
+                      <ng-option [value]="0" *ngIf="roleId === 1">Global (Todas)</ng-option>
+                      <ng-option *ngFor="let s of sucursales" [value]="s.idSucursal">{{ s.sucursal }}</ng-option>
+                    </ng-select>
+                  </div>
+                </div>
+
+                <!-- Nombre de la promoción -->
+                <div class="mb-2">
+                  <label class="promo-lbl">Nombre de la Promoción *</label>
+                  <input type="text"
+                         class="form-control form-control-sm"
+                         [class.is-invalid]="formPromo.get('descripcion')?.touched && formPromo.get('descripcion')?.invalid"
+                         placeholder="Ej. Martes 2×1, 2 Pollos + Hamburguesa gratis, 10+ Pollos -15%"
+                         formControlName="descripcion">
+                </div>
+
+                <hr class="my-2 opacity-25">
+
+                <!-- Tipo + Parámetros en la misma zona -->
+                <div class="row g-2">
+                  <div [ngClass]="['oferta_dinamica', 'regalo'].includes(formPromo.get('tipo')?.value) ? 'col-12' : 'col-md-6'">
+                    <label class="promo-lbl">Tipo de Promoción *</label>
+                    <ng-select class="promo-ng-select"
+                               formControlName="tipo"
+                               [clearable]="false"
+                               [searchable]="false"
+                               [appendTo]="'body'"
+                               (change)="onTipoChange()">
+                      <ng-option value="porcentaje">Porcentaje de Descuento (%)</ng-option>
+                      <ng-option value="descuento_fijo">Descuento Fijo ($ menos c/u)</ng-option>
+                      <ng-option value="fijo">Precio Fijo ($ c/u)</ng-option>
+                      <ng-option value="mayoreo">Mayoreo (Precio especial por volumen)</ng-option>
+                      <ng-option value="oferta_dinamica">Lleva X, Paga Y (2×1, 3×2)</ng-option>
+                      <ng-option value="regalo">Producto de Regalo (Compra X → Regala Y)</ng-option>
+                    </ng-select>
+                  </div>
+
+                  <!-- Valor + Cantidad mínima para fijo / descuento_fijo / porcentaje / mayoreo -->
+                  <ng-container *ngIf="['fijo', 'descuento_fijo', 'porcentaje', 'mayoreo'].includes(formPromo.get('tipo')?.value)">
+                    <div class="col-6 col-md-3">
+                      <label class="promo-lbl">
+                        {{ formPromo.get('tipo')?.value === 'porcentaje' ? 'Descuento (%) *' : (formPromo.get('tipo')?.value === 'descuento_fijo' ? 'Descuento ($) *' : 'Precio ($) *') }}
+                      </label>
+                      <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-light">{{ formPromo.get('tipo')?.value === 'porcentaje' ? '%' : '$' }}</span>
+                        <input type="number" step="0.01" min="0.01" class="form-control"
+                               [class.is-invalid]="formPromo.get('valor')?.touched && formPromo.get('valor')?.invalid"
+                               formControlName="valor" placeholder="0">
+                      </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                      <label class="promo-lbl">
+                        {{ formPromo.get('tipo')?.value === 'mayoreo' ? 'Mín. pzas *' : 'Desde pzas (opc.)' }}
+                      </label>
+                      <input type="number" min="1" class="form-control form-control-sm"
+                             [class.is-invalid]="formPromo.get('cantidad_compra')?.touched && formPromo.get('cantidad_compra')?.invalid"
+                             formControlName="cantidad_compra"
+                             [placeholder]="formPromo.get('tipo')?.value === 'mayoreo' ? 'Ej. 10' : '1 (todas)'">
+                    </div>
+                  </ng-container>
+
+                  <!-- Lleva X, Paga Y -->
+                  <ng-container *ngIf="formPromo.get('tipo')?.value === 'oferta_dinamica'">
+                    <div class="col-6">
+                      <label class="promo-lbl">Cantidad que lleva (X) *</label>
+                      <input type="number" min="2" class="form-control form-control-sm"
+                             [class.is-invalid]="formPromo.get('cantidad_compra')?.touched && formPromo.get('cantidad_compra')?.invalid"
+                             formControlName="cantidad_compra" placeholder="Ej. 2 o 3">
+                    </div>
+                    <div class="col-6">
+                      <label class="promo-lbl">Cantidad que paga (Y) *</label>
+                      <input type="number" min="1" class="form-control form-control-sm"
+                             [class.is-invalid]="formPromo.get('cantidad_paga')?.touched && formPromo.get('cantidad_paga')?.invalid"
+                             formControlName="cantidad_paga" placeholder="Ej. 1 o 2">
+                    </div>
+                  </ng-container>
+
+                  <!-- Producto de Regalo -->
+                  <ng-container *ngIf="formPromo.get('tipo')?.value === 'regalo'">
+                    <div class="col-3">
+                      <label class="promo-lbl">Compra *</label>
+                      <input type="number" min="1" class="form-control form-control-sm"
+                             [class.is-invalid]="formPromo.get('cantidad_compra')?.touched && formPromo.get('cantidad_compra')?.invalid"
+                             formControlName="cantidad_compra" placeholder="Ej. 2">
+                    </div>
+                    <div class="col-3">
+                      <label class="promo-lbl">Regala *</label>
+                      <input type="number" min="1" class="form-control form-control-sm"
+                             [class.is-invalid]="formPromo.get('cantidad_gratis')?.touched && formPromo.get('cantidad_gratis')?.invalid"
+                             formControlName="cantidad_gratis" placeholder="Ej. 1">
+                    </div>
+                    <div class="col-6">
+                      <label class="promo-lbl">Producto de Regalo *</label>
+                      <ng-select class="promo-ng-select"
+                                 [class.is-invalid-select]="formPromo.get('idProductoRegalo')?.touched && formPromo.get('idProductoRegalo')?.invalid"
+                                 formControlName="idProductoRegalo"
+                                 [items]="productos"
+                                 bindLabel="nombre"
+                                 bindValue="id"
+                                 placeholder="Ej. Hamburguesa"
+                                 [clearable]="false"
+                                 [appendTo]="'body'"
+                                 [searchFn]="customSearch">
+                        <ng-template ng-option-tmp let-item="item">
+                          {{ item.nombre }}
+                        </ng-template>
+                      </ng-select>
+                    </div>
+                  </ng-container>
+                </div>
               </div>
             </div>
 
-            <!-- Sucursal -->
-            <div class="col-md-6 mb-3">
-              <label class="form-label fw-semibold text-secondary">Sucursal (Vacío para Global)</label>
-              <div class="input-group shadow-sm rounded-3 ">
-                <span class="input-group-text bg-white border-0"><i class="bi bi-shop text-muted"></i></span>
-                <ng-select class="custom-ng-select border-0"
-                           formControlName="idSucursal"
-                           [clearable]="false"
-                           placeholder="Seleccione una sucursal">
-                  <ng-option [value]="0" *ngIf="roleId === 1">Global (Todas las Sucursales)</ng-option>
-                  <ng-option *ngFor="let s of sucursales" [value]="s.idSucursal">{{ s.sucursal }}</ng-option>
-                </ng-select>
+            <!-- COLUMNA DERECHA: VIGENCIA Y HORARIOS -->
+            <div class="col-lg-5 d-flex flex-column gap-2">
+              <div class="card border-0 shadow-sm rounded-3 p-3 bg-white flex-grow-1">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="promo-section-label">Vigencia</span>
+                  <div class="form-check form-switch mb-0">
+                    <input class="form-check-input cursor-pointer" type="checkbox" role="switch" id="sinVigenciaSwitch"
+                           formControlName="sin_vigencia" (change)="onSinVigenciaChange()">
+                    <label class="form-check-label fw-bold text-primary fs-8 cursor-pointer" for="sinVigenciaSwitch">
+                      <i class="bi bi-infinity me-1"></i>Siempre activa
+                    </label>
+                  </div>
+                </div>
+
+                <div class="row g-2 mb-2" *ngIf="!formPromo.get('sin_vigencia')?.value">
+                  <div class="col-6">
+                    <label class="promo-lbl">Fecha Inicio *</label>
+                    <input type="date" class="form-control form-control-sm"
+                           [class.is-invalid]="formPromo.get('fecha_inicio')?.touched && formPromo.get('fecha_inicio')?.invalid"
+                           formControlName="fecha_inicio">
+                  </div>
+                  <div class="col-6">
+                    <label class="promo-lbl">Fecha Fin *</label>
+                    <input type="date" class="form-control form-control-sm"
+                           [class.is-invalid]="formPromo.get('fecha_fin')?.touched && formPromo.get('fecha_fin')?.invalid"
+                           formControlName="fecha_fin">
+                  </div>
+                </div>
+
+                <div *ngIf="formPromo.get('sin_vigencia')?.value" class="p-2 rounded-3 bg-primary-subtle text-primary small fw-semibold mb-2">
+                  <i class="bi bi-infinity me-1"></i>Sin fecha de vencimiento (vigente hasta que la pauses).
+                </div>
+
+                <hr class="my-2 opacity-25">
+
+                <!-- Toggle opcional para Días y Happy Hour -->
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="promo-section-label">Días y Horario (Opcional)</span>
+                  <div class="form-check form-switch mb-0">
+                    <input class="form-check-input cursor-pointer" type="checkbox" role="switch" id="restringirHorarioSwitch"
+                           [(ngModel)]="restringirHorarioDias" [ngModelOptions]="{standalone: true}" (change)="onRestringirHorarioDiasChange()">
+                    <label class="form-check-label fw-semibold text-secondary fs-8 cursor-pointer" for="restringirHorarioSwitch">
+                      Personalizar
+                    </label>
+                  </div>
+                </div>
+
+                <div *ngIf="!restringirHorarioDias" class="small text-muted">
+                  <i class="bi bi-calendar-check me-1"></i>Aplica <strong>todos los días</strong> en cualquier horario.
+                </div>
+
+                <div *ngIf="restringirHorarioDias">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fs-9 text-muted fw-semibold">Días de la semana</span>
+                    <div class="d-flex gap-1">
+                      <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-0 fs-9" (click)="seleccionarPresetDias('todos')">Todos</button>
+                      <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-0 fs-9" (click)="seleccionarPresetDias('entre_semana')">L–V</button>
+                      <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-0 fs-9" (click)="seleccionarPresetDias('fin_semana')">V–D</button>
+                    </div>
+                  </div>
+                  <div class="promo-days-row mb-2">
+                    <button type="button"
+                            *ngFor="let dia of diasCatalogo"
+                            class="promo-day-chip"
+                            [class.active]="diasSeleccionados.has(dia.id)"
+                            (click)="toggleDia(dia.id)">
+                      {{ dia.corto }}
+                    </button>
+                  </div>
+
+                  <div class="row g-2 align-items-end">
+                    <div class="col-5">
+                      <label class="promo-lbl">Desde</label>
+                      <input type="time" class="form-control form-control-sm" formControlName="hora_inicio">
+                    </div>
+                    <div class="col-5">
+                      <label class="promo-lbl">Hasta</label>
+                      <input type="time" class="form-control form-control-sm" formControlName="hora_fin">
+                    </div>
+                    <div class="col-2">
+                      <button type="button" class="btn btn-sm btn-outline-secondary w-100 px-1"
+                              *ngIf="formPromo.get('hora_inicio')?.value || formPromo.get('hora_fin')?.value"
+                              (click)="limpiarHorario()" title="Quitar horario">
+                        <i class="bi bi-x-lg"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- Descripción -->
-          <div class="mb-3">
-            <label class="form-label fw-semibold text-secondary">Descripción / Nombre Promo *</label>
-            <div class="input-group shadow-sm rounded-3 ">
-              <span class="input-group-text bg-white border-0"><i class="bi bi-card-text text-muted"></i></span>
-              <input type="text" class="form-control border-0 py-2" placeholder="Ej. 2x1 en Pollos o 15% Descuento Jueves" formControlName="descripcion">
-            </div>
-            <div *ngIf="formPromo.get('descripcion')?.touched && formPromo.get('descripcion')?.invalid" class="text-danger small mt-1">
-              La descripción es obligatoria.
-            </div>
+          <!-- Alerta de validación o Vista previa compacta en 1 línea -->
+          <div *ngIf="errorReglaDinamica" class="alert alert-danger py-2 px-3 small mt-2 mb-0">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ errorReglaDinamica }}
           </div>
-
-          <div class="row">
-            <!-- Tipo -->
-            <div class="col-md-6 mb-3">
-              <label class="form-label fw-semibold text-secondary">Tipo de Promoción *</label>
-              <div class="input-group shadow-sm rounded-3 ">
-                <span class="input-group-text bg-white border-0"><i class="bi bi-sliders text-muted"></i></span>
-                <ng-select class="custom-ng-select border-0"
-                           formControlName="tipo"
-                           [clearable]="false"
-                           placeholder="Seleccione tipo de promoción"
-                           (change)="onTipoChange()">
-                  <ng-option value="fijo">Precio Fijo</ng-option>
-                  <ng-option value="porcentaje">Porcentaje de Descuento</ng-option>
-                  <ng-option value="oferta_dinamica">Oferta Dinámica (Compra X, Gratis Y)</ng-option>
-                  <ng-option value="mayoreo">Mayoreo (Precio especial por cantidad)</ng-option>
-                </ng-select>
-              </div>
-            </div>
-
-            <!-- Valor -->
-            <div class="col-md-6 mb-3" *ngIf="formPromo.get('tipo')?.value !== 'oferta_dinamica'">
-              <label class="form-label fw-semibold text-secondary">
-                Valor ({{ formPromo.get('tipo')?.value === 'porcentaje' ? '%' : '$' }}) *
-              </label>
-              <div class="input-group shadow-sm rounded-3 ">
-                <span class="input-group-text bg-white border-0"><i class="bi bi-currency-dollar text-muted"></i></span>
-                <input type="number" step="0.01" class="form-control border-0 py-2" formControlName="valor">
-              </div>
-              <div *ngIf="formPromo.get('valor')?.touched && formPromo.get('valor')?.invalid" class="text-danger small mt-1">
-                El valor debe ser un número válido mayor a 0.
-              </div>
-            </div>
+          <div *ngIf="!errorReglaDinamica" class="promo-preview-box mt-2">
+            <i class="bi bi-stars text-primary me-2"></i>
+            <span class="small fw-semibold">{{ resumenReglaPreview }}</span>
           </div>
-
-          <!-- Reglas para Dinámica y Mayoreo -->
-          <div class="row" *ngIf="formPromo.get('tipo')?.value === 'oferta_dinamica' || formPromo.get('tipo')?.value === 'mayoreo'">
-            <!-- Cantidad Compra -->
-            <div class="col-md-6 mb-3">
-              <label class="form-label fw-semibold text-secondary">
-                {{ formPromo.get('tipo')?.value === 'mayoreo' ? 'Cantidad Mínima Requerida *' : 'Cantidad Compra (X) *' }}
-              </label>
-              <div class="input-group shadow-sm rounded-3 ">
-                <span class="input-group-text bg-white border-0"><i class="bi bi-bag-plus text-muted"></i></span>
-                <input type="number" class="form-control border-0 py-2" placeholder="Ej. 5" formControlName="cantidad_compra">
-              </div>
-              <div *ngIf="formPromo.get('cantidad_compra')?.touched && formPromo.get('cantidad_compra')?.invalid" class="text-danger small mt-1">
-                Debe ingresar una cantidad válida (mínimo 1).
-              </div>
-            </div>
-
-            <!-- Cantidad Gratis -->
-            <div class="col-md-6 mb-3" *ngIf="formPromo.get('tipo')?.value === 'oferta_dinamica'">
-              <label class="form-label fw-semibold text-secondary">Cantidad Gratis (Y) *</label>
-              <div class="input-group shadow-sm rounded-3 ">
-                <span class="input-group-text bg-white border-0"><i class="bi bi-gift text-muted"></i></span>
-                <input type="number" class="form-control border-0 py-2" placeholder="Ej. 1" formControlName="cantidad_gratis">
-              </div>
-              <div *ngIf="formPromo.get('cantidad_gratis')?.touched && formPromo.get('cantidad_gratis')?.invalid" class="text-danger small mt-1">
-                Debe ingresar una cantidad válida (mínimo 1).
-              </div>
-            </div>
-          </div>
-
-          <div class="row">
-            <!-- Fecha Inicio -->
-            <div class="col-md-6 mb-3">
-              <label class="form-label fw-semibold text-secondary">Fecha Inicio *</label>
-              <div class="input-group shadow-sm rounded-3 ">
-                <span class="input-group-text bg-white border-0"><i class="bi bi-calendar-date text-muted"></i></span>
-                <input type="date" class="form-control border-0 py-2" formControlName="fecha_inicio">
-              </div>
-              <div *ngIf="formPromo.get('fecha_inicio')?.touched && formPromo.get('fecha_inicio')?.invalid" class="text-danger small mt-1">
-                La fecha de inicio es requerida.
-              </div>
-            </div>
-
-            <!-- Fecha Fin -->
-            <div class="col-md-6 mb-3">
-              <label class="form-label fw-semibold text-secondary">Fecha Fin *</label>
-              <div class="input-group shadow-sm rounded-3 ">
-                <span class="input-group-text bg-white border-0"><i class="bi bi-calendar-date text-muted"></i></span>
-                <input type="date" class="form-control border-0 py-2" formControlName="fecha_fin">
-              </div>
-              <div *ngIf="formPromo.get('fecha_fin')?.touched && formPromo.get('fecha_fin')?.invalid" class="text-danger small mt-1">
-                La fecha de fin es requerida.
-              </div>
-            </div>
-          </div>
-
-          <!-- Activo -->
-          <div class="mb-3">
-            <div class="card border-0 shadow-sm rounded-3 p-3 bg-white">
-              <div class="form-check form-switch mb-0">
-                <input class="form-check-input cursor-pointer" type="checkbox" role="switch" id="flexSwitchCheckChecked" formControlName="activo">
-                <label class="form-check-label text-dark fw-semibold fs-7 cursor-pointer" for="flexSwitchCheckChecked">
-                  <i class="bi bi-check-circle text-muted me-2"></i> Promoción Activa
-                </label>
-              </div>
-            </div>
-          </div>
-
         </div>
-        <div class="modal-footer justify-content-end gap-2">
-          <button type="button" class="pcx-btn pcx-btn-outline" data-bs-dismiss="modal">Cancelar</button>
-          <button type="submit" class="pcx-btn pcx-btn-primary" (click)="guardar()" [disabled]="formPromo.invalid">
-            <i class="bi bi-check-circle-fill"></i> Guardar
-          </button>
+
+        <div class="modal-footer justify-content-between align-items-center py-2.5 px-4 bg-white">
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input cursor-pointer" type="checkbox" role="switch" id="flexSwitchCheckChecked" formControlName="activo">
+            <label class="form-check-label text-dark fw-semibold small cursor-pointer" for="flexSwitchCheckChecked">
+              Promoción Activa
+            </label>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="button" class="pcx-btn pcx-btn-outline" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="pcx-btn pcx-btn-primary" (click)="guardar()" [disabled]="guardando">
+              <i class="bi bi-check-circle-fill"></i> {{ guardando ? 'Guardando...' : 'Guardar' }}
+            </button>
+          </div>
         </div>
       </form>
     </div>

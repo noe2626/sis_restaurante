@@ -11,32 +11,31 @@ export class PromocionesService {
 
   constructor(private http: HttpClient) { }
 
-  listarPromociones(idSucursal?: number){
-    let token = localStorage.getItem('userToken');
-    const header = {
+  private getHeaders() {
+    const token = localStorage.getItem('userToken');
+    return {
       headers: new HttpHeaders().set('Authorization', `Bearer ${token}`)
     };
+  }
+
+  listarPromociones(idSucursal?: number) {
     const url = idSucursal ? `${this.apiUrl}promociones?idSucursal=${idSucursal}` : `${this.apiUrl}promociones`;
-    return this.http.get(url, header);
+    return this.http.get(url, this.getHeaders());
   }
 
   guardarPromocion(promocion: any) {
-    let token = localStorage.getItem('userToken');
-    const header = {
-      headers: new HttpHeaders().set('Authorization', `Bearer ${token}`)
-    };
     if (promocion.id) {
-      return this.http.put(`${this.apiUrl}promociones/${promocion.id}`, promocion, header);
+      return this.http.put(`${this.apiUrl}promociones/${promocion.id}`, promocion, this.getHeaders());
     } else {
-      return this.http.post(`${this.apiUrl}promociones`, promocion, header);
+      return this.http.post(`${this.apiUrl}promociones`, promocion, this.getHeaders());
     }
   }
 
+  toggleActivo(id: number, activo: boolean) {
+    return this.http.patch(`${this.apiUrl}promociones/${id}/toggle`, { activo }, this.getHeaders());
+  }
+
   eliminarPromocion(id: number) {
-    let token = localStorage.getItem('userToken');
-    const header = {
-      headers: new HttpHeaders().set('Authorization', `Bearer ${token}`)
-    };
-    return this.http.delete(`${this.apiUrl}promociones/${id}`, header);
+    return this.http.delete(`${this.apiUrl}promociones/${id}`, this.getHeaders());
   }
 }
