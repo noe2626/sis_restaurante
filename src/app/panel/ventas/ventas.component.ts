@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy, Renderer2, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { NgSelectComponent } from '@ng-select/ng-select';
-import { Subject, Subscription } from 'rxjs';
+import { Observable, Subject, Subscription } from 'rxjs';
 import { ProductosService } from '../../services/productos.service';
 import { VentasService } from '../../services/ventas.service';
 import { ClientesService } from '../../services/clientes.service';
@@ -19,6 +19,7 @@ import { PosCacheService } from '../../services/pos-cache.service';
 import { ComandasService } from '../../services/comandas.service';
 import { ConfiguracionSistemaService } from '../../services/configuracion-sistema.service';
 import { CATALOGOS_SAT_DEFAULT, CatalogosSat, FacturacionService } from '../../services/facturacion.service';
+import { NotificacionesPantallaService, NuevaNotificacionPantalla } from '../../services/notificaciones-pantalla.service';
 import { ActivatedRoute, Router } from '@angular/router';
 
 @Component({
@@ -89,6 +90,9 @@ export class VentasComponent implements OnInit, OnDestroy{
   cargandoDetalleOrden: boolean = false;
   private pedidosPollTimer: any = null;
   private cargandoPedidosEnVuelo: boolean = false;
+  private ordenesPosInicializadas: boolean = false;
+  private comandasListasPosConocidasIds = new Set<number>();
+  sonidoActivo$: Observable<boolean>;
   private onVisibilityChangeHandler = () => {
     if (typeof document !== 'undefined' && !document.hidden) {
       this.cargarPedidosPendientes(true);
@@ -146,9 +150,11 @@ export class VentasComponent implements OnInit, OnDestroy{
     private comandasService: ComandasService,
     private configService: ConfiguracionSistemaService,
     private facturacionService: FacturacionService,
+    private notificacionesService: NotificacionesPantallaService,
     private route: ActivatedRoute,
     private router: Router
   ) {
+    this.sonidoActivo$ = this.notificacionesService.sonidoActivo$;
     this.formProd = this.fb.group({
       idProducto: [null, Validators.required],
       cantidad: [1, [Validators.required, Validators.min(0.001)]]
@@ -338,6 +344,7 @@ export class VentasComponent implements OnInit, OnDestroy{
 
         // 6. Pedidos pendientes (solo estatus = 2)
         this.ordenesPendientes = data.ordenes_pendientes || [];
+        this.procesarNotificacionesPedidosListos(this.ordenesPendientes);
 
         // Si había una orden esperando a que terminara de cargar el catálogo en RAM, cargarla ahora
         if (this.ordenPendientePorCargar) {
@@ -1642,6 +1649,7 @@ export class VentasComponent implements OnInit, OnDestroy{
         this.cargandoPedidosEnVuelo = false;
         if (res && res.success) {
           this.ordenesPendientes = res.data || [];
+          this.procesarNotificacionesPedidosListos(this.ordenesPendientes);
           if (this.ordenSeleccionadaDetalle !== null && !this.ordenesPendientes.some((o: any) => o.id === this.ordenSeleccionadaDetalle)) {
             this.ordenSeleccionadaDetalle = null;
             this.productosDeOrdenSeleccionada = [];
@@ -1655,6 +1663,80 @@ export class VentasComponent implements OnInit, OnDestroy{
         }
       }
     });
+  }
+
+  toggleSonidoAlertas(): void {
+    this.notificacionesService.toggleSonido();
+  }
+
+  private procesarNotificacionesPedidosListos(ordenes: any[]): void {
+    const listasActuales: Array<{ orden: any; comanda: any; keyId: number }> = [];
+
+    for (const ord of ordenes) {
+      const comandasListas = Array.isArray(ord?.comandas_listas) ? ord.comandas_listas : [];
+      if (comandasListas.length > 0) {
+        for (const cmd of comandasListas) {
+          if (cmd?.id) {
+            listasActuales.push({ orden: ord, comanda: cmd, keyId: Number(cmd.id) });
+          }
+        }
+      } else if (ord?.comanda_enviada && ord?.comanda_estatus === 'listo' && ord?.id) {
+        // Respaldo compatible si alguna respuesta no incluye comandas_listas
+        listasActuales.push({
+          orden: ord,
+          comanda: {
+            id: -Number(ord.id),
+            numero_ronda: 1,
+            folio: ord.comanda_folio || ord.folio,
+            seccion_nombre: 'Cocina'
+          },
+          keyId: -Number(ord.id)
+        });
+      }
+    }
+
+    if (!this.ordenesPosInicializadas) {
+      listasActuales.forEach((x) => this.comandasListasPosConocidasIds.add(x.keyId));
+      this.ordenesPosInicializadas = true;
+      return;
+    }
+
+    const recienListas = listasActuales.filter(
+      (x) => !this.comandasListasPosConocidasIds.has(x.keyId)
+    );
+    listasActuales.forEach((x) => this.comandasListasPosConocidasIds.add(x.keyId));
+
+    if (recienListas.length > 0) {
+      const avisos: NuevaNotificacionPantalla[] = recienListas.map(({ orden, comanda }) => {
+        const ronda = Number(comanda.numero_ronda) || 1;
+        const seccion = comanda.seccion_nombre ? `${comanda.seccion_nombre} · ` : '';
+        const totalFmt = Number(orden.total || 0).toFixed(2);
+        return {
+          tipo: 'comanda_lista',
+          titulo: ronda > 1 ? 'Ronda preparada y lista' : 'Comanda preparada y lista',
+          subtitulo: `${orden.folio || 'Pedido'} · ${orden.cliente || 'Cliente General'}`,
+          detalle: `${seccion}Total $${totalFmt}`,
+          badge: `Ronda #${ronda}`,
+          accionLabel: 'Ver pedidos listos',
+          onClick: () => this.abrirPedidosListosDesdeNotificacion()
+        };
+      });
+      this.notificacionesService.notificarLote(avisos);
+    }
+  }
+
+  private abrirPedidosListosDesdeNotificacion(): void {
+    if (typeof document !== 'undefined') {
+      const modalesAbiertos = Array.from(document.querySelectorAll('.modal.show'));
+      const hayOtroModal = modalesAbiertos.some((m) => m.id !== 'pedidosPendientesModal');
+      if (hayOtroModal) return;
+      if (modalesAbiertos.some((m) => m.id === 'pedidosPendientesModal')) {
+        this.tabPedidosPendientes = 'listos';
+        return;
+      }
+    }
+    this.tabPedidosPendientes = 'listos';
+    this.abrirModalPedidosPendientes();
   }
 
   esOrdenEnPreparacion(ord: any): boolean {

@@ -140,6 +140,15 @@
           </button>
         </div>
 
+        <button type="button"
+                class="btn btn-sm rounded-pill px-3 fw-semibold"
+                [ngClass]="(sonidoActivo$ | async) ? 'btn-outline-warning text-dark bg-white' : 'btn-outline-secondary bg-white text-muted'"
+                (click)="toggleSonidoAlertas()"
+                [title]="(sonidoActivo$ | async) ? 'Sonido de alertas activado (clic para silenciar)' : 'Sonido de alertas silenciado (clic para activar)'">
+          <i class="bi me-1" [ngClass]="(sonidoActivo$ | async) ? 'bi-volume-up-fill text-warning' : 'bi-volume-mute-fill'"></i>
+          <span class="d-none d-sm-inline">{{ (sonidoActivo$ | async) ? 'Sonido' : 'Silencio' }}</span>
+        </button>
+
         <button class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold bg-white"
                 [disabled]="cargando"
                 (click)="cargarComandas(true)">

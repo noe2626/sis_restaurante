@@ -40,9 +40,14 @@ export const roleGuard: CanActivateFn = (route, state) => {
 
   const allowedRoles = route.data?.['roles'] as Array<number> | undefined;
   const permisoKey = route.data?.['permiso'] as string | undefined;
+  const permisosAny = route.data?.['permisos'] as Array<string> | undefined;
 
   if (roleId === 6) {
-    if (permisoKey && permisosService.canAccess(permisoKey, allowedRoles)) {
+    if (permisosAny && permisosAny.length > 0) {
+      if (permisosAny.some((k) => permisosService.canAccess(k, allowedRoles))) {
+        return true;
+      }
+    } else if (permisoKey && permisosService.canAccess(permisoKey, allowedRoles)) {
       return true;
     }
   } else if (allowedRoles && allowedRoles.includes(roleId)) {

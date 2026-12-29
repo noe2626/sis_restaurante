@@ -184,7 +184,7 @@ export class NavBarComponent implements OnInit, OnDestroy {
     const can = (key: string, roles: number[]) => this.permisosService.canAccess(key, roles);
     const items: NavGroupItem[] = [];
 
-    if (can('dashboard', [1, 2, 3])) {
+    if (can('dashboard', [1, 2]) || can('dashboard-cajero', [3])) {
       items.push({
         key: 'inicio',
         label: 'Inicio',

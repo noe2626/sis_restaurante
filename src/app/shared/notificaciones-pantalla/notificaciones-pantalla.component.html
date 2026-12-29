@@ -1,0 +1,35 @@
+<div class="pcx-notif-stack" *ngIf="(notificaciones$ | async) as lista" aria-live="polite">
+  <div *ngFor="let n of lista; trackBy: trackById"
+       class="pcx-notif-card"
+       [ngClass]="n.tipo === 'nueva_comanda' ? 'is-nueva' : 'is-lista'"
+       [class.is-clickable]="!!n.onClick"
+       (click)="onClickNotificacion(n)">
+    <div class="pcx-notif-accent"></div>
+
+    <div class="pcx-notif-icon">
+      <i class="bi" [ngClass]="n.tipo === 'nueva_comanda' ? 'bi-bell-fill' : 'bi-check-circle-fill'"></i>
+    </div>
+
+    <div class="pcx-notif-body">
+      <div class="pcx-notif-head">
+        <span class="pcx-notif-title">{{ n.titulo }}</span>
+        <span class="pcx-notif-badge" *ngIf="n.badge">{{ n.badge }}</span>
+      </div>
+      <div class="pcx-notif-sub">{{ n.subtitulo }}</div>
+      <div class="pcx-notif-detail" *ngIf="n.detalle">{{ n.detalle }}</div>
+      <div class="pcx-notif-action" *ngIf="n.accionLabel">
+        <span>{{ n.accionLabel }}</span>
+        <i class="bi bi-arrow-right-short"></i>
+      </div>
+    </div>
+
+    <button type="button"
+            class="pcx-notif-close"
+            (click)="cerrar($event, n.id)"
+            aria-label="Cerrar notificación">
+      <i class="bi bi-x-lg"></i>
+    </button>
+
+    <div class="pcx-notif-progress" [style.animation-duration.ms]="n.duracionMs"></div>
+  </div>
+</div>

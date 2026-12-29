@@ -1,0 +1,229 @@
+.pcx-notif-stack {
+  position: fixed;
+  top: 70px;
+  right: 16px;
+  z-index: 2150;
+  width: min(370px, calc(100vw - 24px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.pcx-notif-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px 14px 16px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 14px 32px rgba(7, 20, 41, 0.22), 0 2px 8px rgba(7, 20, 41, 0.1);
+  overflow: hidden;
+  pointer-events: auto;
+  animation: pcxNotifSlideIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.pcx-notif-card.is-clickable {
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pcx-notif-card.is-clickable:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 18px 36px rgba(7, 20, 41, 0.26);
+}
+
+.pcx-notif-accent {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+}
+
+.pcx-notif-card.is-nueva .pcx-notif-accent {
+  background: linear-gradient(180deg, #ff9f0a 0%, #ea580c 100%);
+}
+
+.pcx-notif-card.is-lista .pcx-notif-accent {
+  background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+}
+
+.pcx-notif-icon {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  margin-top: 1px;
+}
+
+.pcx-notif-card.is-nueva .pcx-notif-icon {
+  background: rgba(249, 115, 22, 0.14);
+  color: #ea580c;
+  animation: pcxBellRing 0.7s ease;
+}
+
+.pcx-notif-card.is-lista .pcx-notif-icon {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+}
+
+.pcx-notif-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pcx-notif-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pcx-notif-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.2;
+}
+
+.pcx-notif-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  letter-spacing: 0.01em;
+}
+
+.pcx-notif-card.is-nueva .pcx-notif-badge {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.pcx-notif-card.is-lista .pcx-notif-badge {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.pcx-notif-sub {
+  margin-top: 3px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #1e293b;
+  line-height: 1.28;
+  word-break: break-word;
+}
+
+.pcx-notif-detail {
+  margin-top: 2px;
+  font-size: 0.76rem;
+  color: #64748b;
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+.pcx-notif-action {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.pcx-notif-card.is-nueva .pcx-notif-action {
+  color: #ea580c;
+}
+
+.pcx-notif-card.is-lista .pcx-notif-action {
+  color: #059669;
+}
+
+.pcx-notif-close {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  cursor: pointer;
+  margin: -2px -4px 0 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.pcx-notif-close:hover {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.pcx-notif-progress {
+  position: absolute;
+  left: 5px;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  transform-origin: left center;
+  animation-name: pcxNotifShrink;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.pcx-notif-card.is-nueva .pcx-notif-progress {
+  background: rgba(234, 88, 12, 0.55);
+}
+
+.pcx-notif-card.is-lista .pcx-notif-progress {
+  background: rgba(5, 150, 105, 0.55);
+}
+
+@keyframes pcxNotifSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes pcxNotifShrink {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes pcxBellRing {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(14deg); }
+  40% { transform: rotate(-12deg); }
+  60% { transform: rotate(8deg); }
+  80% { transform: rotate(-5deg); }
+}
+
+@media (max-width: 576px) {
+  .pcx-notif-stack {
+    top: 66px;
+    left: 10px;
+    right: 10px;
+    width: auto;
+  }
+
+  .pcx-notif-card {
+    padding: 11px 12px 13px 14px;
+  }
+}

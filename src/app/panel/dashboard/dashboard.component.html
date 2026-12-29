@@ -1,14 +1,31 @@
 <div class="pcx-page">
   <!-- Header del Dashboard (muy compacto) -->
-  <div *ngIf="roleId !== 3" class="d-flex justify-content-end align-items-center mb-3">
-    <button class="pcx-btn pcx-btn-primary"
-      (click)="cargarDatos()" [disabled]="loading">
-      <i class="bi bi-arrow-clockwise" [class.spin]="loading"></i> Actualizar
-    </button>
+  <div *ngIf="vistaDashboard === 'admin' || (puedeVerDashboardAdmin && puedeVerDashboardCajero)"
+       class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div *ngIf="puedeVerDashboardAdmin && puedeVerDashboardCajero" class="btn-group btn-group-sm shadow-sm" role="group">
+      <button type="button"
+              class="btn fw-semibold px-3"
+              [ngClass]="vistaDashboard === 'admin' ? 'btn-primary' : 'btn-outline-secondary bg-white'"
+              (click)="cambiarVistaDashboard('admin')">
+        <i class="bi bi-grid-1x2-fill me-1"></i>Resumen General
+      </button>
+      <button type="button"
+              class="btn fw-semibold px-3"
+              [ngClass]="vistaDashboard === 'cajero' ? 'btn-success' : 'btn-outline-secondary bg-white'"
+              (click)="cambiarVistaDashboard('cajero')">
+        <i class="bi bi-cash-stack me-1"></i>Mi Turno de Caja
+      </button>
+    </div>
+    <div class="ms-auto" *ngIf="vistaDashboard === 'admin'">
+      <button class="pcx-btn pcx-btn-primary"
+        (click)="cargarDatos()" [disabled]="loading">
+        <i class="bi bi-arrow-clockwise" [class.spin]="loading"></i> Actualizar
+      </button>
+    </div>
   </div>
 
   <!-- Estado de Carga -->
-  <div *ngIf="loading && !dashboardData && !cajaSessionData"
+  <div *ngIf="loading && ((vistaDashboard === 'admin' && !dashboardData) || (vistaDashboard === 'cajero' && !cajaSessionData))"
     class="d-flex flex-column justify-content-center align-items-center flex-grow-1">
     <div class="spinner-border text-primary mb-3" role="status" style="width: 2.5rem; height: 2.5rem;">
       <span class="visually-hidden">Cargando...</span>
@@ -26,7 +43,7 @@
   </div>
 
   <!-- Contenido del Dashboard Administrador/Supervisor -->
-  <div *ngIf="dashboardData && roleId !== 3" class="d-flex flex-column flex-grow-1 min-vh-0">
+  <div *ngIf="dashboardData && vistaDashboard === 'admin'" class="d-flex flex-column flex-grow-1 min-vh-0">
     <!-- Tarjetas de Resumen (Compactas) -->
     <div class="row g-3 mb-3">
       <!-- Card Ventas Hoy -->
@@ -325,7 +342,7 @@
   </div>
 
   <!-- Dashboard de Cajero -->
-  <div *ngIf="roleId === 3 && !loading" class="d-flex flex-column flex-grow-1 min-vh-0">
+  <div *ngIf="vistaDashboard === 'cajero' && !loading" class="d-flex flex-column flex-grow-1 min-vh-0">
     <!-- 1. Caso Con Sesión Activa -->
     <div *ngIf="activeSession && cajaSessionData" class="d-flex flex-column flex-grow-1">
       <div class="row g-3 mb-3">
@@ -339,7 +356,7 @@
                     date:'yyyy-MM-dd HH:mm' }}</span></p>
               </div>
               <div class="d-flex gap-2">
-                <a routerLink="/ventas"
+                <a *ngIf="puedeAbrirPos" routerLink="/ventas"
                   class="pcx-btn pcx-btn-success text-decoration-none">
                   <i class="bi bi-cpu"></i> Ir a Punto de Venta
                 </a>
@@ -451,7 +468,7 @@
         <h4 class="fw-bold text-dark mb-2">Sin Sesión de Caja Activa</h4>
         <p class="text-secondary mb-4">Para comenzar a vender, realizar arqueos, registrar ingresos o egresos, debes
           primero seleccionar y abrir una caja en el Punto de Venta.</p>
-        <a routerLink="/ventas"
+        <a *ngIf="puedeAbrirPos" routerLink="/ventas"
           class="pcx-btn pcx-btn-success px-4 text-decoration-none"><i
             class="bi bi-cpu-fill"></i> Abrir Caja / Punto de Venta</a>
       </div>

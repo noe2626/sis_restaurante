@@ -12,6 +12,7 @@ import { PermisosService } from '../../../services/permisos.service';
 import { ManualAyudaService } from '../../../services/manual-ayuda.service';
 import { AsistenciaService, TerminalKioscoInfo } from '../../../services/asistencia.service';
 import { BloqueoPantallaService } from '../../../services/bloqueo-pantalla.service';
+import { NotificacionesPantallaService, NuevaNotificacionPantalla } from '../../../services/notificaciones-pantalla.service';
 
 @Component({
   selector: 'app-cocina',
@@ -34,14 +35,22 @@ export class CocinaComponent implements OnInit, OnDestroy {
 
   vistaActiva: 'cocina' | 'listas' = 'cocina';
   cargando: boolean = false;
-  syncSegundos: number = 30;
+  syncSegundos: number = 10;
   ultimaActualizacion: Date | null = null;
   procesandoIds = new Set<number>();
 
   private pollSub: Subscription | null = null;
   private enVuelo: boolean = false;
+  private inicializadoMonitor: boolean = false;
+  private comandasConocidasIds = new Set<number>();
+  private onVisibilityChangeHandler = () => {
+    if (typeof document !== 'undefined' && !document.hidden && this.idSucursal) {
+      this.cargarComandas(false);
+    }
+  };
 
   terminalChecador$: Observable<TerminalKioscoInfo | null>;
+  sonidoActivo$: Observable<boolean>;
 
   constructor(
     private comandasService: ComandasService,
@@ -51,10 +60,16 @@ export class CocinaComponent implements OnInit, OnDestroy {
     private manualAyudaService: ManualAyudaService,
     private asistenciaService: AsistenciaService,
     private bloqueoService: BloqueoPantallaService,
+    private notificacionesService: NotificacionesPantallaService,
     private router: Router,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {
     this.terminalChecador$ = this.asistenciaService.terminalAutorizada$;
+    this.sonidoActivo$ = this.notificacionesService.sonidoActivo$;
+  }
+
+  toggleSonidoAlertas(): void {
+    this.notificacionesService.toggleSonido();
   }
 
   abrirAyuda(): void {
@@ -99,12 +114,15 @@ export class CocinaComponent implements OnInit, OnDestroy {
         }
       }
       if (this.idSucursal) {
-        this.syncSegundos = this.configService.getConfigSync().intervalo_sync_segundos || 30;
+        this.syncSegundos = 10;
         this.cargarComandas(true);
-        // Auto-actualización silenciosa configurable
+        // Auto-actualización silenciosa cada 10 segundos en Preparación
         this.pollSub = interval(this.syncSegundos * 1000).subscribe(() => {
           this.cargarComandas(false);
         });
+        if (typeof document !== 'undefined') {
+          document.addEventListener('visibilitychange', this.onVisibilityChangeHandler);
+        }
       }
     }
   }
@@ -113,6 +131,9 @@ export class CocinaComponent implements OnInit, OnDestroy {
     if (this.pollSub) {
       this.pollSub.unsubscribe();
       this.pollSub = null;
+    }
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.onVisibilityChangeHandler);
     }
   }
 
@@ -146,6 +167,8 @@ export class CocinaComponent implements OnInit, OnDestroy {
   }
 
   onSeccionChange(): void {
+    this.inicializadoMonitor = false;
+    this.comandasConocidasIds.clear();
     this.cargarComandas(true, true);
   }
 
@@ -165,9 +188,15 @@ export class CocinaComponent implements OnInit, OnDestroy {
         this.enVuelo = false;
         this.cargando = false;
         if (res && res.success && res.data) {
-          this.pendientes = res.data.pendientes || [];
-          this.enPreparacion = res.data.en_preparacion || [];
-          this.listas = res.data.listas || [];
+          const nuevosPendientes = res.data.pendientes || [];
+          const nuevosEnPrep = res.data.en_preparacion || [];
+          const nuevasListas = res.data.listas || [];
+
+          this.procesarNotificacionesNuevas(nuevosPendientes, nuevosEnPrep, nuevasListas);
+
+          this.pendientes = nuevosPendientes;
+          this.enPreparacion = nuevosEnPrep;
+          this.listas = nuevasListas;
           this.seccionesDisponibles = res.data.secciones_disponibles || [];
           this.seccionBloqueada = res.data.seccion_bloqueada || null;
           this.ultimaActualizacion = new Date();
@@ -179,6 +208,41 @@ export class CocinaComponent implements OnInit, OnDestroy {
         console.error('Error al consultar monitor de preparación:', err);
       }
     });
+  }
+
+  private procesarNotificacionesNuevas(pendientes: any[], enPrep: any[], listas: any[]): void {
+    if (!this.inicializadoMonitor) {
+      pendientes.forEach((c) => this.comandasConocidasIds.add(Number(c.id)));
+      enPrep.forEach((c) => this.comandasConocidasIds.add(Number(c.id)));
+      listas.forEach((c) => this.comandasConocidasIds.add(Number(c.id)));
+      this.inicializadoMonitor = true;
+      return;
+    }
+
+    const nuevasComandas = pendientes.filter((c) => !this.comandasConocidasIds.has(Number(c.id)));
+
+    pendientes.forEach((c) => this.comandasConocidasIds.add(Number(c.id)));
+    enPrep.forEach((c) => this.comandasConocidasIds.add(Number(c.id)));
+    listas.forEach((c) => this.comandasConocidasIds.add(Number(c.id)));
+
+    if (nuevasComandas.length > 0) {
+      const avisos: NuevaNotificacionPantalla[] = nuevasComandas.map((c) => {
+        const ronda = Number(c.numero_ronda) || 1;
+        const cantProductos = Array.isArray(c.productos) ? c.productos.length : 0;
+        return {
+          tipo: 'nueva_comanda',
+          titulo: ronda > 1 ? `Nueva ronda en preparación` : `Nueva comanda en preparación`,
+          subtitulo: `${c.referencia || 'Comanda'}${c.seccion_nombre ? ' · ' + c.seccion_nombre : ''}`,
+          detalle: `${cantProductos} platillo${cantProductos === 1 ? '' : 's'} · Folio ${c.folio || ''}`,
+          badge: `Ronda #${ronda}`,
+          accionLabel: 'Ver pendientes',
+          onClick: () => {
+            this.vistaActiva = 'cocina';
+          }
+        };
+      });
+      this.notificacionesService.notificarLote(avisos);
+    }
   }
 
   cambiarEstatus(comanda: any, nuevoEstatus: 'pendiente' | 'en_preparacion' | 'listo' | 'entregado'): void {

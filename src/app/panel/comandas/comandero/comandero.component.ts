@@ -16,6 +16,7 @@ import { PosCacheService } from '../../../services/pos-cache.service';
 import { ProductosService } from '../../../services/productos.service';
 import { PrintService, TicketData } from '../../../services/print.service';
 import { ConfiguracionSistemaService } from '../../../services/configuracion-sistema.service';
+import { NotificacionesPantallaService, NuevaNotificacionPantalla } from '../../../services/notificaciones-pantalla.service';
 
 declare var bootstrap: any;
 
@@ -147,8 +148,16 @@ export class ComanderoComponent implements OnInit, OnDestroy {
 
   private pollSub: Subscription | null = null;
   private tableroEnVuelo: boolean = false;
+  private inicializadoTablero: boolean = false;
+  private comandasListasConocidasIds = new Set<number>();
+  private onVisibilityChangeHandler = () => {
+    if (typeof document !== 'undefined' && !document.hidden && this.idSucursal) {
+      this.cargarTablero(false);
+    }
+  };
 
   terminalChecador$: Observable<TerminalKioscoInfo | null>;
+  sonidoActivo$: Observable<boolean>;
 
   constructor(
     private comandasService: ComandasService,
@@ -161,10 +170,16 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     private manualAyudaService: ManualAyudaService,
     private asistenciaService: AsistenciaService,
     private bloqueoService: BloqueoPantallaService,
+    private notificacionesService: NotificacionesPantallaService,
     private router: Router,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {
     this.terminalChecador$ = this.asistenciaService.terminalAutorizada$;
+    this.sonidoActivo$ = this.notificacionesService.sonidoActivo$;
+  }
+
+  toggleSonidoAlertas(): void {
+    this.notificacionesService.toggleSonido();
   }
 
   abrirAyuda(): void {
@@ -216,6 +231,9 @@ export class ComanderoComponent implements OnInit, OnDestroy {
         this.pollSub = interval(this.syncSegundos * 1000).subscribe(() => {
           this.cargarTablero(false);
         });
+        if (typeof document !== 'undefined') {
+          document.addEventListener('visibilitychange', this.onVisibilityChangeHandler);
+        }
       }
     }
   }
@@ -224,6 +242,9 @@ export class ComanderoComponent implements OnInit, OnDestroy {
     if (this.pollSub) {
       this.pollSub.unsubscribe();
       this.pollSub = null;
+    }
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.onVisibilityChangeHandler);
     }
     this.posCache.clear();
   }
@@ -381,10 +402,13 @@ export class ComanderoComponent implements OnInit, OnDestroy {
         if (res && res.success && res.data) {
           this.cajaAbierta = res.data.caja_abierta !== false;
           this.mesas = res.data.mesas || [];
-          this.cuentasAbiertas = res.data.cuentas_abiertas || [];
+          const nuevasCuentas = res.data.cuentas_abiertas || [];
+          this.cuentasAbiertas = nuevasCuentas;
           this.cuentasLibres = res.data.cuentas_libres || [];
           this.reservacionesHoy = res.data.reservaciones_hoy || [];
           this.ultimaActualizacion = new Date();
+
+          this.procesarNotificacionesComandasListas(nuevasCuentas);
 
           // Mantener sincronizado el modal de detalle si está abierto
           if (this.cuentaActiva) {
@@ -403,6 +427,66 @@ export class ComanderoComponent implements OnInit, OnDestroy {
         console.error('Error al cargar tablero de comandas:', err);
       }
     });
+  }
+
+  private procesarNotificacionesComandasListas(cuentas: any[]): void {
+    const listasActuales: Array<{ cuenta: any; comanda: any }> = [];
+    for (const cuenta of cuentas) {
+      const comandas = Array.isArray(cuenta?.comandas) ? cuenta.comandas : [];
+      for (const cmd of comandas) {
+        if (cmd?.estatus === 'listo' && cmd?.id) {
+          listasActuales.push({ cuenta, comanda: cmd });
+        }
+      }
+    }
+
+    if (!this.inicializadoTablero) {
+      listasActuales.forEach((x) => this.comandasListasConocidasIds.add(Number(x.comanda.id)));
+      this.inicializadoTablero = true;
+      return;
+    }
+
+    const recienListas = listasActuales.filter(
+      (x) => !this.comandasListasConocidasIds.has(Number(x.comanda.id))
+    );
+    listasActuales.forEach((x) => this.comandasListasConocidasIds.add(Number(x.comanda.id)));
+
+    if (recienListas.length > 0) {
+      const avisos: NuevaNotificacionPantalla[] = recienListas.map(({ cuenta, comanda }) => {
+        const ronda = Number(comanda.numero_ronda) || 1;
+        const destino = cuenta.mesa_nombre || cuenta.referencia || 'Cuenta';
+        const seccion = comanda.seccion_nombre ? ` · ${comanda.seccion_nombre}` : '';
+        const clienteExtra = cuenta.cliente_nombre && cuenta.cliente_nombre !== 'Cliente General'
+          ? `${cuenta.cliente_nombre} · `
+          : '';
+        return {
+          tipo: 'comanda_lista',
+          titulo: ronda > 1 ? 'Ronda preparada y lista' : 'Comanda preparada y lista',
+          subtitulo: `${destino}${seccion}`,
+          detalle: `${clienteExtra}Folio ${comanda.folio || ''}`,
+          badge: `Ronda #${ronda}`,
+          accionLabel: 'Ver cuenta',
+          onClick: () => this.abrirCuentaDesdeNotificacion(Number(cuenta.id))
+        };
+      });
+      this.notificacionesService.notificarLote(avisos);
+    }
+  }
+
+  private abrirCuentaDesdeNotificacion(idCuenta: number): void {
+    const cuenta = this.cuentasAbiertas.find((c) => Number(c.id) === idCuenta);
+    if (!cuenta) return;
+
+    if (typeof document !== 'undefined') {
+      const modalesAbiertos = Array.from(document.querySelectorAll('.modal.show'));
+      const hayOtroModal = modalesAbiertos.some((m) => m.id !== 'detalleCuentaModal');
+      if (hayOtroModal) return;
+      if (modalesAbiertos.some((m) => m.id === 'detalleCuentaModal')) {
+        this.seleccionarCuentaEnDetalle(cuenta);
+        return;
+      }
+    }
+    this.abrirDetalleCuenta(cuenta);
   }
 
   onClickMesa(mesa: any): void {

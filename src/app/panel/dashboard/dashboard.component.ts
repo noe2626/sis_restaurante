@@ -8,6 +8,7 @@ import CryptoJS from 'crypto-js';
 import { environment } from '../../../environments/environment';
 import Swal from 'sweetalert2';
 import { PrintService, TicketData } from '../../services/print.service';
+import { PermisosService } from '../../services/permisos.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -40,8 +41,12 @@ export class DashboardComponent implements OnInit {
   metricasY: number[] = [];
   maxVentas = 0;
 
-  // Propiedades para Cajeros
+  // Propiedades para Cajeros / Vistas según permisos
   roleId: number = 0;
+  vistaDashboard: 'admin' | 'cajero' = 'admin';
+  puedeVerDashboardAdmin: boolean = false;
+  puedeVerDashboardCajero: boolean = false;
+  puedeAbrirPos: boolean = false;
   activeSession: any = null;
   cajaNombre: string = '';
   cajaSessionData: any = null;
@@ -53,6 +58,7 @@ export class DashboardComponent implements OnInit {
     private dashboardService: DashboardService,
     private cajasService: CajasService,
     private ventasService: VentasService,
+    private permisosService: PermisosService,
     private router: Router,
     private printService: PrintService,
     @Inject(PLATFORM_ID) private platformId: Object
@@ -69,14 +75,30 @@ export class DashboardComponent implements OnInit {
       this.idSucursal = parseInt(idSuc);
       this.sucursalNombre = localStorage.getItem('sucursal') || 'Sucursal';
 
-      // Descifrar Rol
+      // Descifrar Rol y determinar vista(s) de Dashboard habilitadas
       this.roleId = this.getDecryptedRole();
+      this.puedeVerDashboardAdmin = this.roleId === 1 || this.roleId === 2 || (this.roleId === 6 && this.permisosService.canAccess('dashboard'));
+      this.puedeVerDashboardCajero = this.roleId === 3 || (this.roleId === 6 && this.permisosService.canAccess('dashboard-cajero'));
+      this.puedeAbrirPos = this.permisosService.canAccess('pos', [1, 2, 3]);
 
-      if (this.roleId === 3) {
+      if (this.puedeVerDashboardCajero && !this.puedeVerDashboardAdmin) {
+        this.vistaDashboard = 'cajero';
         this.cargarDatosCajero();
       } else {
+        this.vistaDashboard = 'admin';
         this.cargarDatos();
       }
+    }
+  }
+
+  cambiarVistaDashboard(vista: 'admin' | 'cajero'): void {
+    if (this.vistaDashboard === vista) return;
+    this.vistaDashboard = vista;
+    this.error = null;
+    if (vista === 'cajero') {
+      this.cargarDatosCajero();
+    } else {
+      this.cargarDatos();
     }
   }
 

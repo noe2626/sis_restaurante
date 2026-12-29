@@ -52,7 +52,7 @@ const routes: Routes = [
     canActivate: [authGuard, branchGuard],
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
-      { path: 'dashboard', component: DashboardComponent, canActivate: [roleGuard], data: { roles: [1, 2, 3], permiso: 'dashboard' } },
+      { path: 'dashboard', component: DashboardComponent, canActivate: [roleGuard], data: { roles: [1, 2, 3], permiso: 'dashboard', permisos: ['dashboard', 'dashboard-cajero'] } },
       { path: 'productos', component: ProductosComponent, canActivate: [roleGuard], data: { roles: [1, 2], permiso: 'productos' } },
       { path: 'categorias', component: CategoriasComponent, canActivate: [roleGuard], data: { roles: [1, 2], permiso: 'productos' } },
       { path: 'menu', component: MenuPdfComponent, canActivate: [roleGuard], data: { roles: [1, 2], permiso: 'productos' } },

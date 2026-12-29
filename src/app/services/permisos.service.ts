@@ -25,7 +25,8 @@ export const PERMISOS_CATALOGO: PermisoGrupo[] = [
     groupLabel: 'Inicio',
     groupIcon: 'bi-grid-1x2-fill',
     items: [
-      { key: 'dashboard', label: 'Panel Principal (Dashboard)', route: '/panel/dashboard', icon: 'bi-grid-1x2-fill', iconColor: '#0b1e3d', defaultRoles: [1, 2, 3] }
+      { key: 'dashboard', label: 'Dashboard Admin / General', route: '/panel/dashboard', icon: 'bi-grid-1x2-fill', iconColor: '#0b1e3d', defaultRoles: [1, 2] },
+      { key: 'dashboard-cajero', label: 'Dashboard de Cajero (Turno)', route: '/panel/dashboard', icon: 'bi-cash-stack', iconColor: '#16a34a', defaultRoles: [3] }
     ]
   },
   {
@@ -210,8 +211,8 @@ export class PermisosService {
     }
 
     const permisos = this.getPermisos();
-    // 1. Preferir Dashboard si lo tiene
-    if (permisos.includes('dashboard')) {
+    // 1. Preferir Dashboard (Admin o Cajero) si lo tiene
+    if (permisos.includes('dashboard') || permisos.includes('dashboard-cajero')) {
       return '/panel/dashboard';
     }
     // 2. Cualquier otra pantalla con sidebar (no fullscreen)

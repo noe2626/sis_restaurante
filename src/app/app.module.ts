@@ -60,6 +60,7 @@ import { FacturacionComponent } from './panel/facturacion/facturacion.component'
 import { AsistenciaComponent } from './panel/asistencia/asistencia.component';
 import { ManualAyudaComponent } from './shared/manual-ayuda/manual-ayuda.component';
 import { BloqueoPantallaComponent } from './shared/bloqueo-pantalla/bloqueo-pantalla.component';
+import { NotificacionesPantallaComponent } from './shared/notificaciones-pantalla/notificaciones-pantalla.component';
 import { ChecadorKioscoComponent } from './checador/checador-kiosco.component';
 import { A11yModule } from "@angular/cdk/a11y";
 
@@ -115,6 +116,7 @@ import { A11yModule } from "@angular/cdk/a11y";
     AsistenciaComponent,
     ManualAyudaComponent,
     BloqueoPantallaComponent,
+    NotificacionesPantallaComponent,
     ChecadorKioscoComponent,
   ],
   imports: [
