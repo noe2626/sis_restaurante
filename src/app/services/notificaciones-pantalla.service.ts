@@ -195,7 +195,11 @@ export class NotificacionesPantallaService {
     if (conVibracion) {
       try {
         if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-          navigator.vibrate(tipo === 'nueva_comanda' ? [180, 80, 180] : [130, 70, 200]);
+          navigator.vibrate(
+            tipo === 'nueva_comanda'
+              ? [260, 100, 260, 140, 320]
+              : [220, 90, 260, 120, 260]
+          );
         }
       } catch {
         // iOS Safari u otros navegadores sin soporte de vibración
@@ -213,22 +217,46 @@ export class NotificacionesPantallaService {
       const ctx = this.audioCtx;
       if (!ctx) return;
 
-      if (ctx.state === 'suspended') {
-        ctx.resume().catch(() => {});
-      }
+      const emitir = () => {
+        // Compresor/limitador para maximizar volumen en bocinas de tablet/celular sin distorsión
+        const compressor = ctx.createDynamicsCompressor();
+        compressor.threshold.setValueAtTime(-12, ctx.currentTime);
+        compressor.knee.setValueAtTime(10, ctx.currentTime);
+        compressor.ratio.setValueAtTime(8, ctx.currentTime);
+        compressor.attack.setValueAtTime(0.003, ctx.currentTime);
+        compressor.release.setValueAtTime(0.15, ctx.currentTime);
 
-      const now = ctx.currentTime;
-      if (tipo === 'nueva_comanda') {
-        // Timbre claro de cocina (2 golpes ascendentes con armónico tipo campana)
-        this.tocarNota(ctx, 880, now, 0.22, 0.18, 'triangle');
-        this.tocarNota(ctx, 1318.5, now + 0.02, 0.24, 0.12, 'sine');
-        this.tocarNota(ctx, 1174.66, now + 0.20, 0.34, 0.20, 'triangle');
-        this.tocarNota(ctx, 1760, now + 0.21, 0.34, 0.11, 'sine');
+        const masterGain = ctx.createGain();
+        masterGain.gain.setValueAtTime(1.15, ctx.currentTime);
+        compressor.connect(masterGain);
+        masterGain.connect(ctx.destination);
+
+        const now = ctx.currentTime + 0.02;
+        if (tipo === 'nueva_comanda') {
+          // Timbre fuerte y claro de cocina (~2.0 s, 2 repeticiones audibles en ambiente ruidoso)
+          const offsets = [0, 0.85];
+          for (const off of offsets) {
+            this.tocarNota(ctx, compressor, 987.77, now + off, 0.28, 0.72, 'triangle', 0.45);       // B5
+            this.tocarNota(ctx, compressor, 1479.98, now + off + 0.01, 0.30, 0.42, 'sine', 0.40);  // F#6
+            this.tocarNota(ctx, compressor, 1318.51, now + off + 0.25, 0.48, 0.82, 'triangle', 0.50); // E6
+            this.tocarNota(ctx, compressor, 1975.53, now + off + 0.26, 0.50, 0.45, 'sine', 0.45);     // B6
+          }
+        } else {
+          // Doble melodía clara y fuerte de pedido preparado/listo (~1.85 s)
+          const offsets = [0, 0.82];
+          for (const off of offsets) {
+            this.tocarNota(ctx, compressor, 783.99, now + off, 0.22, 0.65, 'triangle', 0.40);       // G5
+            this.tocarNota(ctx, compressor, 1046.50, now + off + 0.18, 0.24, 0.72, 'triangle', 0.42); // C6
+            this.tocarNota(ctx, compressor, 1318.51, now + off + 0.36, 0.46, 0.80, 'triangle', 0.50); // E6
+            this.tocarNota(ctx, compressor, 1567.98, now + off + 0.37, 0.46, 0.42, 'sine', 0.45);     // G6
+          }
+        }
+      };
+
+      if (ctx.state === 'suspended') {
+        ctx.resume().then(emitir).catch(() => {});
       } else {
-        // Doble tono amable de pedido listo (E5 -> A5 -> C#6)
-        this.tocarNota(ctx, 659.25, now, 0.16, 0.14, 'sine');
-        this.tocarNota(ctx, 880, now + 0.13, 0.18, 0.16, 'sine');
-        this.tocarNota(ctx, 1108.73, now + 0.26, 0.34, 0.16, 'triangle');
+        emitir();
       }
     } catch {
       // Fallar silenciosamente si el navegador bloquea autoplay antes de interacción
@@ -237,11 +265,13 @@ export class NotificacionesPantallaService {
 
   private tocarNota(
     ctx: AudioContext,
+    destino: AudioNode,
     frecuencia: number,
     inicio: number,
     duracion: number,
     volumen: number,
-    tipoOnda: OscillatorType
+    tipoOnda: OscillatorType,
+    sustainRatio: number = 0.4
   ): void {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -249,14 +279,18 @@ export class NotificacionesPantallaService {
     osc.type = tipoOnda;
     osc.frequency.setValueAtTime(frecuencia, inicio);
 
+    const ataqueFin = inicio + 0.015;
+    const sustainFin = Math.max(ataqueFin + 0.02, inicio + duracion * sustainRatio);
+
     gain.gain.setValueAtTime(0.0001, inicio);
-    gain.gain.exponentialRampToValueAtTime(volumen, inicio + 0.015);
+    gain.gain.linearRampToValueAtTime(volumen, ataqueFin);
+    gain.gain.setValueAtTime(volumen * 0.92, sustainFin);
     gain.gain.exponentialRampToValueAtTime(0.0001, inicio + duracion);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(destino);
 
     osc.start(inicio);
-    osc.stop(inicio + duracion + 0.02);
+    osc.stop(inicio + duracion + 0.03);
   }
 }
