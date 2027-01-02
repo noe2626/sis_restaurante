@@ -9,6 +9,7 @@
     "build-web": "ng build --configuration production --base-href /",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
+    "test:unit": "ng test --watch=false --browsers=ChromeHeadless --include=\"src/app/services/*.spec.ts\"",
     "electron": "electron .",
     "electron-build": "ng build --base-href ./ && electron .",
     "prepare-runtime": "powershell -ExecutionPolicy Bypass -File ./preparar-runtime.ps1",
